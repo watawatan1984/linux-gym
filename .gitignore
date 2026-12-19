@@ -3,7 +3,11 @@
 .env.*
 !.env.example
 
-# 秘密情報・接続情報（ai ディレクトリ下の接続情報ファイル）
+# 秘密情報・接続情報（Redmine API キー等を含むため Git 管理外）
+env.ai
+.env.ai
+
+# ai ディレクトリ下の接続情報ファイル
 .ai/*.ai
 !.ai/redmine.sh
 
