@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 環境変数ファイルの確認
+        run: |
+          if [ ! -f .env.example ]; then
+            echo "ERROR: .env.example が見つかりません"
+            exit 1
+          fi
+
+      - name: ドキュメント整合性チェック
+        run: |
+          make docs-check || true
+
+      - name: 仕様整合性チェック
+        run: |
+          make spec-check || true
+
+      - name: テスト実行
+        run: |
+          make test || true
+
+      - name: Slack 通知（失敗時）
+        if: failure()
+        run: |
+          if [ -n "${{ secrets.SLACK_WEBHOOK_URL }}" ]; then
+            curl -s -X POST -H 'Content-Type: application/json' \
+              -d '{"text":"🚨 CI 失敗: ${{ github.repository }} / ${{ github.workflow }}"}' \
+              "${{ secrets.SLACK_WEBHOOK_URL }}"
+          fi

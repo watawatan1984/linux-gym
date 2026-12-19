@@ -1,0 +1,51 @@
+# 環境変数ファイル（.env.example は残す）
+.env
+.env.*
+!.env.example
+
+# 秘密情報・接続情報（ai ディレクトリ下の接続情報ファイル）
+.ai/*.ai
+!.ai/redmine.sh
+
+# ログ・一時ファイル
+logs/
+*.log
+*.tmp
+*.swp
+~*
+
+# OS 生成ファイル
+.DS_Store
+Thumbs.db
+
+# IDE / エディタ
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# 言語・フレームワーク共通
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+vendor/
+target/
+bin/
+dist/
+out/
+
+# 秘密鍵・証明書
+*.key
+*.pem
+secrets/
+*.secret
+
+# Redmine / Slack 連携で生成される一時ファイル
+redmine-export/
+slack-logs/
+
+# このテンプレートをコピーして使う際の作業ディレクトリ
+workspace/
+artifacts/
+.env.ai
