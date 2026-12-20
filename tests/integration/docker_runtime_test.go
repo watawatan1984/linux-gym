@@ -215,10 +215,12 @@ func TestDockerListReportsRunningState(t *testing.T) {
 	if _, err := exec.LookPath("docker"); err != nil {
 		t.Skip("docker CLI not available to stop the container")
 	}
-	if out, err := exec.Command("docker", "kill", ref.Name).CombinedOutput(); err != nil {
-		t.Fatalf("docker kill: %v %s", err, out)
+	// `docker kill` only sends the signal and returns before the container
+	// has exited; `docker stop` waits for the exit, so the state is settled.
+	if out, err := exec.Command("docker", "stop", "-t", "0", ref.Name).CombinedOutput(); err != nil {
+		t.Fatalf("docker stop: %v %s", err, out)
 	}
 	if r, ok := find(); !ok || r.Running {
-		t.Fatalf("killed instance must be listed as not running: %+v %v", r, ok)
+		t.Fatalf("stopped instance must be listed as not running: %+v %v", r, ok)
 	}
 }
