@@ -1,0 +1,31 @@
+id: "drill-perm-user-003"
+category: "perm_user"
+title: "ディレクトリだけに 755、ファイルだけに 644 を付ける"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-chmod", "linux-find"]
+prompt: |
+  `/workspace/docs` 配下の権限がばらばらです。**ディレクトリはすべて 755、通常ファイルはすべて 644** に揃えてください。
+  （`chmod -R 755` で全部に実行権限を付けるのは不正解です）
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p /workspace/docs/a/b /workspace/docs/c
+  for f in /workspace/docs/readme.md /workspace/docs/a/x.txt /workspace/docs/a/b/y.txt /workspace/docs/c/z.txt; do echo x > "$f"; done
+  chmod 700 /workspace/docs/a; chmod 711 /workspace/docs/a/b; chmod 777 /workspace/docs/c
+  chmod 600 /workspace/docs/readme.md; chmod 755 /workspace/docs/a/x.txt; chmod 666 /workspace/docs/c/z.txt
+  chown -R ubuntu:ubuntu /workspace/docs
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  bd=$(find /workspace/docs -type d ! -perm 755 | head -n 1)
+  bf=$(find /workspace/docs -type f ! -perm 644 | head -n 1)
+  if [ -z "$bd$bf" ]; then echo "正解！ find -type d / -type f と -exec chmod で種類ごとに設定できます。"; exit 0; fi
+  echo "未対応: ${bd:-} ${bf:-}"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c 'find /workspace/docs -type d -exec chmod 755 {} + && find /workspace/docs -type f -exec chmod 644 {} +'
+hints:
+  - "find で種類（-type d / -type f）を絞り込んでから chmod します。"
+  - "`find /workspace/docs -type d -exec chmod 755 {} +` と `find /workspace/docs -type f -exec chmod 644 {} +`"

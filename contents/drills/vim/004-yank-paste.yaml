@@ -1,0 +1,25 @@
+id: "drill-vim-004"
+category: "vim"
+title: "Vimで行を複製して値を書き換える"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-edit-undo"]
+prompt: |
+  `/workspace/hosts.txt` の `server web01 10.0.0.11` の行を複製し、すぐ下に `server web02 10.0.0.12` という行を作って保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' 'upstream app {' 'server web01 10.0.0.11' '}' > /workspace/hosts.txt
+  chown ubuntu:ubuntu /workspace/hosts.txt
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(cat /workspace/hosts.txt)" = $'upstream app {\nserver web01 10.0.0.11\nserver web02 10.0.0.12\n}' ]; then echo "正解！ yy → p で行を複製できます。"; exit 0; fi
+  echo "内容が期待どおりではありません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu vim -Nu NONE -es -c '2t2' -c '3s/web01 10.0.0.11/web02 10.0.0.12/' -c 'wq' /workspace/hosts.txt
+hints:
+  - "ノーマルモードで `yy`（行コピー）→ `p`（下に貼り付け）。"
+  - "貼り付けた行で `cw` や `:s/01/02/g` を使って書き換えます。"

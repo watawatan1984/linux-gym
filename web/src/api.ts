@@ -1,0 +1,82 @@
+// Thin typed client for the JSON API. Every state-changing request carries
+// the CSRF token; the session cookie is HttpOnly and never touched here.
+
+export interface User { id: number; username: string; daily_goal: number }
+
+export interface DrillItem {
+  id: string; category: string; title: string; difficulty: number; estimated_seconds: number;
+  prompt: string; related_docs: string[]; hints: string[]; hints_available: number; attempts: number; started_at?: string;
+}
+export interface DrillView {
+  session_id: string; status: string; position: number; total: number; completed: boolean;
+  item?: DrillItem; results: string[]; today_solved: number; daily_goal: number;
+}
+export interface VerifyResult { passed: boolean; output: string; truncated: boolean; timed_out: boolean }
+export interface DrillVerify extends VerifyResult { state: DrillView }
+
+export interface Hint { level: number; text: string }
+export interface ScenarioSummary {
+  id: string; category: string; title: string; difficulty: number; available: boolean; reason?: string; status: string; clear_count: number;
+}
+export interface ScenarioView {
+  session_id: string; status: string; id: string; title: string; category: string; difficulty: number;
+  description: string; objectives: string[]; related_docs: string[]; hints: Hint[]; max_hint_level: number;
+  verified: boolean; quiz?: { question: string; choices: string[] };
+}
+export interface QuizResult { correct: boolean; correct_index: number; explanation: string }
+
+export interface DictionaryEntry {
+  id: string; command: string; category: string; summary: string;
+  top_options: { flag: string; description: string }[]; examples: { label: string; code: string }[]; danger_note?: string;
+}
+export interface DailyStat { Date: string; DrillsSolvedCount: number; ScenariosClearedCount: number; ActiveStudySec: number }
+export interface Dashboard {
+  username: string; today_solved: number; daily_goal: number; streak_days: number; due_reviews: number; new_drills: number;
+  weak_categories: { category: string; avg_box: number; seen: number; total: number }[];
+  heatmap: DailyStat[] | null; active_session?: { id: string; mode: string; status: string }; scenarios_enabled: boolean;
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, message: string) { super(message); }
+}
+
+let csrfToken = "";
+export function setCsrf(t: string) { csrfToken = t; }
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (method !== "GET") headers["X-CSRF-Token"] = csrfToken;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body) });
+  if (res.status === 204) return undefined as T;
+  let data: unknown = null;
+  try { data = await res.json(); } catch { /* non-JSON error page */ }
+  if (!res.ok) {
+    const e = (data as { error?: { code?: string; message?: string } } | null)?.error;
+    throw new ApiError(res.status, e?.code ?? "http_" + res.status, e?.message ?? res.statusText);
+  }
+  return data as T;
+}
+
+export const api = {
+  me: () => request<{ user: User; csrf_token: string }>("GET", "/api/auth/me"),
+  login: (username: string, password: string) => request<{ user: User; csrf_token: string }>("POST", "/api/auth/login", { username, password }),
+  logout: () => request<void>("POST", "/api/auth/logout"),
+  dashboard: () => request<Dashboard>("GET", "/api/dashboard"),
+  endSession: (id: string) => request<void>("DELETE", `/api/sessions/${encodeURIComponent(id)}`),
+  startDrillSet: () => request<DrillView>("POST", "/api/drills/sets"),
+  drillState: (id: string) => request<DrillView>("GET", `/api/drills/sessions/${encodeURIComponent(id)}`),
+  drillVerify: (id: string) => request<DrillVerify>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/verify`),
+  drillHint: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/hint`),
+  drillSkip: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/skip`),
+  drillReset: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/reset`),
+  scenarios: () => request<{ scenarios: ScenarioSummary[]; enabled: boolean }>("GET", "/api/scenarios"),
+  startScenario: (cid: string) => request<ScenarioView>("POST", `/api/scenarios/${encodeURIComponent(cid)}/start`),
+  scenarioState: (id: string) => request<ScenarioView>("GET", `/api/scenarios/sessions/${encodeURIComponent(id)}`),
+  scenarioHint: (id: string, level: number) => request<ScenarioView>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/hint`, { level }),
+  scenarioVerify: (id: string) => request<{ result: VerifyResult; state: ScenarioView }>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/verify`),
+  scenarioQuiz: (id: string, choice: number) => request<QuizResult>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/quiz`, { choice }),
+  scenarioReset: (id: string) => request<ScenarioView>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/reset`),
+  dictionary: (q = "", category = "") => request<{ entries: DictionaryEntry[] }>("GET", `/api/dictionary?${new URLSearchParams({ q, category })}`),
+  startSandbox: () => request<{ session_id: string; status: string }>("POST", "/api/sandbox"),
+};

@@ -52,3 +52,10 @@ slack-logs/
 # このテンプレートをコピーして使う際の作業ディレクトリ
 workspace/
 artifacts/
+
+# Built SPA (embedded at build time, never committed)
+web/static/app/
+
+# Local dev data
+.data/
+coverage.*.out

@@ -1,74 +1,60 @@
-# linux-gym
+# linux-gym（Linux Dojo）
 
-Linux 学習・環境構築のためのジムプロジェクトです。
+スマホやタブレットのブラウザから本物の Linux を触り、短いドリルと障害対応シナリオで手を動かして覚えるための個人用学習プラットフォームです。
 
-このリポジトリは、プロジェクトテンプレート（`project-template`）を参考に、
-Docker 開発環境・Redmine 連携・Slack 連携・ドキュメント整備を備えた状態で
-オンボーディングを進めるためのプロジェクトです。
+- **千本ノック**: 1 問 1〜3 分のドリルを 10 問 1 セットで。間隔反復（Leitner 5 段階）で苦手を繰り返し出題
+- **シナリオ**: 障害対応・NAS 構築の長い課題（Incus。既定は無効）
+- **実戦辞書**: コマンドとキー操作の解説、自由に試せる練習環境
+- 採点は本物の環境の状態をスクリプトで確認します（記述式の正誤判定ではありません）
 
-## 開発スタイル
+計画と設計判断: [改訂計画](docs/plan/enterprise-plan.md) / [ADR](docs/adr/) / [アーキテクチャ](docs/architecture.md) / [脅威モデル](docs/security/threat-model.md) / [運用手順書](docs/operations/runbook.md)
 
-| スタイル | 説明 | 配置場所 |
-|---------|------|---------|
-| **Docker コンテナ開発** | 開発環境は基本的に Docker コンテナ内で構築 | `docker/`, `.devcontainer/` |
-| **ドキュメントアズコード** | 設計・仕様・運用はすべてコード（Markdown/Mermaid）として管理 | `docs/` |
-| **DDD（ドメイン駆動設計）** | ドメイン層・アプリケーション層・インフラ層・インターフェース層に分離 | `src/{domain,application,infrastructure,interface}/` |
-| **TDD（テスト駆動開発）** | テストファーストで実装 | `tests/{unit,integration,e2e}/` |
-| **Spec 駆動開発** | 実装前に仕様を策定 | `specs/feature-specs/` |
-| **AI 駆動開発** | AI と人間が協調開発 | `prompts/`, `AGENTS.md`, `CLAUDE.md` |
+## 構成
 
-## クイックスタート
+| 部分 | 技術 |
+|---|---|
+| サーバー | Go 1.27（標準ライブラリの `net/http`）、単一の静的バイナリ |
+| 画面 | React 19 + TypeScript + Vite、xterm.js（バイナリに埋め込み） |
+| DB | SQLite（WAL、pure Go ドライバ） |
+| 学習環境 | ドリル: Docker（硬化済みコンテナ）、シナリオ: Incus |
+| 公開 | `tailscale serve`（tailnet 内のみ） |
 
-```bash
-# 1. 環境変数ファイルを作成して編集
-cp .env.example .env
-chmod 600 .env
-# .env 内の PROJECT_NAME, REDMINE_URL, REDMINE_API_KEY, SLACK_WEBHOOK_URL 等を書き換える
+## 開発の始め方
 
-# 2. 初期化スクリプトを実行
-bash scripts/bootstrap.sh
-
-# 3. Docker 開発環境を起動
-make dev-up
-# または VS Code で「Reopen in Container」を実行
-
-# 4. Redmine プロジェクトを作成（Redmine側でプロジェクトを作った後）
-bash scripts/setup-redmine.sh
-```
-
-## 開発ワークフロー
-
-### 1. 仕様策定（Spec 駆動開発）
+必要なもの: Go 1.27、Node.js 22 以降、Docker Engine 25 以降。
 
 ```bash
-# specs/feature-specs/ に機能仕様を作成
-cat > specs/feature-specs/$(date +%Y%m%d)-機能名.md << 'EOF'
-# 機能仕様: ...
-EOF
+make web-install          # フロントの依存（package-lock どおり）
+make image-drill          # ドリル用イメージ linuxgym-drill:dev を作る
+make test                 # 書式・vet・単体テスト・教材検証・フロントのテスト・仕様/文書チェック
+make test-integration     # 実 Docker での隔離テストと全ドリルの品質ゲート
+make test-e2e             # 実 HTTP + WebSocket + Docker の通し
+make web-build && make build   # 画面をビルドしてから bin/linuxgym を作る（画面を埋め込む）
 ```
 
-### 2. テスト作成（TDD）
+手元で動かす:
 
 ```bash
-# tests/ 下にテストを先に作成
-make test-unit          # ユニットテスト
-make test-integration   # 統合テスト
-make test-e2e           # E2Eテスト
+export LINUXGYM_PUBLIC_ORIGIN=http://localhost:8080 LINUXGYM_INSECURE_DEV=true \
+       LINUXGYM_DRILL_IMAGE=linuxgym-drill:dev LINUXGYM_DB_PATH=.data/dev.db \
+       LINUXGYM_CONTENTS_DIR=contents LINUXGYM_BACKUP_DIR=.data/backups
+./bin/linuxgym migrate
+./bin/linuxgym user:create me        # パスワードを聞かれる
+./bin/linuxgym serve                 # http://localhost:8080
 ```
 
-### 3. 実装
+Docker 開発環境（`make dev-up` / VS Code の Reopen in Container）も使えます。Dev Container は Docker ソケットをマウントするため、開発専用として扱ってください。
 
-```bash
-# src/ 下に実装を追加（DDD レイヤーを意識）
-make dev-up             # Docker 開発環境で開発
-```
+## 教材の追加
 
-### 4. Redmine / Slack 連携
+1. `contents/drills/<カテゴリ>/NNN-名前.yaml` を追加（setup・verify・solution の各スクリプトとヒント）
+2. `make contents-validate` で形式を確認
+3. `make contents-test` で「準備直後は不合格 → 模範解答で合格 → リセットで不合格に戻る」を確認
+4. CI でも同じ検証が走り、通らないとマージできません
 
-```bash
-make redmine-sync       # Redmine 情報を同期
-make slack-notify       # Slack テスト通知
-```
+## 本番への配備
+
+[運用手順書](docs/operations/runbook.md) の §2〜§3 を参照してください。要点: systemd サービスとして専用ユーザーで動かし、`127.0.0.1:8080` を `tailscale serve` で tailnet 内に HTTPS 公開します。
 
 ## Redmine 連携
 

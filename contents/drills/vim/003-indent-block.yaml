@@ -1,0 +1,25 @@
+id: "drill-vim-003"
+category: "vim"
+title: "Vimで YAML のブロックをインデントする"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-visual-split"]
+prompt: |
+  `/workspace/compose.yaml` の 3〜4 行目（`image:` と `restart:`）が `web:` の配下になるよう、**スペース2つ分インデント** して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' 'services:' '  web:' '  image: nginx:1.27' '  restart: always' > /workspace/compose.yaml
+  chown ubuntu:ubuntu /workspace/compose.yaml
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(cat /workspace/compose.yaml)" = $'services:\n  web:\n    image: nginx:1.27\n    restart: always' ]; then echo "正解！ 行選択（V）してから > でインデントできます（:set sw=2 で幅を指定）。"; exit 0; fi
+  echo "インデントが期待どおりではありません（タブではなくスペース2つです）。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu vim -Nu NONE -es -c 'set expandtab shiftwidth=2' -c '3,4>' -c 'wq' /workspace/compose.yaml
+hints:
+  - "`:set expandtab shiftwidth=2` を設定してから、3〜4行目を `V` で選択して `>` です。"
+  - "コマンドラインで `:3,4>` と打っても同じです。"

@@ -1,0 +1,172 @@
+# 運用手順書（runbook）
+
+対象: Ubuntu 24.04 LTS の単一ホスト（OCI Ampere A1 想定）。すべて root または sudo で実行します。
+アプリの管理コマンドは必ず `sudo linuxgym-admin <コマンド>` で実行します（サービスと同じユーザー・同じ設定で動きます）。
+
+## 1. 全体像
+
+| 部品 | 場所 |
+|---|---|
+| バイナリ | `/usr/local/bin/linuxgym` |
+| 設定 | `/etc/linuxgym/linuxgym.env`（root:linuxgym 0640） |
+| DB | `/var/lib/linuxgym/linuxgym.db`（linuxgym 0600、WAL） |
+| 教材 | `/opt/linuxgym/contents`（root 所有・読み取り専用） |
+| バックアップ | `/var/backups/linuxgym`（linuxgym 0700、14 世代） |
+| サービス | `linuxgym.service`、`linuxgym-backup.timer`（毎日 03:30）、NAS 有効時のみ `linuxgym-loopdev.service` |
+| ログ | `journalctl -u linuxgym`（JSON 構造化ログ） |
+| メトリクス | `curl -s 127.0.0.1:9464/metrics` |
+
+## 2. ホストの準備
+
+1. OS を更新し、自動セキュリティ更新を有効にする: `apt update && apt full-upgrade -y && apt install -y unattended-upgrades`
+2. Docker Engine を Docker 公式の apt リポジトリから入れる（Engine 25 以降が必要。API v1.44 を使う）。
+3. **推奨**: Docker の userns-remap を有効にする。`/etc/docker/daemon.json` に `{"userns-remap": "default"}` を書いて `systemctl restart docker`。コンテナ内の root がホストの一般ユーザーに割り当てられ、脱出時の被害が小さくなります。
+4. Tailscale を入れて tailnet に参加させる。
+5. ファイアウォールで 8080・9464 を外に開けない（既定で loopback のみ待ち受けます）。
+
+## 3. 初回インストール
+
+1. リリース成果物（`linuxgym-linux-arm64` と `SHA256SUMS`）とリポジトリを展開する。
+2. ドリル用イメージを作り、digest を控える:
+   ```bash
+   docker build -t linuxgym-drill:$(date +%Y%m%d) images/drill
+   docker image inspect --format '{{.Id}}' linuxgym-drill:$(date +%Y%m%d)
+   ```
+   ローカルで作ったイメージは `sha256:...` の ID で指定します（例: `LINUXGYM_DRILL_IMAGE=sha256:0123...`）。レジストリに置く場合は `名前@sha256:...` で指定します。
+3. インストーラを実行する（初回は設定ファイルを作って止まります）:
+   ```bash
+   sudo ./deploy/install.sh --binary dist/linuxgym-linux-arm64
+   ```
+4. `/etc/linuxgym/linuxgym.env` を編集する。最低限 `LINUXGYM_PUBLIC_ORIGIN`（例: `https://dojo.<tailnet名>.ts.net`）と `LINUXGYM_DRILL_IMAGE` を設定。
+5. もう一度インストーラを実行する。マイグレーション → `doctor` → サービス起動まで進みます。
+6. Tailscale で公開する（tailnet 内だけに HTTPS で公開。Funnel は使わない）:
+   ```bash
+   sudo tailscale serve --bg --https=443 http://127.0.0.1:8080
+   ```
+7. 確認:
+   ```bash
+   curl -fsS http://127.0.0.1:8080/readyz
+   sudo linuxgym-admin doctor
+   systemd-analyze security linuxgym.service   # 目安: "OK" 以上
+   ```
+
+## 4. ユーザー管理
+
+```bash
+sudo linuxgym-admin user:create watayoshi      # パスワードを聞かれる（表示されない、12〜72 文字）
+sudo linuxgym-admin user:passwd watayoshi      # 変更すると既存のログインはすべて無効になる
+```
+
+パスワードを引数や環境変数で渡す方法はありません（シェル履歴やプロセス一覧に残るため）。自動化する場合だけ標準入力から渡せます。
+
+## 5. シナリオモード（Incus）を有効にする
+
+シナリオは既定で無効です。同梱のシナリオは `status: draft`（実機検証前）なので、有効にしても一覧には出ません。
+
+1. Incus を入れて初期化する（ストレージは btrfs か zfs を推奨。ルートディスクの容量上限が効くため）: `apt install -y incus && incus admin init`
+2. 専用プロジェクトを作る: `incus project create linuxgym -c features.images=true -c features.profiles=true`
+3. ベースイメージを作る: `sudo LINUXGYM_INCUS_PROJECT=linuxgym images/incus/build-base.sh`
+4. サービスユーザーに Incus の権限を与える: `sudo usermod -aG incus-admin linuxgym`（Docker と同じく root 相当です。ADR-0004）
+5. 設定で `LINUXGYM_INCUS_ENABLED=true` にして `sudo systemctl restart linuxgym`
+6. `sudo linuxgym-admin doctor` で Incus が `OK` になることを確認する。
+7. シナリオを `ready` にする前に、そのシナリオの setup → verify（不合格）→ solution → verify（合格）を手で確認する。
+
+## 6. 更新
+
+### 6.1 アプリの更新
+```bash
+sudo ./deploy/install.sh --binary dist/linuxgym-linux-arm64   # チェックサム不一致なら停止する
+```
+- マイグレーションはサービス起動前に自動で適用されます。適用済みファイルの改変や、新しいスキーマを古いバイナリで開くことは起動拒否されます。
+- 稼働中の学習セッションは再起動後も残ります（起動時の突合で再接続できる状態に戻ります）。
+- 教材は `/opt/linuxgym/contents.prev.<日時>` に前の版が残るので、戻すときはディレクトリを入れ替えて再起動します。
+- 戻す場合（ロールバック）: 前のバイナリを `/usr/local/bin/linuxgym` に戻す。スキーマが進んでいたら §7 の手順で更新前のバックアップから復元します。
+
+### 6.2 ドリル用イメージの更新
+1. §3-2 と同じ手順で新しいイメージを作り、新しい digest を控える。
+2. CI と同じ品質ゲートを本番イメージで通す: `sudo linuxgym-admin contents:test -dir /opt/linuxgym/contents -image <新digest>`（検証用コンテナを 1 つ作って全ドリルを回し、終わると削除します。実行中にサービスを再起動すると、起動時の突合で検証用コンテナが消されて失敗するので、その場合はやり直してください）
+3. 設定の `LINUXGYM_DRILL_IMAGE` を書き換えて `sudo systemctl restart linuxgym`。進行中のセッションは古いイメージのまま終わるまで動きます。
+4. 古いイメージは、それを使うコンテナがなくなってから削除する: `docker ps -a --filter label=io.linuxgym.app=linuxgym`
+
+## 7. バックアップと復元
+
+- 毎日 03:30 に `linuxgym backup`（`VACUUM INTO` で一貫したコピー → 整合性検査 → 14 世代保持）と `audit:prune` が動きます。
+- 手動: `sudo linuxgym-admin backup`
+- 状況確認: `systemctl list-timers linuxgym-backup.timer` と `ls -l /var/backups/linuxgym`
+- ホスト外への退避（推奨）: `/var/backups/linuxgym` を別の場所（オブジェクトストレージ等）へ定期コピーする。ホストごと失った場合に備えるため。
+
+### 復元（RTO 目標 30 分）
+```bash
+sudo systemctl stop linuxgym
+sudo -u linuxgym cp /var/lib/linuxgym/linuxgym.db /var/lib/linuxgym/linuxgym.db.broken.$(date +%s) || true
+sudo rm -f /var/lib/linuxgym/linuxgym.db-wal /var/lib/linuxgym/linuxgym.db-shm
+sudo install -m 0600 -o linuxgym -g linuxgym /var/backups/linuxgym/<ファイル名>.db /var/lib/linuxgym/linuxgym.db
+sudo systemctl start linuxgym
+sudo linuxgym-admin doctor
+```
+復元後の起動時の突合で、バックアップ以降に作られたコンテナは所有者なしとして削除されます。
+
+**訓練**: 運用開始後 30 日以内に一度、別ディレクトリに復元して `doctor` が通ることを確認してください（改訂計画 §9 フェーズ 5）。
+
+## 8. NAS シナリオ（特権）を有効にする
+
+**学習専用ホストでのみ**行ってください。特権コンテナの root はホストの root です（ADR-0005）。
+
+1. §5 を完了させる。
+2. `sudo ./deploy/install.sh --binary ... --enable-nas` を実行する。次が行われます:
+   - `/etc/mdadm/mdadm.conf` に `AUTO -all` を追記し、initramfs を更新（ホストが学習用ディスクの RAID を勝手に組まないようにする）
+   - `loop10`〜`loop19` を疎なファイルで確保する `linuxgym-loopdev.service` を有効化
+   - udev ルールで loop デバイスを linuxgym グループに渡す
+3. 設定で `LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS=true` にして再起動。
+4. `sudo linuxgym-admin doctor` で mdadm・loop がすべて `OK` であることを確認する。
+5. `cat /proc/mdstat` にホスト側で組まれた配列がないことを確認する。あれば `mdadm --stop /dev/mdX` で止めてから使う。
+
+## 9. 監視
+
+| 見るもの | 方法 | 異常の目安 |
+|---|---|---|
+| 生存・準備 | `curl 127.0.0.1:8080/healthz`、`/readyz` | `/readyz` が 5 分以上失敗 |
+| セッション失敗 | `linuxgym_session_failures_total` | 増え続ける |
+| 監査書き込み失敗 | `linuxgym_audit_write_failures_total` | 0 より大きい |
+| 総当たり | `linuxgym_login_total{outcome="rate_limited"}` | 急増 |
+| 容量不足 | `linuxgym_capacity_rejections_total` | 頻発するなら同時数上限の見直し |
+| 隔離中の loop | `linuxgym_loop_quarantined_total` | 0 より大きい（§10.4） |
+| バックアップ | `systemctl status linuxgym-backup.service` | 失敗状態 |
+
+## 10. 障害対応
+
+### 10.1 サービスが起動しない
+1. `journalctl -u linuxgym -b --no-pager | tail -50` で原因を見る。設定エラーは項目名つきで出ます。
+2. `sudo linuxgym-admin doctor` を実行する。
+3. マイグレーションのチェックサム不一致が出た場合、バイナリと DB の組み合わせがおかしい。§6.1 のロールバックか §7 の復元を行う。
+
+### 10.2 学習環境が作れない（`sandbox_failed`・`capacity`）
+1. `docker info` が応答するか、ディスクに空きがあるか（`df -h /var/lib/docker`）。
+2. `LINUXGYM_DRILL_IMAGE` のイメージが存在するか（`docker image inspect <digest>`）。
+3. 同時数の上限に達していないか（`linuxgym_active_sessions`）。
+
+### 10.3 コンテナが残っている（掃除漏れ）
+- 回収処理が 1 分ごとに動き、起動時にも突合します。手動で回すなら `sudo linuxgym-admin reap`。
+- 一覧: `docker ps -a --filter label=io.linuxgym.app=linuxgym`。DB に対応するセッションがないものは削除して構いません。
+
+### 10.4 loop デバイスが隔離された
+- 割当前の検査で、ホスト側の誰かが使っていた（holders がある・別のファイルが割り当たっている）ことを意味します。
+- `losetup -l`、`ls /sys/block/loopN/holders`、`cat /proc/mdstat` で原因を調べ、`mdadm --stop` などで解放してから `sudo systemctl restart linuxgym-loopdev linuxgym`。
+
+### 10.5 Docker を再起動した・ホストが OOM になった
+- 学習用コンテナは止まります。回収処理が 1 分以内に「コンテナが動いていないセッション」を閉じ、学習者は新しいセットを始められます。
+- `linuxgym.service` は Docker の再起動で止まらない設定です（`Wants=`）。Docker が戻るまで `/readyz` は 503 を返します。
+
+### 10.6 不正アクセスが疑われる
+1. `sudo tailscale serve reset` で公開を止める。
+2. `sudo linuxgym-admin user:passwd <user>` で全ログインを無効化する。
+3. DB の `audit_events` を確認する（`sqlite3 -readonly /var/lib/linuxgym/linuxgym.db "select * from audit_events order by id desc limit 100"`）。
+4. コンテナを全削除して突合させる: `docker rm -f $(docker ps -aq --filter label=io.linuxgym.app=linuxgym)` のあと `sudo systemctl restart linuxgym`。
+
+## 11. 定期点検（月 1 回）
+
+- `sudo linuxgym-admin doctor`
+- `systemd-analyze security linuxgym.service`
+- OS と Docker の更新状況、`apt list --upgradable`
+- バックアップの世代数とホスト外への退避
+- ドリル用イメージのベースの更新（§6.2）

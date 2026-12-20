@@ -1,0 +1,28 @@
+id: "drill-text-pipe-006"
+category: "text_pipe"
+title: "空白入りファイル名を安全に xargs で処理する"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/tmp` 配下の `*.tmp` ファイルをすべて削除してください。ファイル名に **空白が含まれるもの** もあります。
+  `*.keep` ファイルは残してください。find と xargs の組み合わせで安全に処理する練習です。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p "/workspace/tmp/sub dir"
+  touch "/workspace/tmp/a.tmp" "/workspace/tmp/report final.tmp" "/workspace/tmp/sub dir/x y.tmp" "/workspace/tmp/notes.keep" "/workspace/tmp/sub dir/b.keep"
+  chown -R ubuntu:ubuntu /workspace/tmp
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ -n "$(find /workspace/tmp -name '*.tmp')" ]; then echo ".tmp ファイルが残っています。"; exit 1; fi
+  if [ -f "/workspace/tmp/notes.keep" ] && [ -f "/workspace/tmp/sub dir/b.keep" ]; then echo "正解！ find -print0 | xargs -0 で空白を含む名前も安全に扱えます。"; exit 0; fi
+  echo ".keep ファイルまで消えています。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c "find /workspace/tmp -type f -name '*.tmp' -print0 | xargs -0 rm -f"
+hints:
+  - "空白区切りではなく NUL 区切りで受け渡すと安全です。"
+  - "`find /workspace/tmp -type f -name '*.tmp' -print0 | xargs -0 rm -f`"

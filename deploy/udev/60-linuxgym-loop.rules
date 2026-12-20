@@ -1,0 +1,3 @@
+# Give the linuxgym service write access to the pool loop devices only
+# (default pool /dev/loop10..19). Adjust if LINUXGYM_LOOP_POOL_* changes.
+KERNEL=="loop1[0-9]", SUBSYSTEM=="block", GROUP="linuxgym", MODE="0660"

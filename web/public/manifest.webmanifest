@@ -1,0 +1,11 @@
+{
+  "name": "Linux Gym",
+  "short_name": "LinuxGym",
+  "description": "本番同等のLinux環境で千本ノック・障害対応・NAS構築を練習する",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

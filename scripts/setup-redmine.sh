@@ -19,6 +19,7 @@ ENV_FILE="$PROJECT_ROOT/.env"
 if [[ -f "$ENV_FILE" ]]; then
   # shellcheck disable=SC1090
   set -a
+  # shellcheck source=/dev/null
   . "$ENV_FILE"
   set +a
 else
@@ -88,7 +89,7 @@ else
 import sys,json
 d=json.load(sys.stdin)
 for t in d.get('trackers',[]):
-    print(f"  id={t['id']} name={t['name']}")
+    print('  id={} name={}'.format(t['id'], t['name']))
 " 2>/dev/null || echo "$TRACKERS_JSON"
 fi
 

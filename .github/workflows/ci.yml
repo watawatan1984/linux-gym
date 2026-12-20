@@ -2,44 +2,136 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
+
+# Least privilege for every job; nothing here needs write access.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOTOOLCHAIN: local
+  STATICCHECK_VERSION: v0.8.2
+  GOVULNCHECK_VERSION: v1.11.0
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: .
+    name: unit / lint / contents / web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      # Actions are pinned by commit SHA (supply chain); the comment is the tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
-      - name: 環境変数ファイルの確認
+      - name: Go module integrity
         run: |
-          if [ ! -f .env.example ]; then
-            echo "ERROR: .env.example が見つかりません"
-            exit 1
-          fi
+          go mod verify
+          go mod tidy -diff
 
-      - name: ドキュメント整合性チェック
-        run: |
-          make docs-check || true
+      - name: Frontend install (lockfile only)
+        run: make web-install
+      - name: Frontend audit (production deps)
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=high
+      - name: Frontend build (embedded into the binary)
+        run: make web-build
 
-      - name: 仕様整合性チェック
-        run: |
-          make spec-check || true
+      - name: Unit tests, vet, gofmt, contents, specs, docs
+        run: make test
 
-      - name: テスト実行
+      - name: staticcheck
         run: |
-          make test || true
+          go install honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION}
+          "$(go env GOPATH)/bin/staticcheck" -tags 'integration e2e' ./...
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}
+          "$(go env GOPATH)/bin/govulncheck" ./...
+      - name: shellcheck
+        run: shellcheck scripts/*.sh deploy/install.sh deploy/bin/* images/incus/build-base.sh contents/scenarios/*/*.sh
 
-      - name: Slack 通知（失敗時）
-        if: failure()
+      - name: Build
+        run: make build && ./bin/linuxgym version
+
+  sandbox:
+    name: integration + e2e (real Docker)
+    runs-on: ubuntu-24.04
+    needs: test
+    timeout-minutes: 40
+    env:
+      # Fail (never skip) when the Docker daemon is not reachable.
+      LINUXGYM_REQUIRE_DOCKER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build drill image
+        run: make image-drill
+      - name: Integration tests (sandbox hardening + every drill is gradable)
+        run: make test-integration
+      - name: E2E tests (HTTP + WebSocket terminal)
+        run: make test-e2e
+      - name: No sandbox containers leaked
         run: |
-          if [ -n "${{ secrets.SLACK_WEBHOOK_URL }}" ]; then
-            curl -s -X POST -H 'Content-Type: application/json' \
-              -d '{"text":"🚨 CI 失敗: ${{ github.repository }} / ${{ github.workflow }}"}' \
-              "${{ secrets.SLACK_WEBHOOK_URL }}"
-          fi
+          left="$(docker ps -aq --filter label=io.linuxgym.app=linuxgym)"
+          if [ -n "$left" ]; then docker ps -a --filter label=io.linuxgym.app=linuxgym; exit 1; fi
+
+  release-build:
+    name: release artifacts
+    runs-on: ubuntu-24.04
+    needs: test
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make web-install
+      - run: make release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linuxgym-${{ github.sha }}
+          path: dist/
+          retention-days: 14
+
+  notify:
+    name: Slack (on failure)
+    runs-on: ubuntu-24.04
+    needs: [test, sandbox, release-build]
+    if: failure() && github.event_name == 'push'
+    steps:
+      - name: Notify
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "${SLACK_WEBHOOK_URL}" ]; then echo "SLACK_WEBHOOK_URL not set; skipping"; exit 0; fi
+          payload=$(jq -n --arg t "🚨 CI 失敗: ${REPO} ${RUN_URL}" '{text: $t}')
+          curl -fsS -X POST -H 'Content-Type: application/json' -d "$payload" "${SLACK_WEBHOOK_URL}"

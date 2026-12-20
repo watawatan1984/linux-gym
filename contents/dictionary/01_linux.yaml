@@ -1,0 +1,152 @@
+- id: "linux-ls"
+  command: "ls"
+  category: "linux"
+  summary: "ファイル・ディレクトリの一覧、権限（パーミッション）、所有者、サイズを確認する"
+  top_options:
+    - flag: "-la"
+      description: "隠しファイル（.始まり）を含めて権限・所有者・更新日時を詳細表示"
+    - flag: "-lh"
+      description: "ファイルサイズをKB/MB/GBなど人間が読みやすい単位で表示"
+    - flag: "-lt / -ltr"
+      description: "更新日時順に並べる（-ltr は新しいものが一番下に来るためログ確認に便利）"
+  examples:
+    - label: "設定ディレクトリ内の隠しファイルと権限・サイズを一覧確認"
+      code: "ls -lah /etc/nginx/"
+    - label: "直近で更新されたログファイルを末尾に表示"
+      code: "ls -lhtr /var/log/"
+
+- id: "linux-find"
+  command: "find"
+  category: "linux"
+  summary: "ファイル名・更新日時・サイズ・権限などの条件で配下のファイルを再帰検索する"
+  top_options:
+    - flag: "-name '<pattern>'"
+      description: "ワイルドカードで名前検索（大文字小文字を区別しない場合は -iname）"
+    - flag: "-type f / -type d"
+      description: "通常ファイル（f）またはディレクトリ（d）に絞り込む"
+    - flag: "-mtime +N / -size +100M"
+      description: "N日より前に更新されたファイルや、指定サイズを超える巨大ファイルを探す"
+  examples:
+    - label: "/var 配下から100MBを超える肥大化ファイルを探す"
+      code: "sudo find /var -type f -size +100M -exec ls -lh {} +"
+    - label: "30日以上前の古い .log ファイルを一覧表示する"
+      code: 'find /var/log -type f -name "*.log" -mtime +30'
+  danger_note: "-delete や -exec rm {} + を付ける場合は、先にそれらを外した状態で実行し、対象ファイル一覧を目視確認してから削除を実行すること。"
+
+- id: "linux-grep"
+  command: "grep"
+  category: "linux"
+  summary: "ログや設定ファイル群から特定のキーワードや正規表現に一致する行を抽出する"
+  top_options:
+    - flag: "-rnI"
+      description: "ディレクトリ配下を再帰（-r）・行番号付き（-n）・バイナリ除外（-I）で検索"
+    - flag: "-i / -E"
+      description: "-i で大文字小文字を無視、-E で拡張正規表現（OR検索 a|b など）を有効化"
+    - flag: "-C 3 / -v"
+      description: "-C 3 で前後3行の文脈も表示、-v で一致しない行だけを抽出（コメント除外など）"
+  examples:
+    - label: "/etc/nginx 配下で特定ドメインが書かれた設定箇所を行番号付きで探す"
+      code: 'grep -rnI "example.com" /etc/nginx/'
+    - label: "コメント行（#）と空行を除いて有効な設定行だけを表示"
+      code: 'grep -Ev "^[[:space:]]*(#|$)" /etc/samba/smb.conf'
+
+- id: "linux-chmod"
+  command: "chmod"
+  category: "linux"
+  summary: "ファイルやディレクトリの読み取り（4）・書き込み（2）・実行（1）権限を変更する"
+  top_options:
+    - flag: "600 / 644 / 755"
+      description: "秘密鍵は600、一般設定ファイルは644、公開ディレクトリや実行スクリプトは755が基本"
+    - flag: "u+x"
+      description: "所有ユーザーに実行権限を追加する（シェルスクリプト化など）"
+    - flag: "-R"
+      description: "ディレクトリ配下へ再帰的に適用する"
+  examples:
+    - label: "SSH秘密鍵を所有者のみ読み書き可能にする"
+      code: "chmod 600 ~/.ssh/id_ed25519"
+    - label: "共有ディレクトリにSGID（新規ファイルが親グループを継承）を付与"
+      code: "sudo chmod 2770 /srv/nas/share"
+  danger_note: "トラブル時に安易な chmod -R 777 を使うと重大なセキュリティリスクになるほか、SSH関連ファイルでは権限が緩すぎて逆に接続拒否される原因になる。"
+
+- id: "linux-chown"
+  command: "chown"
+  category: "linux"
+  summary: "ファイルやディレクトリの所有ユーザーと所有グループを変更する"
+  top_options:
+    - flag: "user:group"
+      description: "所有ユーザーとグループを同時に変更する（:group のみでグループだけ変更も可）"
+    - flag: "-R"
+      description: "配下のファイル・サブディレクトリもまとめて変更する"
+  examples:
+    - label: "Web公開ディレクトリの所有者を www-data に揃える"
+      code: "sudo chown -R www-data:www-data /var/www/html"
+    - label: "NAS共有フォルダの所有グループを nasgroup に変更"
+      code: "sudo chown -R root:nasgroup /srv/nas/share"
+  danger_note: "sudo chown -R をルート直下や変数展開ミスのあるパスで実行するとOSが復旧困難になるため、実行前にフルパスを確認すること。"
+
+- id: "linux-tar"
+  command: "tar"
+  category: "linux"
+  summary: "複数ファイルやディレクトリを1つのアーカイブ（.tar.gz 等）に圧縮・展開する"
+  top_options:
+    - flag: "-czvf"
+      description: "gzip圧縮しながらアーカイブを作成する（Create / gZip / Verbose / File）"
+    - flag: "-xzvf"
+      description: "gzip圧縮アーカイブを展開する（eXtract）"
+    - flag: "-tzvf / -C <dir>"
+      description: "-tzvf は展開せずに中身一覧だけ確認、-C は展開先ディレクトリを指定"
+  examples:
+    - label: "/etc/nginx の設定一式を日付付きでバックアップ圧縮"
+      code: "sudo tar -czvf nginx-backup-$(date +%F).tar.gz /etc/nginx"
+    - label: "展開前にアーカイブ内のパス構造を確認する"
+      code: "tar -tzvf archive.tar.gz | head -n 20"
+
+- id: "linux-rsync"
+  command: "rsync"
+  category: "linux"
+  summary: "差分のみを高速にコピー・同期する。NASの定期バックアップやサーバー移行の主力"
+  top_options:
+    - flag: "-avh"
+      description: "権限・タイムスタンプ等を保持（-a）しつつ進捗を分かりやすく表示（-vh）"
+    - flag: "--dry-run (-n)"
+      description: "実際には書き込まず、何がコピー・削除されるかのシミュレーションのみ行う"
+    - flag: "--delete"
+      description: "同期元から消えたファイルを同期先からも削除して完全ミラーリングする"
+  examples:
+    - label: "削除を伴うミラーリングを実行する前にドライランで確認"
+      code: "rsync -avhn --delete /srv/nas/share/ /mnt/backup/share/"
+    - label: "SSH経由でリモートサーバーへ差分バックアップ"
+      code: "rsync -avh -e ssh /srv/nas/share/ ubuntu@10.0.0.20:/srv/backup/share/"
+  danger_note: "コピー元パスの末尾スラッシュ（/srv/src/ か /srv/src か）で階層構造が変わる。特に --delete 併用時は初回に --dry-run (-n) を付けて確認する習慣をつけること。"
+
+- id: "linux-awk-sed"
+  command: "awk / sed"
+  category: "linux"
+  summary: "ログから特定列を抽出・集計（awk）したり、設定ファイルを一括置換・行抽出（sed）する"
+  top_options:
+    - flag: "awk '{print $1}'"
+      description: "空白区切りの指定列を抜き出す（-F: で区切り文字をコロン等に変更可能）"
+    - flag: "sed -n '10,30p'"
+      description: "巨大ファイルの指定行範囲（例: 10〜30行目）だけを切り出して表示"
+    - flag: "sed -i.bak 's/A/B/g'"
+      description: ".bak バックアップを残しつつファイル内の文字列を直接置換する"
+  examples:
+    - label: "アクセスログからアクセス元IP（1列目）の多い順トップ10を集計"
+      code: "awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -nr | head -n 10"
+    - label: "バックアップを残したうえで設定ファイルのポート番号を一括置換"
+      code: "sed -i.bak 's/Port 22/Port 2222/g' ~/.ssh/config"
+  danger_note: "sed -i をバックアップ指定なしで実行すると即座に元ファイルが書き換わるため、本番設定では -i.bak を使うか事前に cp で控えを取ること。"
+
+- id: "linux-ln"
+  command: "ln"
+  category: "linux"
+  summary: "シンボリックリンクの作成・切り替え（Nginxのサイト有効化やリリース切替で頻出）"
+  top_options:
+    - flag: "-s <実体> <リンク名>"
+      description: "シンボリックリンクを作成する（実体パスは絶対パス指定がリンク切れしにくい）"
+    - flag: "-nfs"
+      description: "既存のディレクトリ向けシンボリックリンクを新しい向き先へアトミックに張り替える"
+  examples:
+    - label: "Nginxの sites-available から sites-enabled へ絶対パスでリンクを張る"
+      code: "sudo ln -s /etc/nginx/sites-available/app.conf /etc/nginx/sites-enabled/app.conf"
+  danger_note: "ディレクトリへのシンボリックリンクを rm で消す際、末尾にスラッシュを付けて rm -r link/ とすると実体の中身が消える恐れがあるため、unlink link または末尾スラッシュなしの rm link を使うこと。"

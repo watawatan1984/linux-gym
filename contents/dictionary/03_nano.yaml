@@ -1,0 +1,55 @@
+- id: "nano-save-exit"
+  command: "Nano: 保存・終了"
+  category: "nano"
+  summary: "画面下部ガイド（^ は Ctrl、M- は Alt）を使った基本の保存・終了操作"
+  top_options:
+    - flag: "Ctrl+O → Enter"
+      description: "編集内容をファイルへ上書き保存する（Write Out）"
+    - flag: "Ctrl+X"
+      description: "Nanoを終了する（未保存の変更がある場合は保存するか y/n を聞かれる）"
+  examples:
+    - label: "保存時に元ファイルのバックアップ（ファイル名~）を自動作成して開く"
+      code: "sudo nano -B /etc/fstab"
+
+- id: "nano-search-replace"
+  command: "Nano: 検索・置換・行ジャンプ"
+  category: "nano"
+  summary: "設定項目の検索、次の一致へのジャンプ、一括置換、指定行への移動"
+  top_options:
+    - flag: "Ctrl+W / Alt+W"
+      description: "Ctrl+W でキーワード検索、Alt+W で同じキーワードの次の一致へジャンプ"
+    - flag: 'Ctrl+\'
+      description: "検索文字列と置換文字列を順番に入力して置換する"
+    - flag: "Ctrl+_"
+      description: "行番号と列番号を入力して指定行へ直接ジャンプする"
+  examples:
+    - label: "最初から指定行（例: 45行目）にカーソルを置いて開く"
+      code: "nano +45 /etc/ssh/sshd_config"
+
+- id: "nano-cut-copy-undo"
+  command: "Nano: 行カット・コピー・Undo"
+  category: "nano"
+  summary: "設定ブロックの切り取り・複製と、誤編集時のアンドゥ／リドゥ"
+  top_options:
+    - flag: "Ctrl+K"
+      description: "現在行を切り取る（連続で押すと複数行まとめてバッファに入る）"
+    - flag: "Alt+6 / Ctrl+U"
+      description: "Alt+6 で現在行をコピー、Ctrl+U で切り取り・コピーした行を貼り付ける"
+    - flag: "Alt+U / Alt+E"
+      description: "Alt+U で操作を取り消し（Undo）、Alt+E でやり直し（Redo）"
+  examples:
+    - label: "3行の設定ブロックを別の場所へ複製する"
+      code: "Ctrl+K を3回 → Ctrl+U（元の位置に戻す） → 移動先で再度 Ctrl+U"
+
+- id: "nano-options"
+  command: "Nano: 行番号表示とインデント補助"
+  category: "nano"
+  summary: "YAMLや設定ファイルの編集ミスを減らすための実践オプション"
+  top_options:
+    - flag: "-l (--linenumbers)"
+      description: "左端に行番号を表示して開く（編集中は Alt+N でもON/OFF切替可能）"
+    - flag: "-E (--tabstospaces)"
+      description: "Tabキー入力をスペースに変換する（YAML編集時のタブ混入エラー防止に有効）"
+  examples:
+    - label: "行番号表示＋Tabスペース変換付きでYAMLファイルを開く"
+      code: "nano -lE scenario.yaml"

@@ -30,7 +30,7 @@ else
 fi
 
 # 2. スクリプトに実行権限を付与
-chmod +x "$PROJECT_ROOT/scripts/*.sh" 2>/dev/null || true
+chmod +x "$PROJECT_ROOT"/scripts/*.sh 2>/dev/null || true
 echo "[OK] スクリプトに実行権限を付与しました"
 
 # 3. Git 初期化（オプション）

@@ -32,6 +32,7 @@ ENV_FILE="$PROJECT_ROOT/.env"
 if [[ -f "$ENV_FILE" ]]; then
   # shellcheck disable=SC1090
   set -a
+  # shellcheck source=/dev/null
   . "$ENV_FILE"
   set +a
 fi

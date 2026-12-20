@@ -1,0 +1,83 @@
+- id: "vim-modes-save"
+  command: "Vim: モード切替・保存・終了"
+  category: "vim"
+  summary: "ノーマルモードへの復帰、挿入開始、保存して終了・破棄して終了の基本動作"
+  top_options:
+    - flag: "Esc"
+      description: "どのモードからでも基本のノーマルモードへ戻る（迷ったらまず Esc）"
+    - flag: "i / a / o"
+      description: "カーソル位置（i）、1文字後ろ（a）、1行下に新規行を作って（o）挿入モードに入る"
+    - flag: ":wq / :q!"
+      description: ":wq で保存して終了、:q! で変更をすべて破棄して強制終了"
+  examples:
+    - label: "変更を保存だけして編集を続ける"
+      code: ":w"
+    - label: "誤って書き換えてしまったので保存せず抜ける"
+      code: "Esc → :q!"
+  danger_note: "sudo を付け忘れて /etc 配下のファイルを開くと保存時に E212 (Can't open file for writing) が出る。編集前に画面下部の [readonly] 表示を確認すると手戻りを防げる。"
+
+- id: "vim-navigation"
+  command: "Vim: カーソル移動・行ジャンプ"
+  category: "vim"
+  summary: "ログや長い設定ファイル内で目的の行・行頭・行末へ素早く移動する"
+  top_options:
+    - flag: "gg / G"
+      description: "gg でファイルの先頭行へ、G（Shift+g）で最終行へ一瞬でジャンプ"
+    - flag: ":<行番号> / <行番号>G"
+      description: "エラーメッセージに出た指定行へ直接ジャンプ（例: :42 または 42G）"
+    - flag: "0 / ^ / $"
+      description: "0 で行頭、^ で空白を除いた先頭文字、$ で行末へ移動"
+  examples:
+    - label: "構文エラーが指摘された 128 行目へ移動して行番号も表示"
+      code: ":set number → :128"
+    - label: "単語単位で前後に素早く移動する"
+      code: "w（次の単語先頭） / b（前の単語先頭）"
+
+- id: "vim-edit-undo"
+  command: "Vim: 削除・コピー・貼付・Undo"
+  category: "vim"
+  summary: "ノーマルモードでの行・単語単位の編集と、やり直し（Undo / Redo）"
+  top_options:
+    - flag: "dd / dw / D"
+      description: "dd で1行削除（切り取り）、dw で1単語削除、D でカーソルから行末まで削除"
+    - flag: "yy / p"
+      description: "yy で現在行をコピー（ヤンク）、p でカーソル下に貼り付け"
+    - flag: "u / Ctrl+R"
+      description: "u で直前の操作を取り消し（Undo）、Ctrl+R でやり直し（Redo）"
+  examples:
+    - label: "ダブルクォートで囲まれた設定値の中身だけを書き換える"
+      code: 'ci" （中身が消えてそのまま挿入モードに入る）'
+    - label: "現在位置から5行まとめて削除する"
+      code: "5dd"
+
+- id: "vim-search-replace"
+  command: "Vim: 検索・一括置換"
+  category: "vim"
+  summary: "ファイル内の文字列検索と、確認付きの一括置換"
+  top_options:
+    - flag: "/keyword"
+      description: "下方向へ検索を実行し、n で次の一致へ、N で前の一致へ移動"
+    - flag: ":%s/old/new/g"
+      description: "ファイル全体（%）の old を new に一括置換"
+    - flag: ":%s/old/new/gc"
+      description: "1箇所ずつ置換するか確認（y/n）しながら安全に置換する"
+  examples:
+    - label: "スラッシュを含むパスを置換する（区切り文字に # を利用）"
+      code: ":%s#/var/www/old#/var/www/new#gc"
+    - label: "検索後のハイライト表示を消す"
+      code: ":noh"
+
+- id: "vim-visual-split"
+  command: "Vim: 矩形選択・画面分割"
+  category: "vim"
+  summary: "複数行の同時コメントアウト（矩形ビジュアルモード）と、2ファイル並べての比較"
+  top_options:
+    - flag: "Ctrl+V"
+      description: "矩形（ブロック）選択モードを開始。縦に複数行を選んで一括挿入・削除ができる"
+    - flag: ":vsp <file> / :sp <file>"
+      description: "画面を左右（:vsp）または上下（:sp）に分割して別ファイルを開く"
+    - flag: "Ctrl+W → w"
+      description: "分割したウィンドウ間でフォーカスを移動する（ブラウザ環境では下部補助バー活用）"
+  examples:
+    - label: "複数行の先頭にまとめて # を入れてコメントアウトする"
+      code: "先頭列で Ctrl+V → j で下へ選択 → Shift+I → # を入力 → Esc"

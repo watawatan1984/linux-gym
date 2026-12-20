@@ -1,0 +1,25 @@
+id: "drill-nano-002"
+category: "nano"
+title: "nanoで検索置換する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-search-replace"]
+prompt: |
+  `/workspace/smb.conf` の `read only = yes` を **nano の置換機能（`^\`）** ですべて `read only = no` に置き換えて保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' '[public]' '   path = /srv/public' '   read only = yes' '[team]' '   path = /srv/team' '   read only = yes' > /workspace/smb.conf
+  chown ubuntu:ubuntu /workspace/smb.conf
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(grep -c 'read only = no' /workspace/smb.conf)" = 2 ] && ! grep -q 'read only = yes' /workspace/smb.conf && [ "$(wc -l < /workspace/smb.conf)" = 6 ]; then echo "正解！ ^\\ で置換し、A で全件置換できます。"; exit 0; fi
+  echo "置換が完了していないか、行数が変わっています。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu sed -i 's/read only = yes/read only = no/' /workspace/smb.conf
+hints:
+  - "置換は `Ctrl+\\`（環境によっては `Alt+R`）です。"
+  - "検索語と置換語を入力したあと、`A` で全件置換できます。"

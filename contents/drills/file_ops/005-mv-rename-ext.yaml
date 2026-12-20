@@ -1,0 +1,30 @@
+id: "drill-file-ops-005"
+category: "file_ops"
+title: "古いログを別ディレクトリへ移動する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/logs` 直下の `*.log.1`〜`*.log.9` のようなローテーション済みファイルだけを `/workspace/archive/` に移動してください。
+  現行の `*.log` は残してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p /workspace/logs /workspace/archive
+  for n in app web db; do echo now > /workspace/logs/$n.log; for i in 1 2; do echo old$i > /workspace/logs/$n.log.$i; done; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  cd /workspace
+  left=$(ls logs | sort | tr '\n' ' ')
+  moved=$(ls archive | sort | tr '\n' ' ')
+  if [ "$left" = "app.log db.log web.log " ] && [ "$moved" = "app.log.1 app.log.2 db.log.1 db.log.2 web.log.1 web.log.2 " ]; then echo "正解！ グロブ *.log.[0-9] で対象を絞れます。"; exit 0; fi
+  echo "logs: [$left] / archive: [$moved] — 期待どおりではありません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c 'mv /workspace/logs/*.log.[0-9] /workspace/archive/'
+hints:
+  - "シェルのグロブで `*.log.[0-9]` と書くと末尾が数字1文字のものに一致します。"
+  - "`mv /workspace/logs/*.log.[0-9] /workspace/archive/`"

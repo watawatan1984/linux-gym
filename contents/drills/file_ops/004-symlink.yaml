@@ -1,0 +1,30 @@
+id: "drill-file-ops-004"
+category: "file_ops"
+title: "current シンボリックリンクを張り替える"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-ln"]
+prompt: |
+  `/workspace/releases/` に v1 と v2 があります。`/workspace/current` は現在 `releases/v1` を指すシンボリックリンクです。
+  これを **`/workspace/releases/v2` を指すように張り替えて** ください（current をディレクトリやコピーにしてはいけません）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p /workspace/releases/v1 /workspace/releases/v2
+  echo v1 > /workspace/releases/v1/VERSION; echo v2 > /workspace/releases/v2/VERSION
+  ln -sfn /workspace/releases/v1 /workspace/current
+  chown -hR ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  [ -L /workspace/current ] || { echo "/workspace/current がシンボリックリンクではありません。"; exit 1; }
+  target=$(readlink -f /workspace/current)
+  if [ "$target" = "/workspace/releases/v2" ] && [ ! -e /workspace/releases/v1/v2 ]; then echo "正解！ ln -sfn で既存リンクを安全に張り替えられます。"; exit 0; fi
+  echo "current の参照先が v2 になっていません（現在: $target）。ln -sf だけだと v1 の中にリンクが作られることがあります。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu ln -sfn /workspace/releases/v2 /workspace/current
+hints:
+  - "既存リンクがディレクトリを指していると `ln -sf` はその中にリンクを作ってしまいます。"
+  - "`-n`（--no-dereference）を付けて `ln -sfn /workspace/releases/v2 /workspace/current`"

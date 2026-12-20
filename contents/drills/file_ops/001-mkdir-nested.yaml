@@ -1,0 +1,24 @@
+id: "drill-file-ops-001"
+category: "file_ops"
+title: "階層ディレクトリを一度に作成する"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/app/releases/2026-12` というディレクトリを、途中の階層も含めて **1コマンドで** 作成してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  rm -rf /workspace/app
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ -d /workspace/app/releases/2026-12 ]; then echo "正解！ mkdir -p で途中の階層もまとめて作れます。"; exit 0; fi
+  echo "/workspace/app/releases/2026-12 がディレクトリとして存在しません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu mkdir -p /workspace/app/releases/2026-12
+hints:
+  - "mkdir に途中の親ディレクトリも作るオプションがあります。"
+  - "`mkdir -p /workspace/app/releases/2026-12`"

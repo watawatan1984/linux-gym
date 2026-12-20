@@ -1,0 +1,27 @@
+id: "drill-vim-001"
+category: "vim"
+title: "Vimで設定ファイル内のポート番号を一括置換する"
+difficulty: 1
+estimated_seconds: 45
+related_docs: ["vim-search-replace"]
+prompt: |
+  `/workspace/app.conf` を **vim** で開き、ファイル内に複数箇所存在するポート番号 `8080` をすべて `9090` に置換して保存してください。
+  （※他の数値 `18080` などは書き換えないよう注意してください）
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' 'listen_port = 8080' 'admin_port = 18080' 'upstream_url = http://127.0.0.1:8080/api' 'backup_port = 8080' > /workspace/app.conf
+  chown ubuntu:ubuntu /workspace/app.conf
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  EXPECTED=$'listen_port = 9090\nadmin_port = 18080\nupstream_url = http://127.0.0.1:9090/api\nbackup_port = 9090'
+  if [ "$(cat /workspace/app.conf)" = "$EXPECTED" ]; then echo "正解！単語境界を意識して正確に9090へ置換されています。"; exit 0; fi
+  echo "不一致です。現在の /workspace/app.conf の内容を確認してください（18080まで置換していませんか？）。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu vim -Nu NONE -es -c '%s/\<8080\>/9090/g' -c 'wq' /workspace/app.conf
+hints:
+  - "Vimのコマンドラインモードで `:%s/検索文字列/置換文字列/g` を使います。"
+  - "`18080` を巻き込まないためには、単語境界 `\\<8080\\>` を使うか、`c` フラグ（`:%s/8080/9090/gc`）で確認しながら置換するのが安全です。"

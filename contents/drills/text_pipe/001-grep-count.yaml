@@ -1,0 +1,31 @@
+id: "drill-text-pipe-001"
+category: "text_pipe"
+title: "ログから ERROR 行の件数を数える"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/app.log` に含まれる `ERROR` を含む行の **件数** を数え、数字だけを `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  : > /workspace/app.log
+  for i in $(seq 1 40); do
+    case $((i % 5)) in 0) lvl=ERROR;; 1) lvl=WARN;; *) lvl=INFO;; esac
+    echo "2026-12-20T10:00:$(printf %02d "$i") $lvl request id=$i" >> /workspace/app.log
+  done
+  echo "2026-12-20T10:01:00 INFO message contains error in lowercase" >> /workspace/app.log
+  chown ubuntu:ubuntu /workspace/app.log; rm -f /workspace/answer.txt
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  [ -f /workspace/answer.txt ] || { echo "/workspace/answer.txt がありません。"; exit 1; }
+  if [ "$(tr -d '[:space:]' < /workspace/answer.txt)" = "8" ]; then echo "正解！ grep -c で行数を数えられます。"; exit 0; fi
+  echo "件数が一致しません（大文字小文字の区別に注意）。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c 'grep -c ERROR /workspace/app.log > /workspace/answer.txt'
+hints:
+  - "grep には一致した行数だけを出すオプションがあります。"
+  - "`grep -c ERROR /workspace/app.log > /workspace/answer.txt`"

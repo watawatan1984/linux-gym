@@ -1,0 +1,26 @@
+id: "drill-vim-005"
+category: "vim"
+title: "Vimで改行で分かれた行を結合する"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["vim-edit-undo"]
+prompt: |
+  `/workspace/cmd.sh` の2〜4行目は、本来1行のコマンドです。**J（行結合）を使って** 1行にまとめ、
+  `rsync -a --delete /src/ /dst/` という1行にして保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' '#!/bin/sh' 'rsync -a' '--delete' '/src/ /dst/' > /workspace/cmd.sh
+  chown ubuntu:ubuntu /workspace/cmd.sh
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(cat /workspace/cmd.sh)" = $'#!/bin/sh\nrsync -a --delete /src/ /dst/' ]; then echo "正解！ 2行目で 3J と打つと3行を結合できます。"; exit 0; fi
+  echo "内容が期待どおりではありません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu vim -Nu NONE -es -c '2,4join' -c 'wq' /workspace/cmd.sh
+hints:
+  - "ノーマルモードの `J` は次の行を現在行に結合します。回数指定もできます。"
+  - "2行目にカーソルを置いて `3J`、または `:2,4join`"

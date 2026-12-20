@@ -1,0 +1,7 @@
+{
+  "name": "linux-gym",
+  "dockerComposeFile": ["../docker/compose.yml"],
+  "service": "dev",
+  "workspaceFolder": "/src",
+  "forwardPorts": [8080]
+}
