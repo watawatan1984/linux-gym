@@ -1,0 +1,29 @@
+# Local development environment (make dev-up).
+# WARNING: the docker socket mount gives this container root-equivalent
+# access to the host. Use it on a development machine only.
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: docker/dev.Dockerfile
+    working_dir: /src
+    command: ["sleep", "infinity"]
+    volumes:
+      - ..:/src
+      - /var/run/docker.sock:/var/run/docker.sock
+      - go-cache:/root/.cache/go-build
+      - go-mod:/go/pkg/mod
+    environment:
+      LINUXGYM_PUBLIC_ORIGIN: http://localhost:8080
+      LINUXGYM_INSECURE_DEV: "true"
+      LINUXGYM_LISTEN: 0.0.0.0:8080
+      LINUXGYM_METRICS_LISTEN: off
+      LINUXGYM_DB_PATH: /src/.data/linuxgym.db
+      LINUXGYM_CONTENTS_DIR: /src/contents
+      LINUXGYM_DRILL_IMAGE: linuxgym-drill:dev
+      LINUXGYM_BACKUP_DIR: /src/.data/backups
+    ports:
+      - "127.0.0.1:8080:8080"
+volumes:
+  go-cache:
+  go-mod:

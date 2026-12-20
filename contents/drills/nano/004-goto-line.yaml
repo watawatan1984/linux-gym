@@ -1,0 +1,26 @@
+id: "drill-nano-004"
+category: "nano"
+title: "nanoで指定行にジャンプして修正する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-save-exit"]
+prompt: |
+  `/workspace/big.conf`（200行）の **137行目** だけが `max_connections = 10` になっています。
+  nano の行ジャンプ（`^_`）で移動し、`max_connections = 100` に修正して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  for i in $(seq 1 200); do if [ "$i" = 137 ]; then echo 'max_connections = 10'; else echo "option_$i = on"; fi; done > /workspace/big.conf
+  chown ubuntu:ubuntu /workspace/big.conf
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(sed -n 137p /workspace/big.conf)" = 'max_connections = 100' ] && [ "$(wc -l < /workspace/big.conf)" = 200 ] && [ "$(grep -c '^option_' /workspace/big.conf)" = 199 ]; then echo "正解！ Ctrl+_ で行番号を指定してジャンプできます。"; exit 0; fi
+  echo "137行目が期待どおりでないか、他の行が変わっています。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu sed -i '137s/.*/max_connections = 100/' /workspace/big.conf
+hints:
+  - "nano の行番号ジャンプは `Ctrl+_`（または `Alt+G`）です。"
+  - "137 と入力して Enter、行末で `0` を足して保存します。"

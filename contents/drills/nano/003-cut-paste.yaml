@@ -1,0 +1,25 @@
+id: "drill-nano-003"
+category: "nano"
+title: "nanoで行を切り取って移動する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-cut-copy-undo"]
+prompt: |
+  `/workspace/order.txt` の `step3` の行を `^K`（切り取り）と `^U`（貼り付け）で移動し、`step1`〜`step4` の順に並べて保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' 'step1' 'step2' 'step4' 'step3' > /workspace/order.txt
+  chown ubuntu:ubuntu /workspace/order.txt
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(cat /workspace/order.txt)" = $'step1\nstep2\nstep3\nstep4' ]; then echo "正解！ ^K で行を切り取り、^U で貼り付けられます。"; exit 0; fi
+  echo "順番が期待どおりではありません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c "printf '%s\n' step1 step2 step3 step4 > /workspace/order.txt"
+hints:
+  - "`step3` の行で `Ctrl+K` を押すと行ごと切り取られます。"
+  - "`step4` の行に移動して `Ctrl+U` で貼り付けます。"

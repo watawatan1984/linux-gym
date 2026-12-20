@@ -1,0 +1,26 @@
+id: "drill-text-pipe-003"
+category: "text_pipe"
+title: "CSV から特定列だけを取り出す"
+difficulty: 1
+estimated_seconds: 45
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/users.csv`（ヘッダあり、区切りはカンマ）から **3列目（email）だけ** をヘッダ行を除いて `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' 'id,name,email,role' '1,sato,sato@example.com,admin' '2,suzuki,suzuki@example.com,user' '3,tanaka,tanaka@example.com,user' > /workspace/users.csv
+  chown ubuntu:ubuntu /workspace/users.csv; rm -f /workspace/answer.txt
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  [ -f /workspace/answer.txt ] || { echo "/workspace/answer.txt がありません。"; exit 1; }
+  if [ "$(cat /workspace/answer.txt)" = $'sato@example.com\nsuzuki@example.com\ntanaka@example.com' ]; then echo "正解！ cut -d, -f3 と tail -n +2 の組み合わせです。"; exit 0; fi
+  echo "内容が一致しません（ヘッダ行が残っていませんか？）。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c 'tail -n +2 /workspace/users.csv | cut -d, -f3 > /workspace/answer.txt'
+hints:
+  - "区切り文字は `-d`、列番号は `-f` で指定します。ヘッダは `tail -n +2` で飛ばせます。"
+  - "`tail -n +2 users.csv | cut -d, -f3 > answer.txt`"

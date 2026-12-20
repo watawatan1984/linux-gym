@@ -1,0 +1,25 @@
+id: "drill-nano-001"
+category: "nano"
+title: "nanoで設定行をコメントアウトする"
+difficulty: 1
+estimated_seconds: 45
+related_docs: ["nano-save-exit"]
+prompt: |
+  `/workspace/cron.conf` を **nano** で開き、`0 3 * * * /usr/local/bin/backup.sh` の行の先頭に `#` を付けてコメントアウトし、保存して終了してください（`^O` → Enter → `^X`）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' 'SHELL=/bin/bash' '0 3 * * * /usr/local/bin/backup.sh' '*/5 * * * * /usr/local/bin/healthcheck.sh' > /workspace/cron.conf
+  chown ubuntu:ubuntu /workspace/cron.conf
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(cat /workspace/cron.conf)" = $'SHELL=/bin/bash\n#0 3 * * * /usr/local/bin/backup.sh\n*/5 * * * * /usr/local/bin/healthcheck.sh' ]; then echo "正解！ ^O で保存、^X で終了です。"; exit 0; fi
+  echo "内容が期待どおりではありません（# の後ろに空白は入れないでください）。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu sed -i 's|^0 3 \* \* \* /usr/local/bin/backup.sh$|#&|' /workspace/cron.conf
+hints:
+  - "nano では矢印キーで移動し、そのまま文字を入力できます。"
+  - "保存は `Ctrl+O` → Enter、終了は `Ctrl+X` です。"

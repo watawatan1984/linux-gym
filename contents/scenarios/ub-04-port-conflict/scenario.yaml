@@ -1,0 +1,35 @@
+id: "ub-04-port-conflict"
+category: "ubuntu"
+title: "サービスが起動直後に落ちる（ポート競合の特定と恒久対策）"
+difficulty: 2
+# draft: 実 Incus 環境での setup/verify/solution 検証が済むまで公開しない
+status: "draft"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404"
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+related_docs: ["ts-systemctl", "ts-journalctl", "ts-ss-lsof"]
+description: |
+  社内向け API サーバー `dojo-api.service`（ポート 8080）が起動直後に停止を繰り返しています。
+  原因を調べ、`dojo-api.service` が安定して起動し、再起動後も同じ問題が起きない状態にしてください。
+objectives:
+  - "`dojo-api.service` が active (running) であること"
+  - "ポート 8080 を `dojo-api` が待ち受けていること"
+  - "競合していたサービスが自動起動しない設定になっていること"
+hints:
+  - level: 1
+    text: "まずは `systemctl status dojo-api` と `journalctl -u dojo-api -n 50` で停止理由を確認しましょう。"
+  - level: 2
+    text: "`sudo ss -tulpn | grep 8080` で、8080 番を誰が使っているかを特定できます。"
+  - level: 3
+    text: "`legacy-proxy.service` が 8080 を掴んでいます。`sudo systemctl disable --now legacy-proxy` で停止・自動起動解除し、`sudo systemctl restart dojo-api` で復旧します。"
+review_quiz:
+  question: "今回の障害の再発防止として最も適切なものはどれですか？"
+  choices:
+    - "dojo-api.service に Restart=always を付けて何度でも再起動させる"
+    - "競合サービスを disable し、ポートの割り当てを構成管理（台帳）で管理する"
+    - "毎朝サーバーを再起動して起動順を揃える"
+  correct_index: 1
+  explanation: "再起動を繰り返しても競合は解消しません。不要なサービスを自動起動から外し、ポート割り当てを管理することが恒久対策です。"

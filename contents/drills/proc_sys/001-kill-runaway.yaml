@@ -1,0 +1,35 @@
+id: "drill-proc-sys-001"
+category: "proc_sys"
+title: "暴走しているプロセスを特定して停止する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `runaway-worker` という名前のプロセスが動き続けています。`ps` などで PID を特定し、**そのプロセスだけを** 停止してください。
+  同時に動いている `healthy-worker` は止めないでください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p /workspace/bin
+  install -m 0755 /bin/sleep /workspace/bin/runaway-worker
+  install -m 0755 /bin/sleep /workspace/bin/healthy-worker
+  chown -R ubuntu:ubuntu /workspace/bin
+  setsid sudo -u ubuntu /workspace/bin/runaway-worker 86400 </dev/null >/dev/null 2>&1 &
+  setsid sudo -u ubuntu /workspace/bin/healthy-worker 86400 </dev/null >/dev/null 2>&1 &
+  for _ in $(seq 1 50); do pgrep -x runaway-worker >/dev/null && pgrep -x healthy-worker >/dev/null && exit 0; sleep 0.1; done
+  echo "setup failed to start workers" >&2; exit 1
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if pgrep -x runaway-worker >/dev/null; then echo "runaway-worker がまだ動いています。"; exit 1; fi
+  if ! pgrep -x healthy-worker >/dev/null; then echo "healthy-worker まで止まっています。"; exit 1; fi
+  echo "正解！ pgrep / ps で特定してから kill（または pkill -x）で狙い撃ちできます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu pkill -x runaway-worker
+  for _ in $(seq 1 50); do pgrep -x runaway-worker >/dev/null || exit 0; sleep 0.1; done
+  exit 1
+hints:
+  - "`ps aux | grep worker` や `pgrep -a worker` で PID を確認しましょう。"
+  - "`kill <PID>` または名前の完全一致で `pkill -x runaway-worker`"

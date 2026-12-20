@@ -1,0 +1,16 @@
+# Attaches the fixed loop-device pool used as virtual disks by NAS
+# scenarios. Only needed when LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS=true.
+[Unit]
+Description=Linux Gym loop device pool
+DefaultDependencies=no
+After=local-fs.target
+Before=linuxgym.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/linuxgym-loopdev-setup attach
+ExecStop=/usr/local/sbin/linuxgym-loopdev-setup detach
+
+[Install]
+WantedBy=multi-user.target

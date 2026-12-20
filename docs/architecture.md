@@ -1,139 +1,92 @@
-# アーキテクチャ概要
+# アーキテクチャ
 
-このプロジェクトのアーキテクチャを、ドキュメントアズコード（Documentation as Code）として定義します。
-Mermaid 図を使用し、人間・AI 両方が読みやすい構成にしています。
+Linux Gym（Linux Dojo）は、Go の単一バイナリ（JSON API・WebSocket ターミナル・埋め込み SPA）と、学習環境を作る Docker / Incus からなります。全体方針と変更理由は [改訂計画](plan/enterprise-plan.md)、判断の記録は [`docs/adr/`](adr/) を参照してください。
 
-## 全体構成
+## 1. 全体構成
 
 ```mermaid
-graph TD
-    subgraph Client [クライアント層]
-        UI[Web UI / SPA]
-        API[API クライアント / モバイル]
-        CLI[CLI ツール]
+graph TB
+  subgraph Browser["ブラウザ / PWA"]
+    SPA["React SPA（web/）\nxterm.js・補助キーバー・辞書ドロワー"]
+  end
+  subgraph Host["ホスト（Ubuntu 24.04）"]
+    TS["tailscale serve\n(HTTPS 終端)"]
+    subgraph Bin["linuxgym（systemd・専用ユーザー）"]
+      IF["interface/httpapi\nルーティング・認証・CSRF・WS"]
+      AP["application/app\nユースケース・回収・突合"]
+      DM["domain\n教材・SRS・状態機械・サンドボックス境界"]
+      IN["infrastructure\nsqlite・dockerapi・incusapi・loopdev・metrics・config・contentfs"]
     end
-
-    subgraph Interface [インターフェース層 (src/interface)]
-        Controller[コントローラ / ハンドラ]
-        Presenter[プレゼンター]
-        Gateway[外部APIゲートウェイ]
-    end
-
-    subgraph Application [アプリケーション層 (src/application)]
-        UseCase[ユースケース]
-        Service[アプリケーションサービス]
-        DTO[DTO / コマンドオブジェクト]
-    end
-
-    subgraph Domain [ドメイン層 (src/domain)]
-        Entity[エンティティ]
-        ValueObject[値オブジェクト]
-        RepositoryInterface[リポジトリインターフェース]
-        DomainService[ドメインサービス]
-        Event[ドメインイベント]
-    end
-
-    subgraph Infrastructure [インフラストラクチャ層 (src/infrastructure)]
-        RepositoryImpl[リポジトリ実装]
-        DB[(データベース)]
-        Cache[(キャッシュ / Redis)]
-        MQ[メッセージキュー]
-        ExternalAPI[外部API連携]
-    end
-
-    subgraph External [外部システム]
-        Redmine[Redmine]
-        Slack[Slack]
-        Mail[メールサーバー]
-    end
-
-    UI --> Controller
-    API --> Controller
-    CLI --> Controller
-
-    Controller --> UseCase
-    Presenter --> UseCase
-    Gateway --> UseCase
-
-    UseCase --> Entity
-    UseCase --> ValueObject
-    UseCase --> RepositoryInterface
-    UseCase --> DomainService
-
-    RepositoryInterface -.-> RepositoryImpl
-    RepositoryImpl --> DB
-    RepositoryImpl --> Cache
-    Gateway --> ExternalAPI
-
-    UseCase --> Redmine
-    UseCase --> Slack
-    UseCase --> Mail
-
-    classDef client fill:#e1f5fe,stroke:#01579b
-    classDef interface fill:#fff3e0,stroke:#e65100
-    classDef application fill:#f3e5f5,stroke:#4a148c
-    classDef domain fill:#e8f5e9,stroke:#1b5e20
-    classDef infrastructure fill:#fce4ec,stroke:#880e4f
-    classDef external fill:#eceff1,stroke:#37474f
-
-    class UI,API,CLI client
-    class Controller,Presenter,Gateway interface
-    class UseCase,Service,DTO application
-    class Entity,ValueObject,RepositoryInterface,DomainService,Event domain
-    class RepositoryImpl,DB,Cache,MQ,ExternalAPI infrastructure
-    class Redmine,Slack,Mail external
+    DB[("SQLite (WAL)")]
+    DK["dockerd"]
+    IC["incusd（任意）"]
+  end
+  SPA <-->|"HTTPS / WSS"| TS --> IF
+  IF --> AP --> DM
+  AP -->|"ports"| IN
+  IN --> DB
+  IN -->|"Engine API v1.44"| DK
+  IN -->|"REST /1.0"| IC
 ```
 
-## レイヤー別責務
+## 2. レイヤーと依存ルール
 
-| レイヤー | 置く場所 | 責務 | 依存方向 |
-|----------|---------|------|---------|
-| インターフェース層 | `src/interface/` | HTTP リクエストの受理、レスポンスの生成、認証・認可 | 内側へ依存 |
-| アプリケーション層 | `src/application/` | ユースケースの orchestration、トランザクション管理、ドメインサービス呼び出し | 内側へ依存 |
-| ドメイン層 | `src/domain/` | ビジネスルール、エンティティ、値オブジェクト、リポジトリインターフェース | 依存なし（最も内側） |
-| インフラストラクチャ層 | `src/infrastructure/` | DB アクセス、外部 API、キャッシュ、メッセージング | 外側へ依存 |
+| レイヤー | 場所 | 責務 | 依存してよいもの |
+|---|---|---|---|
+| ドメイン | `src/domain/{content,srs,session,sandbox}` | 教材の妥当性、間隔反復、セッション状態機械、サンドボックスの抽象 | 標準ライブラリのみ |
+| アプリケーション | `src/application/{app,labops,contenttest,ports}` | ログイン、ドリル・シナリオの進行、採点の実行、回収、突合、監査 | ドメイン、`ports` |
+| インフラ | `src/infrastructure/*` | SQLite、Docker/Incus クライアント、loop プール、設定、メトリクス、教材の読み込み | ドメイン、`ports` |
+| インターフェース | `src/interface/httpapi`、`cmd/linuxgym` | HTTP・WebSocket・CLI | すべて |
 
-## 依存関係ルール（DDD クリーンアーキテクチャ）
+- 依存は内側に向かうだけ。ドメインは何にも依存しません。
+- DB への永続化はアプリケーション層の `ports.Store` インターフェース越しに行い、`src/infrastructure/sqlite` が実装します。
 
-1. **外側のレイヤーは内側のレイヤーにのみ依存する**
-2. **ドメイン層は他のどのレイヤーにも依存しない**
-3. **インターフェースはドメイン層に定義され、インフラストラクチャ層で実装される**
+## 3. 主な流れ
 
-## ディレクトリ構造（アーキテクチャ対応）
+### ドリルのセット
+
+```mermaid
+sequenceDiagram
+  participant U as ブラウザ
+  participant A as app.Service
+  participant R as dockerapi.Runtime
+  participant D as SQLite
+  U->>A: POST /api/drills/sets
+  A->>D: 前のセッションを replaced で終了、新セッション provisioning
+  A->>R: Create（硬化済みコンテナ）
+  A->>R: 1 問目の setup（stdin 経由）
+  A->>D: running、セット内容を保存
+  U->>A: WS /ws/terminal/{id}（学習者として bash）
+  U->>A: POST verify
+  A->>R: verify（stdin 経由・タイムアウト付き）
+  A->>D: 採点記録・SRS 更新・日次集計・監査
+  A->>R: 掃除 → 次の問題の setup
+```
+
+### 回収と突合
+- **回収（毎分）**: 無操作・寿命超過・破棄失敗のセッションを終了。期限切れのログインを掃除。
+- **突合（起動時）**: DB とコンテナ実体を照合し、孤児コンテナを削除、実体のないセッションを閉じ、loop 割当を戻す。
+
+## 4. ディレクトリ
 
 ```
-project-root/
-├── src/
-│   ├── domain/          # ドメイン層：エンティティ、値オブジェクト、リポジトリIF
-│   ├── application/     # アプリケーション層：ユースケース、アプリケーションサービス
-│   ├── infrastructure/  # インフラ層：DBリポジトリ実装、外部APIクライアント
-│   └── interface/       # インターフェース層：コントローラ、ハンドラ、ルーティング
-├── tests/
-│   ├── unit/            # ユニットテスト（ドメイン層中心）
-│   ├── integration/     # 統合テスト（DB・外部API連携）
-│   └── e2e/             # E2Eテスト（画面・API エンドツーエンド）
-├── specs/
-│   └── feature-specs/   # 機能仕様（Spec駆動開発）
-├── docs/
-│   ├── architecture.md  # 本ファイル
-│   ├── domain-model.md  # ドメインモデル
-│   ├── api-spec.md      # API仕様
-│   ├── onboarding.md    # オンボードチェックリスト
-│   ├── redmine-setup.md # Redmineセットアップ手順
-│   └── adr/             # アーキテクチャ決定記録
-├── docker/
-│   └── compose.yml      # 開発環境 Docker Compose
-├── .devcontainer/
-│   └── devcontainer.json # VS Code Dev Container
-├── scripts/
-│   ├── bootstrap.sh     # プロジェクト初期化
-│   ├── setup-redmine.sh # Redmineセットアップ
-│   └── notify-slack.sh  # Slack通知
-├── templates/
-│   └── issue-templates/ # Redmineチケットテンプレート
-├── prompts/
-│   └── system-prompt.md # AIシステムプロンプト
-├── Makefile             # 開発タスク
-├── .env.example         # 環境変数テンプレート
-└── README.md            # プロジェクト概要
+cmd/linuxgym/        CLI（serve・migrate・contents:*・user:*・backup・reap・doctor など）
+src/domain/          ドメイン
+src/application/     ユースケース
+src/infrastructure/  外部とのやり取り
+src/interface/       HTTP・WebSocket
+web/                 React SPA（ビルド成果物は web/static/app に出力してバイナリに埋め込む）
+contents/            教材（drills・scenarios・dictionary）
+images/              学習環境のイメージ（drill: Dockerfile、incus: ベースイメージ作成スクリプト）
+deploy/              systemd・インストーラ・udev・Caddy 例・設定例
+tests/               unit / integration（実 Docker）/ e2e（実 HTTP+WS+Docker）
+specs/feature-specs/ 機能仕様（受入基準とテストの対応）
+docs/                計画・ADR・脅威モデル・運用・API・ドメインモデル
+docker/, .devcontainer/  開発環境
 ```
+
+## 5. 関連文書
+
+- [API 仕様](api-spec.md) / [ドメインモデル](domain-model.md)
+- [脅威モデル](security/threat-model.md) / [運用手順書](operations/runbook.md)
+- 原計画（プロダクトの意図）: [linux_dojo.md](linux_dojo.md)

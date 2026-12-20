@@ -1,7 +1,22 @@
 # linux-gym — AI エージェント向け運用ルール
 
-このリポジトリは、人間・AI が協調して開発するプロジェクトのボイラーテンプレートです。
+このリポジトリは Linux 学習プラットフォーム「Linux Dojo」の実装です。人間・AI が協調して開発します。
 Claude Code、Codex などの AI エージェントは以下のルールを守って作業してください。
+
+## このプロジェクト固有の情報
+
+- 何を作るか: Linux 実践学習プラットフォーム（[原計画](docs/linux_dojo.md)、[改訂計画](docs/plan/enterprise-plan.md)）
+- 技術: Go 1.27（標準ライブラリ中心）、React 19 + TypeScript、SQLite、Docker（ドリル）、Incus（シナリオ）
+- コマンド:
+  - `make test` … 書式・vet・単体（race）・教材検証・フロント・仕様/文書チェック（PR 前に必須）
+  - `make test-integration` / `make test-e2e` … 実 Docker が必要
+  - `make contents-test` … 全ドリルの品質ゲート（教材を変えたら必須）
+- 変えるときの注意:
+  - 学習環境のコンテナ定義は `src/infrastructure/dockerapi/runtime.go` の一か所だけ。硬化設定を弱める変更は ADR と脅威モデルの更新が必要
+  - 採点スクリプトはファイルに書かず stdin で渡す（ADR-0006）。この方式を変えない
+  - 依存の追加は理由を PR に書く。バージョンは完全一致で固定し、ロックファイルをコミットする
+  - マイグレーションは新しい連番ファイルを追加する。適用済みのファイルは編集しない（起動時にチェックサムで拒否される）
+  - 特権コンテナを作るコードは `LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS` の確認を経ること（ADR-0005）
 
 ## 開発スタイル
 

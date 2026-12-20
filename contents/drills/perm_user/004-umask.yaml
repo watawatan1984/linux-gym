@@ -1,0 +1,30 @@
+id: "drill-perm-user-004"
+category: "perm_user"
+title: "umask を設定してから共有ファイルを作る"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-chmod"]
+prompt: |
+  グループメンバーは読めるが、その他のユーザーは一切アクセスできない状態でファイルを作りたい。
+  **umask を 027 に設定したシェルで** `/workspace/shared/report.txt` を新規作成してください（chmod は使わずに権限 640 にすること）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p /workspace/shared
+  chown ubuntu:ubuntu /workspace/shared
+  rm -f /workspace/shared/report.txt
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  f=/workspace/shared/report.txt
+  [ -f "$f" ] || { echo "$f がありません。"; exit 1; }
+  m=$(stat -c %a "$f")
+  if [ "$m" = "640" ]; then echo "正解！ umask 027 では新規ファイルが 640 になります。"; exit 0; fi
+  echo "権限が $m です（期待値 640）。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c 'umask 027 && echo report > /workspace/shared/report.txt'
+hints:
+  - "新規ファイルの基準は 666 で、そこから umask のビットが落とされます。"
+  - "`umask 027` を実行してから `echo report > /workspace/shared/report.txt`"

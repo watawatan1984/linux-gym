@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Attach / detach the loop-device pool (/dev/loop10..19 by default).
+# Backing files are sparse, so unused capacity costs no disk space.
+set -euo pipefail
+START=${LINUXGYM_LOOP_POOL_START:-10}
+END=${LINUXGYM_LOOP_POOL_END:-19}
+SIZE=${LINUXGYM_LOOP_SIZE:-1G}
+DIR=${LINUXGYM_LOOP_DIR:-/var/lib/linuxgym-disks}
+
+case "${1:-}" in
+  attach)
+    install -d -m 0700 -o root -g root "$DIR"
+    for i in $(seq "$START" "$END"); do
+      img="$DIR/disk$i.img"
+      [ -f "$img" ] || truncate -s "$SIZE" "$img"
+      dev="/dev/loop$i"
+      [ -b "$dev" ] || mknod -m 0660 "$dev" b 7 "$i"
+      if ! losetup "$dev" >/dev/null 2>&1; then
+        losetup "$dev" "$img"
+      fi
+    done
+    udevadm trigger --subsystem-match=block --sysname-match='loop*' || true
+    ;;
+  detach)
+    for i in $(seq "$START" "$END"); do
+      losetup -d "/dev/loop$i" 2>/dev/null || true
+    done
+    ;;
+  *)
+    echo "usage: $0 attach|detach" >&2
+    exit 2
+    ;;
+esac

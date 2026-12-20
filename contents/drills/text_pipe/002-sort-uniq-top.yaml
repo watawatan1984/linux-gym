@@ -1,0 +1,30 @@
+id: "drill-text-pipe-002"
+category: "text_pipe"
+title: "アクセスログのアクセス数上位3IPを出す"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/access.log`（1列目がクライアントIP）から、アクセス数が多い順に **上位3つのIPアドレスだけ** を1行ずつ `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  : > /workspace/access.log
+  add(){ for _ in $(seq 1 "$2"); do echo "$1 - - [20/Dec/2026:10:00:00 +0900] \"GET / HTTP/1.1\" 200 512" >> /workspace/access.log; done; }
+  add 10.0.0.5 7; add 192.168.1.20 12; add 10.0.0.9 3; add 172.16.0.2 9; add 10.0.0.1 1
+  shuf -o /workspace/access.log /workspace/access.log
+  chown ubuntu:ubuntu /workspace/access.log; rm -f /workspace/answer.txt
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  [ -f /workspace/answer.txt ] || { echo "/workspace/answer.txt がありません。"; exit 1; }
+  got=$(awk 'NF{print $NF}' /workspace/answer.txt | head -n 5)
+  if [ "$got" = $'192.168.1.20\n172.16.0.2\n10.0.0.5' ]; then echo "正解！ sort | uniq -c | sort -rn | head の定番パターンです。"; exit 0; fi
+  echo "上位3件の内容または順序が違います。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c "awk '{print \$1}' /workspace/access.log | sort | uniq -c | sort -rn | head -n 3 | awk '{print \$2}' > /workspace/answer.txt"
+hints:
+  - "IP だけを抜き出す → 並べる → 数える → 多い順に並べる、の4段のパイプです。"
+  - "`awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -n 3`"

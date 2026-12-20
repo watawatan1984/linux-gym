@@ -1,0 +1,27 @@
+id: "drill-text-pipe-005"
+category: "text_pipe"
+title: "awk でレスポンスサイズの合計を出す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/access.log` の **最後の列（レスポンスバイト数）の合計** を計算し、数字だけを `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  : > /workspace/access.log
+  for s in 512 1024 2048 128 4096 300 700; do echo "10.0.0.1 - - [20/Dec/2026] \"GET /x HTTP/1.1\" 200 $s" >> /workspace/access.log; done
+  chown ubuntu:ubuntu /workspace/access.log; rm -f /workspace/answer.txt
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  [ -f /workspace/answer.txt ] || { echo "/workspace/answer.txt がありません。"; exit 1; }
+  if [ "$(tr -d '[:space:]' < /workspace/answer.txt)" = "8808" ]; then echo "正解！ awk の \$NF と END ブロックで集計できます。"; exit 0; fi
+  echo "合計が一致しません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c "awk '{s+=\$NF} END {print s}' /workspace/access.log > /workspace/answer.txt"
+hints:
+  - "最後の列は awk の `$NF` です。合計は END ブロックで出力します。"
+  - "`awk '{s+=$NF} END {print s}' access.log > answer.txt`"

@@ -1,0 +1,30 @@
+id: "drill-file-ops-002"
+category: "file_ops"
+title: "設定ファイルを日時付きでバックアップする"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/nginx.conf` を、**更新日時（タイムスタンプ）を保持したまま** `/workspace/nginx.conf.bak` としてコピーしてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf 'worker_processes auto;\nevents { worker_connections 1024; }\n' > /workspace/nginx.conf
+  touch -d '2024-01-02 03:04:05' /workspace/nginx.conf
+  chown ubuntu:ubuntu /workspace/nginx.conf
+  rm -f /workspace/nginx.conf.bak
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  f=/workspace/nginx.conf.bak
+  [ -f "$f" ] || { echo "$f がありません。"; exit 1; }
+  cmp -s /workspace/nginx.conf "$f" || { echo "内容が元ファイルと一致しません。"; exit 1; }
+  if [ "$(stat -c %Y "$f")" = "$(stat -c %Y /workspace/nginx.conf)" ]; then echo "正解！ cp -p（または -a）で日時を保持できます。"; exit 0; fi
+  echo "コピーはできていますが、更新日時が保持されていません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu cp -p /workspace/nginx.conf /workspace/nginx.conf.bak
+hints:
+  - "cp には属性（日時・権限）を保持するオプションがあります。"
+  - "`cp -p 元 先` または `cp -a 元 先`"

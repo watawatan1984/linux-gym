@@ -1,0 +1,31 @@
+id: "drill-perm-user-005"
+category: "perm_user"
+title: "誰でも書き込めるファイルを探して塞ぐ"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-find", "linux-chmod"]
+prompt: |
+  `/workspace/app` 配下に「その他（other）」に書き込み権限が付いた **通常ファイル** が紛れています。
+  それらのファイルから other の書き込み権限だけを外してください（他の権限ビットは変えないこと）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p /workspace/app/bin /workspace/app/conf
+  echo a > /workspace/app/conf/db.conf; chmod 666 /workspace/app/conf/db.conf
+  echo b > /workspace/app/bin/run.sh; chmod 777 /workspace/app/bin/run.sh
+  echo c > /workspace/app/conf/safe.conf; chmod 640 /workspace/app/conf/safe.conf
+  chown -R ubuntu:ubuntu /workspace/app
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ -n "$(find /workspace/app -type f -perm -o+w)" ]; then echo "まだ other に書き込み権限があるファイルがあります。"; exit 1; fi
+  a=$(stat -c %a /workspace/app/conf/db.conf); b=$(stat -c %a /workspace/app/bin/run.sh); c=$(stat -c %a /workspace/app/conf/safe.conf)
+  if [ "$a $b $c" = "664 775 640" ]; then echo "正解！ chmod o-w で対象ビットだけを外せます。"; exit 0; fi
+  echo "他の権限ビットまで変わっています（db.conf=$a run.sh=$b safe.conf=$c）。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu find /workspace/app -type f -perm -o+w -exec chmod o-w {} +
+hints:
+  - "find の `-perm -o+w` で other 書き込み可能なものに一致します。"
+  - "`find /workspace/app -type f -perm -o+w -exec chmod o-w {} +`"

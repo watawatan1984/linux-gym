@@ -1,0 +1,28 @@
+id: "drill-nano-005"
+category: "nano"
+title: "nanoで新しい設定ファイルを作成する"
+difficulty: 1
+estimated_seconds: 60
+related_docs: ["nano-save-exit"]
+prompt: |
+  nano で `/workspace/motd` を新規作成し、次の2行だけを書いて保存してください。
+
+      Authorized access only.
+      Contact: ops@example.com
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  rm -f /workspace/motd
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  [ -f /workspace/motd ] || { echo "/workspace/motd がありません。"; exit 1; }
+  if [ "$(sed 's/[[:space:]]*$//' /workspace/motd | sed '/^$/d')" = $'Authorized access only.\nContact: ops@example.com' ]; then echo "正解！ nano ファイル名 で新規作成できます。"; exit 0; fi
+  echo "内容が期待どおりではありません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c "printf '%s\n' 'Authorized access only.' 'Contact: ops@example.com' > /workspace/motd"
+hints:
+  - "`nano /workspace/motd` で存在しないファイルを開くと新規作成になります。"
+  - "入力後 `Ctrl+O` → Enter → `Ctrl+X`"

@@ -1,0 +1,108 @@
+- id: "nas-lsblk-blkid"
+  command: "lsblk / blkid"
+  category: "nas"
+  summary: "接続ディスク・パーティション構成・RAID階層・ファイルシステムUUIDを一覧把握する"
+  top_options:
+    - flag: "lsblk -f"
+      description: "ツリー構造でファイルシステム種別（ext4/xfs等）、UUID、マウント先を表示"
+    - flag: "lsblk -o NAME,SIZE,MODEL,SERIAL"
+      description: "物理ディスク交換時にモデル名とシリアル番号を照合する"
+    - flag: "sudo blkid"
+      description: "/etc/fstab 記述に必要な各ブロックデバイスの UUID を取得する"
+  examples:
+    - label: "ディスク・RAIDアレイ・マウント状態をツリー表示"
+      code: "lsblk -f"
+  danger_note: "/dev/sdb や /dev/sdc といったデバイス名はディスク増設や再起動で順番が入れ替わることがあるため、/etc/fstab の自動マウント設定には UUID=... を使うのが安全。"
+
+- id: "nas-mount-fstab"
+  command: "mount / findmnt"
+  category: "nas"
+  summary: "ストレージのマウント操作と、/etc/fstab（起動時自動マウント設定）の事前検証"
+  top_options:
+    - flag: "sudo findmnt --verify"
+      description: "/etc/fstab の文法ミスや存在しないUUID指定がないかを安全に静的チェック"
+    - flag: "sudo mount -a"
+      description: "/etc/fstab の内容を今すぐ反映テストする（エラーが出なければ起動時も通りやすい）"
+    - flag: "nofail（fstabオプション）"
+      description: "万一データ用NASディスクが故障・未接続でもOS起動自体が止まらないようにする"
+  examples:
+    - label: "/etc/fstab 編集後に再起動事故を防ぐ2段階チェック"
+      code: "sudo findmnt --verify --verbose && sudo mount -a"
+  danger_note: "/etc/fstab に記述ミスがあるままサーバーを再起動すると、OSが emergency mode で停止しSSH接続できなくなる恐れがある。編集後は再起動前に findmnt --verify と mount -a を実行すること。"
+
+- id: "nas-mdadm"
+  command: "mdadm"
+  category: "nas"
+  summary: "ソフトウェアRAID（RAID1/5/10等）の状態確認、故障ディスク切り離し、交換リビルド"
+  top_options:
+    - flag: "--detail /dev/md0"
+      description: "アレイの状態（clean / degraded / recovering）と各構成ディスクの健全性を確認"
+    - flag: "--manage --remove"
+      description: "faulty（故障）になったディスクをアレイから安全に切り離す"
+    - flag: "--manage --add"
+      description: "交換用の新しいディスクをアレイに組み込み、リビルドを開始する"
+  examples:
+    - label: "リビルド進行状況（%と残り時間）をリアルタイム確認"
+      code: "cat /proc/mdstat"
+    - label: "故障した /dev/sdc を切り離して予備の /dev/sdd を追加"
+      code: "sudo mdadm --manage /dev/md0 --remove /dev/sdc && sudo mdadm --manage /dev/md0 --add /dev/sdd"
+    - label: "RAID構成情報を mdadm.conf に保存して再起動後も維持する"
+      code: "sudo mdadm --detail --scan"
+  danger_note: "正常稼働中のディスクを誤って操作したり wipefs しないよう、作業前に mdadm --detail と lsblk で対象デバイス名と故障ステータス（faulty removed）を照合すること。"
+
+- id: "nas-samba-conf"
+  command: "testparm / smbstatus"
+  category: "nas"
+  summary: "Samba設定ファイル（/etc/samba/smb.conf）の構文検証と、現在の接続・ファイルロック確認"
+  top_options:
+    - flag: "testparm -s"
+      description: "smb.conf の文法エラーや無効なパラメータがないか検証し、有効設定を出力する"
+    - flag: "sudo smbstatus"
+      description: "現在NASに接続中のクライアントIP、ユーザー名、開いているロック中ファイルを確認"
+  examples:
+    - label: "smb.conf 編集後に構文チェックを通過してから設定を再読込"
+      code: "testparm -s && sudo systemctl reload smbd"
+
+- id: "nas-samba-user"
+  command: "smbpasswd / pdbedit"
+  category: "nas"
+  summary: "Samba共有アクセス用のユーザー登録・パスワード変更・登録済み一覧の確認"
+  top_options:
+    - flag: "sudo smbpasswd -a <user>"
+      description: "既存のLinuxユーザーをSamba認証データベースへ新規追加しパスワードを設定"
+    - flag: "sudo pdbedit -L -v"
+      description: "登録されているSambaユーザーの一覧とアカウント状態を表示"
+    - flag: "sudo smbpasswd -d / -e"
+      description: "-d で一時無効化（退職・休職時など）、-e で再有効化"
+  examples:
+    - label: "シェルログイン不可のNAS専用アカウントを作成してSambaへ登録"
+      code: "sudo useradd -M -s /usr/sbin/nologin nasuser && sudo smbpasswd -a nasuser"
+  danger_note: "Sambaでファイル書き込みできない障害の多くは、smb.conf 側（writable = yes 等）とLinuxディレクトリ側の権限・所有グループのどちらか片方が不足している二重管理ミスによるもの。"
+
+- id: "nas-smbclient"
+  command: "smbclient"
+  category: "nas"
+  summary: "サーバー自身や別LinuxマシンからSamba共有へ接続し、認証・読み書きを実地テストする"
+  top_options:
+    - flag: "-L //<host> -U <user>"
+      description: "公開されている共有フォルダ一覧をクライアント視点で表示"
+    - flag: "-c '<command>'"
+      description: "対話シェルに入らず ls や put / get などをワンライナー実行する"
+  examples:
+    - label: "ローカルから共有フォルダへ接続して一覧取得できるか検証"
+      code: 'smbclient //127.0.0.1/teamshare -U nasuser -c "ls"'
+
+- id: "nas-smartctl"
+  command: "smartctl"
+  category: "nas"
+  summary: "物理HDD/SSDのS.M.A.R.T.情報を読み取り、故障予兆（代替処理済セクタ等）を点検する"
+  top_options:
+    - flag: "-H /dev/sdX"
+      description: "ディスクの総合健康判定（PASSED / FAILED）を簡易チェック"
+    - flag: "-a /dev/sdX"
+      description: "温度・通電時間・Reallocated_Sector_Ct（不良セクタ代替数）等の全指標を表示"
+    - flag: "-t short /dev/sdX"
+      description: "数分で終わるバックグラウンド自己診断テストを開始する"
+  examples:
+    - label: "NAS構成ディスクの不良セクタ関連メトリクスを確認（smartmontoolsパッケージ）"
+      code: 'sudo smartctl -a /dev/sdb | grep -E "Reallocated|Pending|Uncorrectable|Temperature"'

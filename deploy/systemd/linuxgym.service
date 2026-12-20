@@ -1,0 +1,64 @@
+# Linux Gym web service. Runs as an unprivileged user; access to the Docker
+# socket (group docker) and, when scenarios are enabled, to the Incus socket
+# (group incus-admin) is root-equivalent and is the accepted residual risk
+# documented in ADR-0004. Check the sandboxing score with:
+#   systemd-analyze security linuxgym.service
+[Unit]
+Description=Linux Gym (Linux Dojo) web service
+Documentation=https://github.com/watawatan1984/linux-gym/blob/main/docs/operations/runbook.md
+After=network-online.target docker.service
+# Wants (not Requires): a Docker restart must not stop this service. The
+# reaper closes sessions whose containers died and /readyz reports Docker.
+Wants=network-online.target docker.service
+
+[Service]
+Type=simple
+User=linuxgym
+Group=linuxgym
+SupplementaryGroups=docker
+EnvironmentFile=/etc/linuxgym/linuxgym.env
+ExecStartPre=/usr/local/bin/linuxgym migrate
+ExecStart=/usr/local/bin/linuxgym serve
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=45s
+StateDirectory=linuxgym
+StateDirectoryMode=0750
+UMask=0077
+
+# Sandboxing
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/linuxgym -/var/backups/linuxgym /run/docker.sock -/var/lib/incus/unix.socket
+ReadOnlyPaths=/opt/linuxgym
+DevicePolicy=closed
+# Loop devices are only needed when privileged NAS scenarios are enabled.
+DeviceAllow=block-loop rw
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits for the app itself (sandboxes have their own limits).
+MemoryMax=512M
+TasksMax=512
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

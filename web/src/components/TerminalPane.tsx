@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from "react";
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import "@xterm/xterm/css/xterm.css";
+import { backoff, encode, isTerminalClose, parseStatus, wsURL } from "../terminal/protocol";
+import { VirtualKeyBar } from "./VirtualKeyBar";
+
+export type ConnState = "connecting" | "connected" | "reconnecting" | "closed";
+
+interface Props {
+  sessionId: string;
+  /** Bumped by the parent whenever the server replaces the shell (next item / reset). */
+  generation: number;
+  onState?: (s: ConnState) => void;
+}
+
+// xterm.js bound to the server PTY over WebSocket, with automatic
+// reconnect (the server kills learner shells between drill items).
+export function TerminalPane({ sessionId, generation, onState }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const term = useRef<Terminal | null>(null);
+  const ws = useRef<WebSocket | null>(null);
+  const [state, setState] = useState<ConnState>("connecting");
+
+  useEffect(() => { onState?.(state); }, [state, onState]);
+
+  useEffect(() => {
+    if (!host.current) return;
+    const t = new Terminal({ cursorBlink: true, fontSize: 14, scrollback: 5000, convertEol: false,
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", theme: { background: "#0b1120" } });
+    const fit = new FitAddon();
+    t.loadAddon(fit);
+    t.open(host.current);
+    term.current = t;
+    import("@xterm/addon-webgl").then(({ WebglAddon }) => {
+      try { t.loadAddon(new WebglAddon()); } catch { /* canvas renderer fallback */ }
+    }).catch(() => undefined);
+
+    let disposed = false;
+    let attempt = 0;
+    let timer: number | undefined;
+    const send = (s: string) => { if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(s); };
+    const dataSub = t.onData((d) => send(encode({ type: "input", data: d })));
+    const resizeSub = t.onResize(({ cols, rows }) => send(encode({ type: "resize", cols, rows })));
+
+    const connect = () => {
+      if (disposed) return;
+      setState(attempt === 0 ? "connecting" : "reconnecting");
+      const sock = new WebSocket(wsURL(sessionId));
+      sock.binaryType = "arraybuffer";
+      ws.current = sock;
+      sock.onopen = () => {
+        attempt = 0;
+        try { fit.fit(); } catch { /* not visible yet */ }
+        sock.send(encode({ type: "resize", cols: t.cols, rows: t.rows }));
+      };
+      sock.onmessage = (ev) => {
+        if (ev.data instanceof ArrayBuffer) { t.write(new Uint8Array(ev.data)); return; }
+        const st = parseStatus(String(ev.data));
+        if (st?.type === "status" && st.state === "connected") setState("connected");
+      };
+      sock.onclose = (ev) => {
+        if (disposed) return;
+        if (isTerminalClose(ev.code)) { setState("closed"); t.write(`\r\n\x1b[33m[接続終了: ${ev.reason || ev.code}]\x1b[0m\r\n`); return; }
+        setState("reconnecting");
+        timer = window.setTimeout(connect, backoff(attempt++));
+      };
+    };
+    connect();
+    const ping = window.setInterval(() => send(encode({ type: "ping" })), 30_000);
+    const ro = new ResizeObserver(() => { try { fit.fit(); } catch { /* ignore */ } });
+    ro.observe(host.current);
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      window.clearInterval(ping);
+      ro.disconnect();
+      dataSub.dispose();
+      resizeSub.dispose();
+      ws.current?.close(1000);
+      t.dispose();
+    };
+  }, [sessionId, generation]);
+
+  const sendKey = (seq: string) => {
+    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(encode({ type: "input", data: seq }));
+    term.current?.focus();
+  };
+
+  return (
+    <div className="terminal-pane">
+      <div className="terminal-host" ref={host} onClick={() => term.current?.focus()} />
+      <VirtualKeyBar onKey={sendKey} />
+    </div>
+  );
+}

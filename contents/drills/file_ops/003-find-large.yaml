@@ -1,0 +1,34 @@
+id: "drill-file-ops-003"
+category: "file_ops"
+title: "肥大化したログファイルを find で探す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/logs` 配下から **5MB を超えるファイル** をすべて探し、そのパスを1行ずつ `/workspace/answer.txt` に書き出してください（順不同）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p /workspace/logs/app /workspace/logs/nginx /workspace/logs/old
+  truncate -s 6M /workspace/logs/app/app.log
+  truncate -s 1M /workspace/logs/app/app.log.1
+  truncate -s 12M /workspace/logs/nginx/access.log
+  truncate -s 4M /workspace/logs/nginx/error.log
+  truncate -s 7M /workspace/logs/old/debug.log
+  chown -R ubuntu:ubuntu /workspace
+  rm -f /workspace/answer.txt
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  [ -f /workspace/answer.txt ] || { echo "/workspace/answer.txt がありません。"; exit 1; }
+  expected=$'/workspace/logs/app/app.log\n/workspace/logs/nginx/access.log\n/workspace/logs/old/debug.log'
+  actual=$(sed 's#^\./#/workspace/logs/#; s#/\{2,\}#/#g' /workspace/answer.txt | grep -v '^$' | sort)
+  if [ "$actual" = "$expected" ]; then echo "正解！ find -size +5M で巨大ファイルを特定できます。"; exit 0; fi
+  echo "結果が一致しません。期待される件数は3件です。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu bash -c 'find /workspace/logs -type f -size +5M > /workspace/answer.txt'
+hints:
+  - "find のサイズ条件は `-size` です。M 単位が使えます。"
+  - "`find /workspace/logs -type f -size +5M > /workspace/answer.txt`"

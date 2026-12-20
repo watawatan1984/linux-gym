@@ -1,0 +1,44 @@
+id: "nas-03-raid-degrade"
+category: "nas"
+title: "RAID1アレイのディスク片肺故障からの交換・リビルド復旧"
+difficulty: 3
+# draft: 特権コンテナ + 実 Incus での検証が済むまで公開しない（ADR-0005）
+status: "draft"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404-nas"
+  privileged: true
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+  block_devices:
+    count: 3
+    size_mb: 200
+related_docs: ["nas-mdadm", "nas-lsblk-blkid", "nas-mount-fstab"]
+description: |
+  社内NASサーバー（マウント先: `/srv/nas`）からディスク障害アラートが発生しました。
+  現在RAID1アレイ（`/dev/md0`）は片肺運転（Degraded）状態ですが、`/srv/nas/important.txt` のデータは辛うじて読めています。
+
+  **【ミッション】**
+  1. 故障しているブロックデバイスを特定し、`/dev/md0` アレイから安全に切り離し（remove）てください。
+  2. サーバーには既に交換用の未使用予備ディスクが1本接続されています。これを特定して `/dev/md0` に追加し、リビルドを完了させてください。
+  3. `/srv/nas/important.txt` のデータが破損せず保持されていることを確認してください。
+objectives:
+  - "`/dev/md0` が2本のアクティブなディスクで正常稼働（`[UU]`）していること"
+  - "故障ディスクがアレイから除外されていること"
+  - "`/srv/nas/important.txt` が正常に読み取れること"
+hints:
+  - level: 1
+    text: "まずは `cat /proc/mdstat` または `sudo mdadm --detail /dev/md0` でアレイの状態と故障ディスク（faulty）を確認し、`lsblk` で未使用の予備ディスクを探しましょう。"
+  - level: 2
+    text: "故障ディスクの切り離しは `sudo mdadm --manage /dev/md0 --remove /dev/xvdX`、予備ディスクの追加は `sudo mdadm --manage /dev/md0 --add /dev/xvdY` です。"
+  - level: 3
+    text: "`/dev/xvdb` が faulty 状態です。`mdadm /dev/md0 -r /dev/xvdb` で外し、未使用の `/dev/xvdc` を `mdadm /dev/md0 -a /dev/xvdc` で追加後、`cat /proc/mdstat` でリカバリ完了（`[UU]`）を待ってから採点してください。"
+review_quiz:
+  question: "実務でRAID1の故障ディスクを物理的に引き抜く前に、OS上で必ず確認・実施すべきこととして最も適切なものはどれですか？"
+  choices:
+    - "アレイ全体を一度 `--stop` してアンマウントしないとディスクを切り離せない"
+    - "`mdadm --detail` や `smartctl` で故障ディスクのシリアル番号を控え、正常稼働中のもう1本を誤って抜かないようにする"
+    - "予備ディスクを追加する前に `/srv/nas` を `mkfs.ext4` で再フォーマットする必要がある"
+  correct_index: 1
+  explanation: "現場で最も多い重大事故は「正常に動いている片方のHDDを誤って抜いてRAIDを全損させる」ことです。必ずシリアル番号やエンクロージャLEDで対象ドライブを特定し、`--fail` & `--remove` 後に交換します。"

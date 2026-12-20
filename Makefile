@@ -1,146 +1,176 @@
 # ============================================================
-# プロジェクト開発 Makefile
+# linux-gym Makefile
 # ------------------------------------------------------------
-# 新規プロジェクトのオンボード・開発・テスト・デプロイを
-# 一貫したコマンドで行うためのタスク定義。
-#
-# 言語・フレームワーク非依存の共通タスクと、
-# 言語固有のタスク（コメントアウト済み）を含む。
+# 開発・テスト・ビルド・運用のタスク定義。CI もこのターゲットを呼ぶ。
 #
 # 使い方:
 #   make help              # 利用可能なタスク一覧
-#   make dev-up            # Docker 開発環境起動
-#   make bootstrap         # プロジェクト初期化
-#   make test              # テスト実行 (TDD)
-#   make spec-check        # 仕様駆動開発チェック
-#   make redmine-sync      # Redmine チケット同期
-#   make slack-notify      # Slack 通知テスト
+#   make test              # Docker 不要のテスト一式（CI 必須ゲート）
+#   make test-all          # 実 Docker を使う統合・E2E テストまで全部
+#   make build             # bin/linuxgym をビルド
+#   make release           # linux/amd64・arm64 のリリース成果物
+#
+# 注意: 以前の Makefile はレシピ内の改行崩れで構文エラーになっており、
+# CI 側の `|| true` で失敗が隠れていた。現行版は CI で実行検証している。
 # ============================================================
 
-.PHONY: help bootstrap dev-up dev-down dev-restart test lint spec-check redmine-sync slack-notify clean docs
+.PHONY: help bootstrap env-check dev-up dev-down dev-restart dev-logs dev-status \
+        build release image-drill web-install web-build web-test \
+        fmt-check vet test test-unit test-integration test-e2e test-all \
+        contents-validate contents-test spec-check spec-list docs docs-check \
+        redmine-sync redmine-check slack-notify slack-check clean check
 
-# 変数
-PROJECT_ROOT := $(shell pwd)
-ENV_FILE ?= .env
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+
+PROJECT_ROOT    := $(shell pwd)
+ENV_FILE        ?= .env
 DOCKER_ENV_FILE ?= .env.docker
-COMPOSE_FILE := docker/compose.yml
+COMPOSE_FILE    := docker/compose.yml
+
+GO          ?= go
+VERSION     ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+LDFLAGS     := -s -w -X main.version=$(VERSION)
+DRILL_IMAGE ?= linuxgym-drill:dev
+COVERPKG    := ./src/...
 
 # ---------------------------------------------------------------------------
 # ヘルプ
 # ---------------------------------------------------------------------------
 help: ## 利用可能なタスク一覧を表示
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "[36m%-20s[0m %s
-", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
 
 # ---------------------------------------------------------------------------
 # 初期化
 # ---------------------------------------------------------------------------
-bootstrap: ## プロジェクト初期化 (.env 作成・Git 初期化・スクリプト権限付与)
+bootstrap: ## プロジェクト初期化 (.env 作成・スクリプト権限付与)
 	@bash scripts/bootstrap.sh
 
 env-check: ## 環境変数ファイルの存在確認
-	@if [ ! -f $(ENV_FILE) ]; then 		echo "ERROR: $(ENV_FILE) が見つかりません。cp .env.example .env してください"; 		exit 1; 	fi
+	@if [ ! -f $(ENV_FILE) ]; then echo "ERROR: $(ENV_FILE) が見つかりません。cp .env.example .env してください"; exit 1; fi
 	@echo "OK: $(ENV_FILE) が存在します"
 
 # ---------------------------------------------------------------------------
-# Docker 開発環境
+# Docker 開発環境（Go / Node / docker CLI 入りの開発コンテナ）
 # ---------------------------------------------------------------------------
-dev-up: env-check ## Docker 開発環境を起動
-	@docker compose -f $(COMPOSE_FILE) --env-file $(DOCKER_ENV_FILE) up -d
-	@echo "開発環境が起動しました。docker compose exec app bash で接続してください"
+dev-up: ## Docker 開発環境を起動
+	docker compose -f $(COMPOSE_FILE) up -d --build
+	@echo "開発環境が起動しました。docker compose -f $(COMPOSE_FILE) exec dev bash で接続してください"
 
 dev-down: ## Docker 開発環境を停止
-	@docker compose -f $(COMPOSE_FILE) --env-file $(DOCKER_ENV_FILE) down
+	docker compose -f $(COMPOSE_FILE) down
 
 dev-restart: dev-down dev-up ## Docker 開発環境を再起動
 
 dev-logs: ## コンテナログを表示
-	@docker compose -f $(COMPOSE_FILE) --env-file $(DOCKER_ENV_FILE) logs -f
+	docker compose -f $(COMPOSE_FILE) logs -f
 
 dev-status: ## コンテナ状態を表示
-	@docker compose -f $(COMPOSE_FILE) --env-file $(DOCKER_ENV_FILE) ps
+	docker compose -f $(COMPOSE_FILE) ps
+
+# ---------------------------------------------------------------------------
+# ビルド
+# ---------------------------------------------------------------------------
+web-install: ## フロントエンド依存をロックファイルどおりに導入 (npm ci)
+	cd web && npm ci --no-audit --no-fund
+
+web-build: ## SPA をビルド (web/static/app に出力し Go バイナリへ埋め込む)
+	cd web && npm run build
+
+build: ## bin/linuxgym をビルド (CGO 無効・-trimpath)
+	mkdir -p bin
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/linuxgym ./cmd/linuxgym
+
+release: web-build ## linux/amd64・arm64 のバイナリと SHA256SUMS を dist/ に作成
+	mkdir -p dist
+	rm -f dist/linuxgym-linux-* dist/SHA256SUMS
+	for arch in amd64 arm64; do \
+	  CGO_ENABLED=0 GOOS=linux GOARCH=$$arch $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o dist/linuxgym-linux-$$arch ./cmd/linuxgym; \
+	done
+	cd dist && sha256sum linuxgym-linux-* > SHA256SUMS && cat SHA256SUMS
+
+image-drill: ## ドリル用サンドボックスイメージをビルド
+	docker build -t $(DRILL_IMAGE) images/drill
 
 # ---------------------------------------------------------------------------
 # テスト (TDD)
 # ---------------------------------------------------------------------------
-test: ## すべてのテストを実行 (ユニット・統合・E2E)
-	@echo "=== ユニットテスト ==="
-	@if [ -d tests/unit ]; then find tests/unit -name '*_test.*' -o -name 'test_*' | head -20; fi
-	@echo "=== 統合テスト ==="
-	@if [ -d tests/integration ]; then find tests/integration -name '*_test.*' -o -name 'test_*' | head -20; fi
-	@echo "=== E2Eテスト ==="
-	@if [ -d tests/e2e ]; then find tests/e2e -name '*_test.*' -o -name 'test_*' | head -20; fi
-	@echo "テストフレームワークはプロジェクト固有の設定を src/ や tests/ 下に追加してください"
+fmt-check: ## gofmt の差分がないことを確認
+	@out="$$(gofmt -l cmd src tests web/embed.go)"; if [ -n "$$out" ]; then echo "gofmt が必要: $$out"; exit 1; fi
 
-test-unit: ## ユニットテストのみ実行
-	@echo "ユニットテストを実行 (tests/unit)"
-	@find tests/unit -type f -name '*test*' 2>/dev/null | head -10 || echo "テストファイルが見つかりません"
+vet: ## go vet (全ビルドタグ)
+	$(GO) vet -tags 'integration e2e' ./...
 
-test-integration: ## 統合テストのみ実行
-	@echo "統合テストを実行 (tests/integration)"
-	@find tests/integration -type f -name '*test*' 2>/dev/null | head -10 || echo "テストファイルが見つかりません"
+test-unit: ## ユニットテスト (race 検出・カバレッジ付き)
+	$(GO) test -race -count=1 -coverpkg=$(COVERPKG) -coverprofile=coverage.unit.out ./tests/unit/...
+	$(GO) tool cover -func=coverage.unit.out | tail -n 1
 
-test-e2e: ## E2Eテストのみ実行
-	@echo "E2Eテストを実行 (tests/e2e)"
-	@find tests/e2e -type f -name '*test*' 2>/dev/null | head -10 || echo "テストファイルが見つかりません"
+web-test: ## フロントエンドの型検査とユニットテスト
+	cd web && npm run typecheck && npm test
+
+contents-validate: ## 教材 (contents/) のスキーマ・参照整合性を検証
+	$(GO) run ./cmd/linuxgym contents:validate -dir contents
+
+test: fmt-check vet test-unit contents-validate web-test spec-check docs-check ## Docker 不要のテスト一式 (CI 必須ゲート)
+
+test-integration: image-drill ## 統合テスト (実 Docker。全ドリルの採点可能性検証を含む)
+	LINUXGYM_TEST_DRILL_IMAGE=$(DRILL_IMAGE) $(GO) test -tags integration -count=1 -timeout 20m ./tests/integration/...
+
+test-e2e: image-drill ## E2E テスト (HTTP + WebSocket 端末 + 実 Docker)
+	LINUXGYM_TEST_DRILL_IMAGE=$(DRILL_IMAGE) $(GO) test -tags e2e -count=1 -timeout 10m ./tests/e2e/...
+
+test-all: test test-integration test-e2e ## すべてのテスト
+
+contents-test: image-drill ## 全ドリルを実コンテナで「未回答=不合格 / 模範解答=合格」検証
+	$(GO) run ./cmd/linuxgym contents:test -dir contents -image $(DRILL_IMAGE)
 
 # ---------------------------------------------------------------------------
 # 仕様駆動開発 (Spec Driven Development)
 # ---------------------------------------------------------------------------
-spec-check: ## 仕様ファイルと実装の整合性チェック
-	@echo "=== 仕様ファイル一覧 ==="
-	@find specs/feature-specs -type f -name '*.md' 2>/dev/null | sort || echo "仕様ファイルが見つかりません"
-	@echo ""
-	@echo "=== チェック項目 ==="
-	@echo "  [ ] specs/feature-specs/ の仕様が最新か"
-	@echo "  [ ] 各仕様に対応するテストが tests/ 下にあるか"
-	@echo "  [ ] 各仕様に対応する実装が src/ 下にあるか"
+spec-check: ## 各仕様に受入基準があり、参照するテストファイルが実在するか検証
+	@bash scripts/spec-check.sh
 
 spec-list: ## 仕様ファイル一覧を表示
-	@find specs/feature-specs -type f -name '*.md' 2>/dev/null | sort
-
-# ---------------------------------------------------------------------------
-# Redmine 連携
-# ---------------------------------------------------------------------------
-redmine-sync: env-check ## Redmine チケット・プロジェクト情報を同期
-	@bash scripts/setup-redmine.sh
-
-redmine-check: ## Redmine 連携設定を確認
-	@if [ -f $(ENV_FILE) ]; then 		grep -E '^(REDMINE_URL|REDMINE_PROJECT_IDENTIFIER)=' $(ENV_FILE) || true; 	fi
-
-# ---------------------------------------------------------------------------
-# Slack 連携
-# ---------------------------------------------------------------------------
-slack-notify: env-check ## Slack テスト通知を送信
-	@bash scripts/notify-slack.sh "🚀 linux-gym 開発環境が起動しました"
-
-slack-check: ## Slack 連携設定を確認
-	@if [ -f $(ENV_FILE) ]; then 		grep -E '^(SLACK_WEBHOOK_URL|SLACK_BOT_TOKEN|SLACK_CHANNEL)=' $(ENV_FILE) || true; 	fi
+	@find specs/feature-specs -type f -name '*.md' | sort
 
 # ---------------------------------------------------------------------------
 # ドキュメント (Documentation as Code)
 # ---------------------------------------------------------------------------
 docs: ## ドキュメント一覧を表示
-	@echo "=== ドキュメント ==="
 	@find docs -type f -name '*.md' | sort
-	@echo ""
-	@echo "=== アーキテクチャ決定記録 (ADR) ==="
-	@find docs/adr -type f -name '*.md' | sort
 
-docs-check: ## ドキュメントの整合性チェック
-	@echo "=== 必須ドキュメントの存在確認 ==="
-	@for f in README.md CLAUDE.md AGENTS.md docs/architecture.md docs/domain-model.md docs/api-spec.md; do 		if [ -f "$$f" ]; then echo "  [OK] $$f"; 		else echo "  [MISSING] $$f"; fi; 	done
+docs-check: ## 必須ドキュメントの存在確認 (欠けていれば失敗)
+	@fail=0; for f in README.md CLAUDE.md AGENTS.md docs/architecture.md docs/domain-model.md docs/api-spec.md \
+	  docs/plan/enterprise-plan.md docs/security/threat-model.md docs/operations/runbook.md; do \
+	  if [ -f "$$f" ]; then echo "  [OK] $$f"; else echo "  [MISSING] $$f"; fail=1; fi; \
+	done; exit $$fail
+
+# ---------------------------------------------------------------------------
+# Redmine / Slack 連携
+# ---------------------------------------------------------------------------
+redmine-sync: env-check ## Redmine チケット・プロジェクト情報を同期
+	@bash scripts/setup-redmine.sh
+
+redmine-check: ## Redmine 連携設定を確認 (URL と識別子のみ表示)
+	@if [ -f $(ENV_FILE) ]; then grep -E '^(REDMINE_URL|REDMINE_PROJECT_IDENTIFIER)=' $(ENV_FILE) || true; fi
+
+slack-notify: env-check ## Slack テスト通知を送信
+	@bash scripts/notify-slack.sh "🚀 linux-gym 開発環境が起動しました"
+
+slack-check: ## Slack 連携設定の有無を確認 (値は表示しない)
+	@if [ -f $(ENV_FILE) ]; then for k in SLACK_WEBHOOK_URL SLACK_BOT_TOKEN SLACK_CHANNEL; do \
+	  if grep -Eq "^$$k=\"?[^\"]+" $(ENV_FILE); then echo "$$k: 設定あり"; else echo "$$k: 未設定"; fi; done; fi
 
 # ---------------------------------------------------------------------------
 # クリーンアップ
 # ---------------------------------------------------------------------------
-clean: ## 生成ファイル・キャッシュをクリーン
-	@echo "クリーンアップを実行しますか? (y/N): " && read ans && [ "$$ans" = "y" ] || [ "$$ans" = "Y" ] || exit 0
-	@docker compose -f $(COMPOSE_FILE) --env-file $(DOCKER_ENV_FILE) down -v 2>/dev/null || true
-	@echo "クリーンアップ完了"
+clean: ## ビルド成果物とテスト用コンテナを削除 (確認あり)
+	@read -rp "bin/ dist/ coverage と linuxgym テストコンテナを削除しますか? (y/N): " ans; [ "$$ans" = "y" ] || [ "$$ans" = "Y" ] || exit 0; \
+	rm -f bin/linuxgym dist/linuxgym-linux-* dist/SHA256SUMS coverage.*.out; \
+	ids="$$(docker ps -aq --filter label=io.linuxgym.session=test --filter label=io.linuxgym.session=contenttest)"; \
+	if [ -n "$$ids" ]; then docker rm -f $$ids; fi; echo "クリーンアップ完了"
 
 # ---------------------------------------------------------------------------
-# 全チェック (CI 相当)
+# 全チェック (CI 相当・Docker 不要部分)
 # ---------------------------------------------------------------------------
-check: env-check spec-check docs-check redmine-check slack-check ## すべてのチェックを実行
-	@echo "=== 全チェック完了 ==="
+check: test ## make test の別名

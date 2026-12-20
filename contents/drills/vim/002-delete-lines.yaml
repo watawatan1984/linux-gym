@@ -1,0 +1,25 @@
+id: "drill-vim-002"
+category: "vim"
+title: "Vimでコメント行をまとめて削除する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-search-replace"]
+prompt: |
+  `/workspace/sshd_config` から `#` で始まるコメント行を **vim の :g コマンドで** すべて削除して保存してください。設定行と空行以外は残りません。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  printf '%s\n' '# sshd config' 'Port 22' '#PermitRootLogin yes' 'PermitRootLogin no' '# auth' 'PasswordAuthentication no' '#UseDNS yes' > /workspace/sshd_config
+  chown ubuntu:ubuntu /workspace/sshd_config
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(cat /workspace/sshd_config)" = $'Port 22\nPermitRootLogin no\nPasswordAuthentication no' ]; then echo "正解！ :g/^#/d でパターンに一致する行を一括削除できます。"; exit 0; fi
+  echo "内容が期待どおりではありません。"; exit 1
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu vim -Nu NONE -es -c 'g/^#/d' -c 'wq' /workspace/sshd_config
+hints:
+  - ":g/パターン/コマンド で、一致したすべての行にコマンドを実行できます。"
+  - "`:g/^#/d` のあと `:wq`"

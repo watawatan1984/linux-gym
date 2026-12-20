@@ -1,0 +1,9 @@
+# Optional alternative to `tailscale serve` (docs/linux_dojo.md §8.2).
+# Caddy listens on the Tailscale IP only and terminates TLS with the
+# Tailscale-issued certificate.
+{$APP_DOMAIN} {
+	bind {$TAILSCALE_IP}
+	tls /var/lib/tailscale/certs/{$APP_DOMAIN}.crt /var/lib/tailscale/certs/{$APP_DOMAIN}.key
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}
