@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run a linuxgym admin command as the service user with the service env.
+#   sudo linuxgym-admin user:create watayoshi
+#   sudo linuxgym-admin doctor
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo" >&2; exit 1; }
+set -a
+# shellcheck source=/dev/null
+. /etc/linuxgym/linuxgym.env
+set +a
+exec runuser -u linuxgym -- /usr/local/bin/linuxgym "$@"

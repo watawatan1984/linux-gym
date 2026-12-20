@@ -16,7 +16,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$(id -u)" -eq 0 ] || { echo "run as root" >&2; exit 1; }
-[ -n "$BIN" ] && [ -f "$BIN" ] || { echo "--binary PATH is required" >&2; exit 2; }
+if [ -z "$BIN" ] || [ ! -f "$BIN" ]; then echo "--binary PATH is required" >&2; exit 2; fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 sums="$(dirname "$BIN")/SHA256SUMS"
@@ -66,7 +66,9 @@ if [ "$ENABLE_NAS" -eq 1 ]; then
   if ! grep -qs '^AUTO -all' /etc/mdadm/mdadm.conf; then
     install -d /etc/mdadm
     printf '\n# linux-gym: never auto-assemble arrays found on lab loop devices\nAUTO -all\n' >> /etc/mdadm/mdadm.conf
-    command -v update-initramfs >/dev/null && update-initramfs -u || true
+    if command -v update-initramfs >/dev/null; then
+      update-initramfs -u || echo "WARNING: update-initramfs failed; run it manually" >&2
+    fi
   fi
   udevadm control --reload
   systemctl daemon-reload
