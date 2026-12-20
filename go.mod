@@ -1,6 +1,6 @@
 module github.com/watawatan1984/linux-gym
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/coder/websocket v1.8.17

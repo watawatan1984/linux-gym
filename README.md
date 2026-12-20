@@ -21,7 +21,7 @@
 
 ## 開発の始め方
 
-必要なもの: Go 1.27、Node.js 22 以降、Docker Engine 25 以降。
+必要なもの: Go 1.27.5 以降（1.27.4 以前は標準ライブラリに既知の脆弱性があるため go.mod で拒否）、Node.js 22 以降、Docker Engine 25 以降。
 
 ```bash
 make web-install          # フロントの依存（package-lock どおり）
