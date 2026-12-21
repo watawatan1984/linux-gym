@@ -2,8 +2,8 @@
 
 スマホやタブレットのブラウザから本物の Linux を触り、短いドリルと障害対応シナリオで手を動かして覚えるための個人用学習プラットフォームです。
 
-- **千本ノック**: 1 問 1〜3 分のドリルを 10 問 1 セットで。間隔反復（Leitner 5 段階）で苦手を繰り返し出題
-- **シナリオ**: 障害対応・NAS 構築の長い課題（Incus。既定は無効）
+- **千本ノック**: 1 問 1〜3 分のドリル（320 問・6 分野）を 10 問 1 セットで。間隔反復（Leitner 5 段階）で苦手を繰り返し出題
+- **シナリオ**: 障害対応 5 本・NAS 構築 5 本の長い課題（Incus。既定は無効、NAS は特権コンテナのため別途有効化）
 - **実戦辞書**: コマンドとキー操作の解説、自由に試せる練習環境
 - 採点は本物の環境の状態をスクリプトで確認します（記述式の正誤判定ではありません）
 
@@ -29,6 +29,9 @@ make image-drill          # ドリル用イメージ linuxgym-drill:dev を作�
 make test                 # 書式・vet・単体テスト・教材検証・フロントのテスト・仕様/文書チェック
 make test-integration     # 実 Docker での隔離テストと全ドリルの品質ゲート
 make test-e2e             # 実 HTTP + WebSocket + Docker の通し
+make contents-test        # 全ドリルの品質ゲートだけを並列で（未回答・誤答で不合格／模範解答で合格）
+make browser-test         # 実ブラウザ（Chromium/Firefox/WebKit/モバイル）。起動中のサービスと LINUXGYM_E2E_PASSWORD が必要
+make scenarios-test       # 全シナリオを実 Incus で（runbook §5。使い捨ての検証機で）
 make web-build && make build   # 画面をビルドしてから bin/linuxgym を作る（画面を埋め込む）
 ```
 
@@ -47,10 +50,11 @@ Docker 開発環境（`make dev-up` / VS Code の Reopen in Container）も使�
 
 ## 教材の追加
 
-1. `contents/drills/<カテゴリ>/NNN-名前.yaml` を追加（setup・verify・solution の各スクリプトとヒント）
-2. `make contents-validate` で形式を確認
-3. `make contents-test` で「準備直後は不合格 → 模範解答で合格 → リセットで不合格に戻る」を確認
-4. CI でも同じ検証が走り、通らないとマージできません
+1. `contents/drills/<カテゴリ>/NNN-名前.yaml` を追加（setup・verify・solution・wrong（誤答）の各スクリプトとヒント）。006 番以降は `scripts/drillgen/` の生成器で管理しています（`python3 scripts/drillgen/generate.py`）
+2. `make contents-validate` で形式を確認（同じ問題文・同じ setup+verify の重複も拒否）
+3. `make contents-test` で「準備直後は不合格 → 誤答でも不合格 → 模範解答で合格 → リセットで不合格に戻る」を確認
+4. シナリオは `contents/scenarios/<id>/` に scenario.yaml と setup / verify / solution / wrong の各 .sh を置き、`linuxgym scenarios:test` で確認
+5. CI でも同じ検証が走り、通らないとマージできません
 
 ## 本番への配備
 

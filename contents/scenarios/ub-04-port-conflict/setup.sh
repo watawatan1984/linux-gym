@@ -13,6 +13,9 @@ cat > /etc/systemd/system/legacy-proxy.service <<'UNIT'
 Description=Legacy proxy (should have been removed)
 [Service]
 ExecStart=/usr/bin/python3 -m http.server 8080 --bind 0.0.0.0 --directory /var/empty
+# (lab) report "started" only once the port is bound, so the outage is the
+# same on every boot instead of depending on who wins the race.
+ExecStartPost=/bin/sh -c 'for i in $(seq 100); do ss -Hltn "sport = :8080" | grep -q . && exit 0; sleep 0.1; done; exit 1'
 Restart=always
 [Install]
 WantedBy=multi-user.target
@@ -21,11 +24,12 @@ cat > /etc/systemd/system/dojo-api.service <<'UNIT'
 [Unit]
 Description=Dojo API
 After=network.target legacy-proxy.service
+StartLimitIntervalSec=60
+StartLimitBurst=3
 [Service]
 ExecStart=/usr/bin/python3 /opt/dojo/api.py
 Restart=on-failure
 RestartSec=2
-StartLimitBurst=3
 [Install]
 WantedBy=multi-user.target
 UNIT

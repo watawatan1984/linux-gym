@@ -50,7 +50,8 @@ const solutionTimeout = 5 * time.Minute
 //
 //	start (provision + setup + snapshot)  -> verify must FAIL with a reason
 //	wrong.sh (plausible half-fix)          -> verify must FAIL (no false pass)
-//	reset                                  -> verify must FAIL (broken again)
+//	reset                                  -> verify must FAIL with the same
+//	                                          message as before (same outage)
 //	solution.sh                            -> verify must PASS
 //	review quiz with correct_index         -> must be judged correct; the
 //	                                          session ends and the instance
@@ -138,9 +139,9 @@ func RunScenario(ctx context.Context, svc ScenarioService, rt sandbox.Runtime, u
 		{"verify-after-reset", func() (string, error) {
 			out, err := expect(false, "right after a reset")()
 			if err == nil && out != before {
-				// Not fatal (some outages flap while units retry), but worth
-				// seeing: a reset should bring back the same symptom.
-				out += " [note: differs from verify-before]"
+				// A reset must bring back exactly the original outage, not
+				// a half-booted or different state.
+				return out, fmt.Errorf("after a reset verify reports %q, but before the learner started it reported %q", out, before)
 			}
 			return out, err
 		}},

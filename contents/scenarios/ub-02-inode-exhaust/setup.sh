@@ -59,6 +59,7 @@ Requires=var-spool-dojo\x2dsessions.mount
 After=var-spool-dojo\x2dsessions.mount dojo-traffic.service
 [Service]
 ExecStart=/usr/bin/python3 /opt/dojo/web.py
+ExecStartPost=/bin/sh -c 'for i in $(seq 100); do ss -Hltn "sport = :8082" | grep -q . && exit 0; sleep 0.1; done; exit 1'
 Restart=on-failure
 [Install]
 WantedBy=multi-user.target

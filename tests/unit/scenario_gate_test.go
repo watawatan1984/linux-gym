@@ -17,6 +17,9 @@ type worldRuntime struct {
 	solved, half bool
 	// wrongPasses makes verify accept the half fix (a buggy verify.sh).
 	wrongPasses bool
+	// otherAfterReset makes a reset come back with a different symptom
+	// (e.g. the instance was not fully booted yet).
+	otherAfterReset, restored bool
 }
 
 func (w *worldRuntime) Exec(ctx context.Context, ref sandbox.Ref, req sandbox.ExecRequest) (sandbox.ExecResult, error) {
@@ -30,12 +33,15 @@ func (w *worldRuntime) Exec(ctx context.Context, ref sandbox.Ref, req sandbox.Ex
 		w.solved, w.half = false, false
 	case strings.Contains(in, "# VERIFY"):
 		w.fakeRuntime.verifyPass = w.solved || (w.half && w.wrongPasses)
+		if w.restored && w.otherAfterReset && !w.fakeRuntime.verifyPass {
+			return sandbox.ExecResult{ExitCode: 1, Output: []byte("Failed to connect to bus\n")}, nil
+		}
 	}
 	return w.fakeRuntime.Exec(ctx, ref, req)
 }
 
 func (w *worldRuntime) Restore(ctx context.Context, ref sandbox.Ref, name string) error {
-	w.solved, w.half = false, false
+	w.solved, w.half, w.restored = false, false, true
 	return w.fakeRuntime.Restore(ctx, ref, name)
 }
 
@@ -89,5 +95,14 @@ func TestScenarioGateRequiresWrongScript(t *testing.T) {
 	sc.WrongScript = ""
 	if r := contenttest.RunScenario(context.Background(), e.svc, w, e.user, &sc); r.OK || !strings.Contains(r.Problem, "wrong.sh") {
 		t.Fatalf("missing wrong.sh must fail: %+v", r)
+	}
+}
+
+func TestScenarioGateRequiresTheSameSymptomAfterReset(t *testing.T) {
+	e, w := gateEnv(t, false)
+	w.otherAfterReset = true
+	r := contenttest.RunScenario(context.Background(), e.svc, w, e.user, testCatalog().Scenarios["ub-01-disk-full"])
+	if r.OK || !strings.Contains(r.Problem, "verify-after-reset") {
+		t.Fatalf("a reset that does not reproduce the original outage must fail the gate: %+v", r)
 	}
 }
