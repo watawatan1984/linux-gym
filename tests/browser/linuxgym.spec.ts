@@ -166,6 +166,7 @@ test("measure page load and terminal keystroke echo", async ({ page }, info) => 
   const pct = (p: number) => echoes[Math.min(echoes.length - 1, Math.ceil(p * echoes.length) - 1)]!;
   const result = {
     project: info.project.name,
+    run: info.repeatEachIndex + 1,
     page_dom_content_loaded_ms: Math.round(nav.domContentLoaded),
     page_load_ms: Math.round(nav.load),
     start_set_to_terminal_ms: startToTerminal,
@@ -177,7 +178,7 @@ test("measure page load and terminal keystroke echo", async ({ page }, info) => 
   const dir = process.env.LINUXGYM_BENCH_DIR;
   if (dir) {
     mkdirSync(dir, { recursive: true });
-    writeFileSync(`${dir}/browser-${info.project.name}.json`, JSON.stringify(result, null, 2));
+    writeFileSync(`${dir}/browser-${info.project.name}-${info.repeatEachIndex + 1}.json`, JSON.stringify(result, null, 2));
   }
   await page.getByRole("button", { name: "終了" }).click();
   await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible({ timeout: 60_000 });

@@ -144,7 +144,7 @@ jobs:
           LINUXGYM_E2E_BASE_URL: http://localhost:8080
           LINUXGYM_CONTENTS_DIR: ${{ github.workspace }}/contents
           LINUXGYM_BENCH_DIR: ${{ github.workspace }}/bench-browser
-        run: npx playwright test --project chromium --project firefox --grep "measure page load"
+        run: npx playwright test --project chromium --project firefox --grep "measure page load" --repeat-each 2
       - name: "Soak (20 drill sets through the browser: terminal, grading, end)"
         working-directory: tests/browser
         env:
@@ -159,11 +159,11 @@ jobs:
           {
             echo "### Browser on ${{ matrix.runner }}"
             echo
-            echo "| ブラウザ | DOMContentLoaded ms | load ms | セット開始→端末接続 ms | キー入力→表示 p50 ms | p95 ms | 最大 ms |"
+            echo "| ブラウザ（回） | DOMContentLoaded ms | load ms | セット開始→端末接続 ms | キー入力→表示 p50 ms | p95 ms | 最大 ms |"
             echo "|---|---:|---:|---:|---:|---:|---:|"
             for f in bench-browser/*.json; do
               [ -f "$f" ] || continue
-              jq -r '"| \(.project) | \(.page_dom_content_loaded_ms) | \(.page_load_ms) | \(.start_set_to_terminal_ms) | \(.echo_p50_ms) | \(.echo_p95_ms) | \(.echo_max_ms) |"' "$f"
+              jq -r '"| \(.project)（\(.run)） | \(.page_dom_content_loaded_ms) | \(.page_load_ms) | \(.start_set_to_terminal_ms) | \(.echo_p50_ms) | \(.echo_p95_ms) | \(.echo_max_ms) |"' "$f"
             done
             echo
           } | tee -a "$GITHUB_STEP_SUMMARY"
