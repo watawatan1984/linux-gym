@@ -35,7 +35,9 @@ p=$self
 while [ "$p" -gt 1 ]; do keep="$keep$p "; p=$(awk '{print $4}' /proc/$p/stat); done
 main=$(ps -o pid= --ppid 1 --sort=start_time | head -n 1 | tr -d ' ')
 [ -n "$main" ] && keep="$keep$main "
-for round in 1 2 3; do
+# Poll briefly instead of a fixed pause: the next item is usually ready
+# within a few milliseconds of the kill (learners wait for this).
+for round in $(seq 25); do
   victims=""
   for d in /proc/[0-9]*; do
     pid=${d#/proc/}
@@ -44,7 +46,7 @@ for round in 1 2 3; do
   done
   [ -z "${victims// }" ] && break
   kill -KILL $victims 2>/dev/null || true
-  sleep 0.2
+  sleep 0.02
 done
 find /workspace /tmp /var/tmp -mindepth 1 -delete 2>/dev/null || true
 find /workspace -mindepth 1 -print -quit | grep -q . && { echo "workspace not empty after cleanup" >&2; exit 1; }

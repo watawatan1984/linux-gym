@@ -1,0 +1,182 @@
+name: Bench
+
+# Measures what learners wait for on real x86_64 and arm64 machines
+# (GitHub-hosted runners: ubuntu-24.04 and ubuntu-24.04-arm; the arm64 one
+# is not an OCI A1 instance). Numbers are reported in the job summary and
+# as artifacts; the jobs fail only on errors or resource leaks, because no
+# speed target has been set.
+on:
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  sandboxes:
+    name: drills + scenarios (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build binary and drill image
+        run: |
+          make build
+          make image-drill
+      - name: Drill quality gate on this architecture (all drills)
+        run: ./bin/linuxgym contents:test -dir contents -image linuxgym-drill:dev -workers 6
+      - name: Prepare the Incus lab
+        run: sudo scripts/ci/incus-lab-setup.sh
+      - name: Scenario quality gate on this architecture (all scenarios)
+        run: |
+          sudo env LINUXGYM_PUBLIC_ORIGIN=http://localhost:8080 LINUXGYM_INSECURE_DEV=true \
+            LINUXGYM_DRILL_IMAGE=linuxgym-drill:dev LINUXGYM_CONTENTS_DIR=contents \
+            LINUXGYM_INCUS_ENABLED=true LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS=true LINUXGYM_LOG_LEVEL=warn \
+            ./bin/linuxgym scenarios:test
+      - name: Measure (drill sets, 3 learners at once, 30-set long run, 5 scenarios x 3 rounds)
+        run: |
+          sudo env LINUXGYM_PUBLIC_ORIGIN=http://localhost:8080 LINUXGYM_INSECURE_DEV=true \
+            LINUXGYM_DRILL_IMAGE=linuxgym-drill:dev LINUXGYM_CONTENTS_DIR=contents \
+            LINUXGYM_INCUS_ENABLED=true LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS=true LINUXGYM_LOG_LEVEL=warn \
+            ./bin/linuxgym bench -drill-rounds 10 -concurrency 3 -long-rounds 30 \
+              -scenarios ub-01-disk-full,ub-03-nginx-403,ub-05-dns-firewall,nas-02-raid1-build,nas-03-raid-degrade \
+              -scenario-rounds 3 -json "bench-sandboxes-${{ matrix.arch }}.json" \
+              -markdown "$GITHUB_STEP_SUMMARY" -title "Sandboxes on ${{ matrix.runner }}"
+      - name: Nothing leaked
+        run: |
+          left="$(sudo incus --project linuxgym list -f csv -c n)"
+          if [ -n "$left" ]; then echo "leaked instances: $left"; exit 1; fi
+          if grep -q '^md' /proc/mdstat; then cat /proc/mdstat; exit 1; fi
+          left="$(docker ps -aq --filter label=io.linuxgym.app=linuxgym)"
+          if [ -n "$left" ]; then docker ps -a --filter label=io.linuxgym.app=linuxgym; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-sandboxes-${{ matrix.arch }}
+          path: bench-sandboxes-${{ matrix.arch }}.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  service:
+    name: installed service + browser (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            tests/browser/package-lock.json
+      - name: Build release binary and drill image
+        run: |
+          make web-install
+          make release
+          make build
+          make image-drill
+      - name: Install as a systemd service
+        run: |
+          sudo deploy/install.sh --binary "dist/linuxgym-linux-${{ matrix.arch }}" || true
+          sudo sed -i \
+            -e 's#^LINUXGYM_PUBLIC_ORIGIN=.*#LINUXGYM_PUBLIC_ORIGIN=http://localhost:8080#' \
+            -e 's#^LINUXGYM_DRILL_IMAGE=.*#LINUXGYM_DRILL_IMAGE=linuxgym-drill:dev#' \
+            -e 's#^LINUXGYM_TRUST_PROXY_HEADERS=.*#LINUXGYM_TRUST_PROXY_HEADERS=false#' \
+            -e 's#^LINUXGYM_MAX_ACTIVE_SESSIONS=.*#LINUXGYM_MAX_ACTIVE_SESSIONS=6#' \
+            /etc/linuxgym/linuxgym.env
+          echo 'LINUXGYM_INSECURE_DEV=true' | sudo tee -a /etc/linuxgym/linuxgym.env >/dev/null
+          sudo deploy/install.sh --binary "dist/linuxgym-linux-${{ matrix.arch }}"
+          for _ in $(seq 30); do curl -fsS http://localhost:8080/readyz >/dev/null && break; sleep 1; done
+      - name: Create users
+        run: |
+          pw="$(openssl rand -hex 16)"
+          echo "::add-mask::$pw"
+          echo "LINUXGYM_E2E_PASSWORD=$pw" >> "$GITHUB_ENV"
+          echo "LINUXGYM_BENCH_PASSWORD=$pw" >> "$GITHUB_ENV"
+          for u in chromium firefox bench; do
+            printf '%s\n' "$pw" | sudo bash -c 'set -a; . /etc/linuxgym/linuxgym.env; set +a; exec runuser -u linuxgym -- /usr/local/bin/linuxgym user:create "$0"' "e2e-$u"
+          done
+      - name: HTTP response times (300 requests per endpoint, 10 clients)
+        run: |
+          ./bin/linuxgym bench -http http://localhost:8080 -user e2e-bench -requests 300 -http-concurrency 10 \
+            -json "bench-http-${{ matrix.arch }}.json" -markdown "$GITHUB_STEP_SUMMARY" -title "HTTP on ${{ matrix.runner }}"
+      - name: Install browsers
+        working-directory: tests/browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium firefox
+      - name: Baseline of the service's goroutines and file descriptors
+        run: scripts/ci/service-health.sh baseline
+      - name: Browser timings (page load, start to terminal, keystroke echo)
+        working-directory: tests/browser
+        env:
+          LINUXGYM_E2E_BASE_URL: http://localhost:8080
+          LINUXGYM_CONTENTS_DIR: ${{ github.workspace }}/contents
+          LINUXGYM_BENCH_DIR: ${{ github.workspace }}/bench-browser
+        run: npx playwright test --project chromium --project firefox --grep "measure page load"
+      - name: "Soak (20 drill sets through the browser: terminal, grading, end)"
+        working-directory: tests/browser
+        env:
+          LINUXGYM_E2E_BASE_URL: http://localhost:8080
+          LINUXGYM_CONTENTS_DIR: ${{ github.workspace }}/contents
+        run: npx playwright test --project chromium --grep "typed in the browser terminal" --repeat-each 20
+      - name: No leaks in the long-running service
+        run: scripts/ci/service-health.sh check
+      - name: Browser timings summary
+        if: always()
+        run: |
+          {
+            echo "### Browser on ${{ matrix.runner }}"
+            echo
+            echo "| ブラウザ | DOMContentLoaded ms | load ms | セット開始→端末接続 ms | キー入力→表示 p50 ms | p95 ms | 最大 ms |"
+            echo "|---|---:|---:|---:|---:|---:|---:|"
+            for f in bench-browser/*.json; do
+              [ -f "$f" ] || continue
+              jq -r '"| \(.project) | \(.page_dom_content_loaded_ms) | \(.page_load_ms) | \(.start_set_to_terminal_ms) | \(.echo_p50_ms) | \(.echo_p95_ms) | \(.echo_max_ms) |"' "$f"
+            done
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-service-${{ matrix.arch }}
+          path: |
+            bench-http-${{ matrix.arch }}.json
+            bench-browser/
+            tests/browser/test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Service journal
+        if: failure()
+        run: sudo journalctl -u linuxgym.service --no-pager -n 200 || true

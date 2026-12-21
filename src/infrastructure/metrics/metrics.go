@@ -7,6 +7,8 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"os"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -166,10 +168,26 @@ func fmtFloat(v float64) string {
 	return fmt.Sprintf("%g", v)
 }
 
-// Handler serves the registry.
+// Handler serves the registry. Process health gauges (goroutines, heap,
+// open file descriptors) are refreshed on every scrape so leaks in a
+// long-running service show up on a dashboard.
 func (r *Registry) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		r.collectProcess()
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		_, _ = r.WriteTo(w)
 	})
+}
+
+func (r *Registry) collectProcess() {
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+	r.Describe("go_goroutines", "gauge", "Number of goroutines that currently exist.")
+	r.Describe("go_memstats_heap_alloc_bytes", "gauge", "Bytes of allocated heap objects.")
+	r.Describe("process_open_fds", "gauge", "Number of open file descriptors.")
+	r.SetGauge("go_goroutines", float64(runtime.NumGoroutine()))
+	r.SetGauge("go_memstats_heap_alloc_bytes", float64(m.HeapAlloc))
+	if ents, err := os.ReadDir("/proc/self/fd"); err == nil {
+		r.SetGauge("process_open_fds", float64(len(ents)))
+	}
 }

@@ -1,5 +1,5 @@
 import { test, expect, type Page, type WebSocket } from "@playwright/test";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 
@@ -131,4 +131,54 @@ test("session cookie is HttpOnly and the API needs authentication", async ({ pag
   expect(await page.evaluate(() => document.cookie)).toBe("");
   const anon = await request.get("/api/dashboard");
   expect(anon.status()).toBe(401);
+});
+
+// Measures what a learner feels in a real browser: the page load and the
+// keystroke echo through xterm.js -> WebSocket -> PTY -> back. Numbers are
+// written to $LINUXGYM_BENCH_DIR/browser-<project>.json for the CI summary.
+test("measure page load and terminal keystroke echo", async ({ page }, info) => {
+  const out = terminalOutput(page);
+  await login(page, user(info.project.name), password);
+  await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible();
+  const nav = await page.evaluate(() => {
+    const n = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+    return { domContentLoaded: n.domContentLoadedEventEnd - n.startTime, load: n.loadEventEnd - n.startTime };
+  });
+  const t0 = Date.now();
+  const resume = page.getByRole("button", { name: "進行中のセッションを再開" });
+  if (await resume.isVisible()) await resume.click();
+  else await page.getByRole("button", { name: "次の10問を始める" }).click();
+  await expect(page.getByText("● 接続中")).toBeVisible({ timeout: 60_000 });
+  const startToTerminal = Date.now() - t0;
+  const echoes: number[] = [];
+  await page.locator(".terminal-host").click();
+  for (let i = 0; i < 20; i++) {
+    const tok = `lgk${i}x`;
+    const s = performance.now();
+    await page.keyboard.insertText(`echo ${tok}$((7*6))`);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => out.text(), { timeout: 10_000, intervals: [5] }).toContain(`${tok}42`);
+    echoes.push(performance.now() - s);
+  }
+  echoes.sort((a, b) => a - b);
+  const pct = (p: number) => echoes[Math.min(echoes.length - 1, Math.ceil(p * echoes.length) - 1)]!;
+  const result = {
+    project: info.project.name,
+    page_dom_content_loaded_ms: Math.round(nav.domContentLoaded),
+    page_load_ms: Math.round(nav.load),
+    start_set_to_terminal_ms: startToTerminal,
+    echo_p50_ms: Math.round(pct(0.5)),
+    echo_p95_ms: Math.round(pct(0.95)),
+    echo_max_ms: Math.round(echoes[echoes.length - 1]!),
+  };
+  info.annotations.push({ type: "bench", description: JSON.stringify(result) });
+  const dir = process.env.LINUXGYM_BENCH_DIR;
+  if (dir) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${dir}/browser-${info.project.name}.json`, JSON.stringify(result, null, 2));
+  }
+  await page.getByRole("button", { name: "終了" }).click();
+  await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible({ timeout: 60_000 });
 });

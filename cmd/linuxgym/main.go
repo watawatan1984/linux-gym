@@ -54,6 +54,9 @@ Commands:
   scenarios:test      prove every scenario end to end on Incus (start, wrong fix,
                       reset, solution, quiz) with a throw-away database
                       [-filter SUBSTR] [-include-drafts] [-v]
+  bench               measure what learners wait for (start, next item, grading,
+                      reset, terminal echo) on this host, or a running service
+                      with -http URL; reports min/p50/p95/max, fails on leaks
   user:create NAME    create a user (password read from stdin / prompt)
   user:passwd NAME    reset a password and revoke its login sessions
   backup              write a consistent DB backup  [-dir DIR] [-keep N]
@@ -81,6 +84,8 @@ func main() {
 		err = contentsTest(args)
 	case "scenarios:test":
 		err = scenariosTest(args)
+	case "bench":
+		err = benchCmd(args)
 	case "user:create", "user:passwd":
 		err = userCmd(cmd, args)
 	case "backup":
