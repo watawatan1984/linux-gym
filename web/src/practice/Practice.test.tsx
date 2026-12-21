@@ -45,10 +45,22 @@ describe("guided practice", () => {
     vi.mocked(api.startPractice).mockResolvedValue({ session_id: "practice-1" });
     await act(async () => root.render(<Practice />));
     expect(api.startPractice).not.toHaveBeenCalled();
-    expect(host.querySelectorAll("li")).toHaveLength(5);
+    expect(host.querySelectorAll("section[aria-labelledby=practice-basic-heading] li")).toHaveLength(5);
     await act(async () => host.querySelectorAll("li button")[4]?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     expect(api.startPractice).toHaveBeenCalledWith("write-search", undefined);
     expect(window.location.pathname).toBe("/practice/write-search/practice-1");
+  });
+
+  it("shows four combined jobs and starts one without a prerequisite", async () => {
+    vi.mocked(api.activeSession).mockResolvedValue({ session: null });
+    vi.mocked(api.startPractice).mockResolvedValue({ session_id: "combined-1" });
+    await act(async () => root.render(<Practice />));
+    const group = host.querySelector("section[aria-labelledby=practice-combined-heading]");
+    expect(group?.querySelectorAll("li")).toHaveLength(4);
+    expect(group?.textContent).toContain("diff");
+    await act(async () => group?.querySelectorAll("button")[3]?.click());
+    expect(api.startPractice).toHaveBeenCalledWith("handoff", undefined);
+    expect(window.location.pathname).toBe("/practice/handoff/combined-1");
   });
 
   it("only replaces the active session after confirmation", async () => {

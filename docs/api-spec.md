@@ -58,7 +58,7 @@
 | GET | `/api/dictionary?q=&category=` | 辞書の検索 |
 | GET | `/api/dictionary/{id}` | 辞書項目 |
 | POST | `/api/sandbox` | 自由練習用の環境を開始 |
-| POST | `/api/practice/{lesson}/start` | 教材を準備した基礎練習用の環境を開始。進行中の環境がある場合は、終了を確認した `replace_session_id` が必要。確認時から別の環境に変わった場合は 409 |
+| POST | `/api/practice/{lesson}/start` | 教材を準備した基本・複合練習用の環境を開始。進行中の環境がある場合は、終了を確認した `replace_session_id` が必要。確認時から別の環境に変わった場合は 409 |
 | GET | `/ws/terminal/{id}` | Web ターミナル（§3） |
 
 ## 3. ターミナル（WebSocket）

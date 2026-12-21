@@ -32,7 +32,7 @@ export function Dashboard() {
       <section className="hero practice-entry" aria-labelledby="practice-entry-title">
         <div>
           <h2 id="practice-entry-title">基礎コマンド練習</h2>
-          <p>見本のコマンドを端末で一つずつ試せます。</p>
+          <p>基本操作から、コマンドを組み合わせる実務練習まで。見本を見ながら端末で試せます。</p>
         </div>
         <button type="button" className="primary" onClick={() => navigate("/practice")}>基礎練習を始める</button>
       </section>

@@ -10,11 +10,15 @@ import (
 // Practice fixtures are selected by ID. Only these built-in scripts run during
 // setup, using the same sandbox and setup runner as the existing drills.
 var practiceFixtures = map[string]string{
-	"navigation":   "sudo -u ubuntu mkdir /workspace/notes",
-	"create":       "",
-	"read":         "sudo -u ubuntu tee /workspace/notes.txt >/dev/null <<'NOTES'\nmorning\nnoon\nevening\nNOTES\n",
-	"copy-move":    "sudo -u ubuntu tee /workspace/original.txt >/dev/null <<'NOTES'\npractice notes\nNOTES\n",
-	"write-search": "",
+	"navigation":    "sudo -u ubuntu mkdir /workspace/notes",
+	"create":        "",
+	"read":          "sudo -u ubuntu tee /workspace/notes.txt >/dev/null <<'NOTES'\nmorning\nnoon\nevening\nNOTES\n",
+	"copy-move":     "sudo -u ubuntu tee /workspace/original.txt >/dev/null <<'NOTES'\npractice notes\nNOTES\n",
+	"write-search":  "",
+	"log-report":    practiceLogReport,
+	"collect-files": practiceCollectFiles,
+	"csv-count":     practiceCSVCount,
+	"handoff":       practiceHandoff,
 }
 
 // StartPractice starts a fresh beginner lesson. If another session exists, the

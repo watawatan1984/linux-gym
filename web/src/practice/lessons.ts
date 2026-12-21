@@ -9,6 +9,7 @@ export interface PracticeStep {
 export interface PracticeLesson {
   id: string;
   title: string;
+  goal?: string;
   commands: string[];
   steps: PracticeStep[];
 }

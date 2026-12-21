@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { TerminalPane, type ConnState } from "../components/TerminalPane";
 import { practiceLessons, type PracticeLesson } from "../practice/lessons";
+import { combinedLessons } from "../practice/combinedLessons";
 import "../practice/practice.css";
 import { navigate } from "../router";
 import { errorText } from "../util";
@@ -14,6 +15,11 @@ const connectionLabel: Record<ConnState, string> = {
 };
 
 const positionKey = "linuxgym.practice.position";
+
+const practiceGroups = [
+  { id: "practice-basic-heading", title: "基本コマンド", lessons: practiceLessons },
+  { id: "practice-combined-heading", title: "複合練習", lessons: combinedLessons },
+];
 
 function restorePosition(sessionId: string, stepCount: number) {
   try {
@@ -59,19 +65,25 @@ export function Practice() {
       <h2>基礎コマンド練習</h2>
       <p>好きなレッスンを選び、端末で見本のコマンドを試します。</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <ul className="cards practice-cards">
-        {practiceLessons.map((lesson) => (
-          <li className="card" key={lesson.id}>
-            <h3>{lesson.title}</h3>
-            <p className="practice-command-list">
-              {lesson.commands.map((command) => <code key={command}>{command}</code>)}
-            </p>
-            <button type="button" className="primary" disabled={!!busy} onClick={() => void start(lesson)}>
-              {busy === lesson.id ? "起動中…" : "練習を始める"}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {practiceGroups.map((group) => (
+        <section aria-labelledby={group.id} key={group.id}>
+          <h3 id={group.id}>{group.title}</h3>
+          <ul className="cards practice-cards">
+            {group.lessons.map((lesson) => (
+              <li className="card" key={lesson.id}>
+                <h4>{lesson.title}</h4>
+                {lesson.goal && <p>{lesson.goal}</p>}
+                <p className="practice-command-list">
+                  {lesson.commands.map((command) => <code key={command}>{command}</code>)}
+                </p>
+                <button type="button" className="primary" disabled={!!busy} onClick={() => void start(lesson)}>
+                  {busy === lesson.id ? "起動中…" : "練習を始める"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </main>
   );
 }
@@ -87,7 +99,7 @@ function PracticeUnavailable({ error }: { error: string }) {
 }
 
 export function PracticePlay({ lessonId, sessionId }: { lessonId: string; sessionId: string }) {
-  const lesson = practiceLessons.find((item) => item.id === lessonId);
+  const lesson = practiceGroups.flatMap((group) => group.lessons).find((item) => item.id === lessonId);
   if (!lesson) return <PracticeUnavailable error="このレッスンは見つかりません。" />;
   return <PracticeWorkspace key={`${lessonId}:${sessionId}`} lesson={lesson} sessionId={sessionId} />;
 }
@@ -151,6 +163,7 @@ function PracticeWorkspace({ lesson, sessionId }: { lesson: PracticeLesson; sess
     <main className="workspace practice-workspace">
       <section className="left practice-guide" aria-labelledby="practice-lesson-title">
         <h2 id="practice-lesson-title">{lesson.title}</h2>
+        {lesson.goal && <p>{lesson.goal}</p>}
         <div aria-live="polite">
           <p className="muted">手順 {position + 1} / {lesson.steps.length}</p>
           <h3>{step.title}</h3>
