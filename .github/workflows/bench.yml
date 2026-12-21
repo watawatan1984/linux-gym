@@ -136,6 +136,11 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium firefox
+          # The install leaves hundreds of MB of unwritten files; flush them so
+          # the first measured container start does not wait on that disk I/O.
+          grep -E '^(Dirty|Writeback):' /proc/meminfo
+          sync
+          grep -E '^(Dirty|Writeback):' /proc/meminfo
       - name: Baseline of the service's goroutines and file descriptors
         run: scripts/ci/service-health.sh baseline
       - name: Browser timings (page load, start to terminal, keystroke echo)
