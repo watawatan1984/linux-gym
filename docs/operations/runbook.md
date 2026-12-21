@@ -74,7 +74,7 @@ sudo linuxgym-admin user:passwd watayoshi      # 変更すると既存のログ�
 
 ### 5.1 NAS シナリオ（特権コンテナ・ADR-0005）
 
-- `sudo ./deploy/install.sh --binary ... --enable-nas` で loop プール（`/dev/loop10..19`、既定 1 GiB のスパースファイル）、udev 規則、ホストの mdadm 自動組み立て無効（`AUTO -all`）を入れ、`LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS=true` にします。
+- `sudo ./deploy/install.sh --binary ... --enable-nas` で loop プール（`/dev/loop10..19`、既定 1 GiB のスパースファイル。シナリオの `block_devices.size_mb` は必要な最小サイズで、プールの各デバイスはそれ以上にしてください）、udev 規則、ホストの mdadm 自動組み立て無効（`AUTO -all`）を入れ、`LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS=true` にします。
 - NAS インスタンスには、渡したディスク（`/dev/xvdX`）と md デバイス（メジャー番号 9）だけを開ける許可（`raw.lxc`）と、そこからの ext4 マウントだけを許す AppArmor 規則（`raw.apparmor`）が付きます。
 - **NAS ラボは同時に 1 つだけ**です。`/dev/md0` などの md 名はコンテナではなくホストのカーネルに属するため、2 つ同時に動かすとお互いのアレイが見えてしまいます。2 人目には「ほかの NAS ラボが実行中」と表示されます。
 - 終了・リセット時はインスタンス内でアンマウントと `mdadm --stop` をしてから破棄し、次の利用前に loop デバイスの先頭と末尾を消去します。ホストがまだ掴んでいる loop デバイスは自動で隔離（貸し出さない）されます。
