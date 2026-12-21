@@ -220,7 +220,18 @@ func TestDockerListReportsRunningState(t *testing.T) {
 	if out, err := exec.Command("docker", "stop", "-t", "0", ref.Name).CombinedOutput(); err != nil {
 		t.Fatalf("docker stop: %v %s", err, out)
 	}
-	if r, ok := find(); !ok || r.Running {
-		t.Fatalf("stopped instance must be listed as not running: %+v %v", r, ok)
+	// Even after `docker stop` returns, the list can show the old state for
+	// a moment (seen once in CI); the reaper looks again a minute later, so
+	// the contract is "reported as stopped soon", not "on the same tick".
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		r, ok := find()
+		if ok && !r.Running {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("stopped instance must be listed as not running: %+v %v", r, ok)
+		}
+		time.Sleep(200 * time.Millisecond)
 	}
 }
