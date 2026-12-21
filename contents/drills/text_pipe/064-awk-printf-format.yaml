@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/usage.txt`（`ユーザー バイト数`）を、バイト数を **MB（1048576で割り、小数1桁）** にして `ユーザー 12.3MB` の形式で `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      awk '{printf "%s %.1fMB\n", $1, $2/1048576}' usage.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

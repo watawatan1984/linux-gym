@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find", "linux-chmod"]
 prompt: |
   `/workspace/bin` 配下から **setuid ビットが付いたファイル** を探し、名前だけを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      find bin -type f -perm -4000 -printf '%f\n' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

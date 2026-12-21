@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   `/workspace/bin/sync-job 86400` をバックグラウンドで起動し、**その PID** を `/workspace/sync-job.pid` に書いてください（後で止めるときに使う定番の方法）。
+answer: |
+  端末で実行します。
+
+      nohup ./bin/sync-job 86400 >/dev/null 2>&1 & echo $! > sync-job.pid
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

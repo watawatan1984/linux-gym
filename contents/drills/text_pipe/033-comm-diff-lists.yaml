@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/expected.txt`（あるべきパッケージ）と `/workspace/installed.txt`（実際）を比べ、**expected にあって installed にないもの** を昇順で `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      comm -23 <(sort expected.txt) <(sort installed.txt) > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

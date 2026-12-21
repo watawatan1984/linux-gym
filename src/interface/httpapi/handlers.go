@@ -99,7 +99,7 @@ func (s *Server) activeSession(w http.ResponseWriter, r *http.Request, p app.Pri
 		writeJSON(w, http.StatusOK, map[string]any{"session": nil})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"session": app.ActiveSessionRef{ID: l.ID, Mode: string(l.Mode), Status: string(l.Status)}})
+	writeJSON(w, http.StatusOK, map[string]any{"session": app.SessionRef(*l)})
 }
 
 func (s *Server) endSession(w http.ResponseWriter, r *http.Request, p app.Principal) {
@@ -144,6 +144,21 @@ func (s *Server) drillHint(w http.ResponseWriter, r *http.Request, p app.Princip
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) drillAnswer(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		ContentID string `json:"content_id"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	answer, err := s.svc.RevealDrillAnswer(r.Context(), p.User, r.PathValue("id"), in.ContentID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, answer)
 }
 
 func (s *Server) drillSkip(w http.ResponseWriter, r *http.Request, p app.Principal) {
@@ -272,6 +287,21 @@ func (s *Server) dictionaryGet(w http.ResponseWriter, r *http.Request, _ app.Pri
 
 func (s *Server) startSandbox(w http.ResponseWriter, r *http.Request, p app.Principal) {
 	l, err := s.svc.StartSandbox(r.Context(), p.User.ID, s.clientIP(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"session_id": l.ID, "status": l.Status})
+}
+
+func (s *Server) startPractice(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		ReplaceSessionID string `json:"replace_session_id"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	l, err := s.svc.StartPractice(r.Context(), p.User.ID, r.PathValue("lesson"), in.ReplaceSessionID, s.clientIP(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return

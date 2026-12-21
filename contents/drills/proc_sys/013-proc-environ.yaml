@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["ts-ps-top"]
 prompt: |
   `etl-runner` プロセスに渡された環境変数 `TARGET_DB` の **値** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      tr '\0' '\n' < /proc/$(pgrep -x etl-runner)/environ | sed -n 's/^TARGET_DB=//p' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,10 @@ related_docs: ["ts-ss-lsof", "ts-df-du"]
 prompt: |
   ディスク容量が戻らない原因は「削除済みなのにプロセスが開いたままのファイル」でした。
   `lsof` などで **削除済みファイルを開いているプロセスの PID** を調べ、その数字だけを `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      lsof -nP +L1 | awk '/huge.log/ {print $2; exit}' > /workspace/answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

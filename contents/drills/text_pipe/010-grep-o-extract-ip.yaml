@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/auth.log` に現れる **IPv4 アドレスだけ** を、出現順に1行ずつ `/workspace/answer.txt` に書き出してください（重複もそのまま）。
+answer: |
+  端末で実行します。
+
+      grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' auth.log > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

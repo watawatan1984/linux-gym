@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-rsync"]
 prompt: |
   `/workspace/a` と `/workspace/b` を比べ、**中身が異なる、または片方にしか無い** ファイル名（パスではなく名前）を1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      { diff -rq a b || true; } | sed -E 's#^Files a/([^ ]+) and .*#\1#; s#^Only in [ab]: ##' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

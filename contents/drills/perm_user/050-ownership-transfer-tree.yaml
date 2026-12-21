@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-find", "linux-chown"]
 prompt: |
   `/workspace/projects` 配下で **所有者が `nobody` のファイルとディレクトリだけ** を所有者 `ubuntu` に変更してください（他の所有者のものは変えない）。
+answer: |
+  端末で実行します。
+
+      sudo find projects -user nobody -exec chown ubuntu {} +
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

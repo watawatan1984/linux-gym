@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/hosts.txt` と `/workspace/ips.txt` を行ごとに **タブ区切りで横に並べて** `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      paste hosts.txt ips.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,11 @@ related_docs: ["linux-chmod"]
 prompt: |
   グループメンバーは読めるが、その他のユーザーは一切アクセスできない状態でファイルを作りたい。
   **umask を 027 に設定したシェルで** `/workspace/shared/report.txt` を新規作成してください（chmod は使わずに権限 640 にすること）。
+answer: |
+  端末で実行します。
+
+      umask 027
+      echo report > /workspace/shared/report.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

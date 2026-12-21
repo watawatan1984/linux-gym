@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/home` 直下にある **隠しファイル（名前が `.` で始まる通常ファイル）** の数を数え、数字だけを `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      find home -maxdepth 1 -type f -name '.*' | wc -l > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

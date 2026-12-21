@@ -7,6 +7,16 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/config.json` の `"host": "localhost"` の値を `db.internal` に書き換えて保存してください（引用符は残す）。
+answer: |
+  端末で実行します。
+
+      vim config.json
+
+  1. `2G0f:w` で2行目の値の引用符へ移動し、`ci"` を押して引用符の中身を変更します。
+
+  2. `db.internal` と入力して `Esc` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

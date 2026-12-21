@@ -7,6 +7,16 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/upstream.conf` の `server 10.0.0.11:8080;` の行を複製し、すぐ下に `server 10.0.0.12:8080;` を追加して保存してください。
+answer: |
+  端末で実行します。
+
+      vim upstream.conf
+
+  1. `2G` で2行目へ移動し、`yy`、`p` の順に押して直後に複製します。
+
+  2. `:3s/11/12/` と入力して `Enter` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

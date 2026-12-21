@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/list.txt`（10行）の **3〜5行目を削除した** 内容を `/workspace/answer.txt` に書き出してください（元ファイルは変更しない）。
+answer: |
+  端末で実行します。
+
+      sed '3,5d' list.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/mystery/` には拡張子のないファイルが3つあります。**gzip 形式** のファイルの名前だけを `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      file mystery/* | awk -F: '/gzip/{print $1}' | xargs -n1 basename > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -1,4 +1,4 @@
-from lib import drill
+from lib import drill, shell_answer
 C = "file_ops"
 def F(num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw):
     drill(C, num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw)
@@ -385,7 +385,8 @@ F(38, "checksum-verify", "チェックサムで壊れたファイルを見つけ
   """,
   "cd dist && sha256sum -c SHA256SUMS 2>/dev/null | awk -F: '/FAILED/{print $1}' > ../answer.txt || true",
   "echo app.tar > answer.txt",
-  ["sha256sum にはチェックサムファイルを検証する -c があります。", "`cd /workspace/dist && sha256sum -c SHA256SUMS`"])
+  ["sha256sum にはチェックサムファイルを検証する -c があります。", "`cd /workspace/dist && sha256sum -c SHA256SUMS`"],
+  answer=shell_answer("(cd dist && sha256sum -c SHA256SUMS) | awk -F: '$2 == \" FAILED\" {print $1}' > answer.txt"))
 
 F(39, "rename-spaces", "ファイル名の空白をアンダースコアに置き換える", 3, 120, ["linux-find"],
   "`/workspace/photos` 直下のファイル名に含まれる **空白をすべて `_` に** 変えてください（例: `my trip 1.jpg` → `my_trip_1.jpg`）。",

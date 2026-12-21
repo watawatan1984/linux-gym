@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-tar", "linux-chmod"]
 prompt: |
   `/workspace/scripts` を `/workspace/scripts.tar` にまとめた後、`/workspace/restore/` に展開してください。展開後の `restore/scripts/run.sh` は **実行権限（755）が保たれている** こと。
+answer: |
+  端末で実行します。
+
+      tar -cf scripts.tar scripts && tar -xpf scripts.tar -C restore
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

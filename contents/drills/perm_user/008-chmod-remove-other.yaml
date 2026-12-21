@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/payroll.csv`（現在 666）から **その他（other）の権限だけ** をすべて外してください。所有者とグループの権限は変えないこと。
+answer: |
+  端末で実行します。
+
+      chmod o= payroll.csv
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

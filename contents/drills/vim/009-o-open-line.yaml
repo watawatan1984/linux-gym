@@ -7,6 +7,16 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/fstab` の最後に `/dev/sdb1 /data ext4 defaults,nofail 0 2` という行を追加して保存してください。
+answer: |
+  端末で実行します。
+
+      vim fstab
+
+  1. `G` で最終行へ移動し、`o` で下に新しい行を作ります。
+
+  2. `/dev/sdb1 /data ext4 defaults,nofail 0 2` と入力して `Esc` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

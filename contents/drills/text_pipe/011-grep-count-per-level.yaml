@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-grep", "linux-awk-sed"]
 prompt: |
   `/workspace/app.log` の3列目はログレベルです。**レベルごとの件数** を `件数 レベル` の形式で、件数の多い順に `/workspace/answer.txt` に書いてください（例: `5 INFO`）。
+answer: |
+  端末で実行します。
+
+      awk '{print $3}' app.log | sort | uniq -c | sort -rn > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

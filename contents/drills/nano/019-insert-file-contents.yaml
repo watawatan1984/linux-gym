@@ -7,6 +7,16 @@ related_docs: ["nano-save-exit"]
 prompt: |
   **nano** で編集してください。
   `/workspace/main.conf` の末尾に、`/workspace/extra.conf` の内容を **そのまま差し込んで** 保存してください（`^R` でファイル読み込み）。
+answer: |
+  端末で実行します。
+
+      nano main.conf
+
+  1. `Alt+/` で末尾の空行に移動します。
+
+  2. `Ctrl+R` を押し、`extra.conf` と入力して `Enter` を押します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

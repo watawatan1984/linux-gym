@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/release-notes.md` を **誰も書き込めない（所有者も）読み取り専用** にしてください（444）。
+answer: |
+  端末で実行します。
+
+      chmod a-w release-notes.md
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/sshd_config` の `PermitRootLogin no` の行の **直前** に `# hardened 2026-12` という行を挿入してください（ファイルを直接書き換える）。
+answer: |
+  端末で実行します。
+
+      sed -i '/^PermitRootLogin no$/i # hardened 2026-12' sshd_config
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

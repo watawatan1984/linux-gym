@@ -1,4 +1,4 @@
-from lib import drill
+from lib import drill, shell_answer
 C = "text_pipe"
 def T(num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw):
     drill(C, num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw)
@@ -372,7 +372,8 @@ T(56, "process-substitution-diff", "2つのコマンドの出力を diff で比�
   "printf 'c\\na\\nb\\n' > $W/a.txt; printf 'b\\nd\\na\\n' > $W/b.txt",
   A + 'exp=$(diff <(sort $W/a.txt) <(sort $W/b.txt) || true)\n[ "$(cat $W/answer.txt)" = "$exp" ] && ok "<(cmd) でコマンドの出力をファイルのように渡せます。"\nng "diff の結果が違います。"',
   "diff <(sort a.txt) <(sort b.txt) > answer.txt || true", "diff a.txt b.txt > answer.txt || true",
-  ["diff <(sort a) <(sort b) のように書けます。diff は差分があると終了コード1です。", "`diff <(sort a.txt) <(sort b.txt) > answer.txt`"])
+  ["diff <(sort a) <(sort b) のように書けます。diff は差分があると終了コード1です。", "`diff <(sort a.txt) <(sort b.txt) > answer.txt`"],
+  answer=shell_answer("diff <(sort a.txt) <(sort b.txt) > answer.txt"))
 
 T(57, "nl-number-nonblank", "空行を除いて行番号を付ける", 2, 60, ["linux-awk-sed"],
   "`/workspace/poem.txt` に **空行以外の行にだけ** 番号を付けた結果を `/workspace/answer.txt` に書いてください（`nl` の既定の書式で構いません）。",

@@ -7,6 +7,16 @@ related_docs: ["nano-search-replace"]
 prompt: |
   **nano** で編集してください。
   `/workspace/fstab` の `defaults` のうち **`/data` 行のものだけ** を `defaults,nofail` にして保存してください（置換確認で Y と N を使い分けます）。
+answer: |
+  端末で実行します。
+
+      nano fstab
+
+  1. `Ctrl+\` を押し、`defaults` を入力して `Enter` を押します。
+
+  2. `defaults,nofail` と入力して `Enter` を押します。置換の確認で、`/` の行は `N`、`/data` の行は `Y`、`/boot` の行は `N` を押します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

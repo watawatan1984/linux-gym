@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-chmod"]
 prompt: |
   このシェルの umask を `0002` に設定したとき、`umask -S` が表示する **記号表記** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      umask 0002 && umask -S > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

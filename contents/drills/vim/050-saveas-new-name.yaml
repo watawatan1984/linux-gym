@@ -7,6 +7,16 @@ related_docs: ["vim-modes-save"]
 prompt: |
   **vim** で編集してください。
   `/workspace/base.conf` の `workers = 2` を `workers = 8` に変えた内容を **`/workspace/tuned.conf` として保存** してください。**base.conf 自体は変更しない** こと。
+answer: |
+  端末で実行します。
+
+      vim base.conf
+
+  1. `:2s/2/8/` と入力して `Enter` を押します。
+
+  2. `:w tuned.conf` と入力して `Enter` を押し、別名で保存します。
+
+  3. `:q!` と入力して `Enter` を押し、元のファイルに変更を書き込まずに終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

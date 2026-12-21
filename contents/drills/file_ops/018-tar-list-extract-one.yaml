@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-tar"]
 prompt: |
   `/workspace/backup.tar.gz` から `etc/app/app.conf` **だけ** を取り出し、`/workspace/restore/` 配下に展開してください（`/workspace/restore/etc/app/app.conf` になる）。
+answer: |
+  端末で実行します。
+
+      tar -xzf backup.tar.gz -C restore etc/app/app.conf
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -1,4 +1,4 @@
-from lib import drill
+from lib import drill, shell_answer
 C = "proc_sys"
 def S(num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw):
     drill(C, num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw)
@@ -234,7 +234,8 @@ S(35, "tar-incremental-files", "バックアップ対象の合計サイズを見
   "mkdir -p $W/backup-src/db; head -c 204800 /dev/zero > $W/backup-src/db/a.dat; head -c 102400 /dev/zero > $W/backup-src/b.dat; head -c 512000 /dev/zero > $W/backup-src/app.log",
   A + 'exp=$(du -sk --exclude="*.log" $W/backup-src | awk "{print \\$1}"); [ "$ans" = "$exp" ] && ok "du --exclude でバックアップ対象外を除いた容量を見積もれます。"\nng "値が違います（期待 $exp）。"',
   "du -sk --exclude='*.log' backup-src | awk '{print $1}' > answer.txt", "du -sk backup-src | awk '{print $1}' > answer.txt",
-  ["du にも除外オプションがあります。", "`du -sk --exclude='*.log' /workspace/backup-src`"])
+  ["du にも除外オプションがあります。", "`du -sk --exclude='*.log' /workspace/backup-src`"],
+  answer=shell_answer("du -ck --exclude='*.log' backup-src | awk 'END {print $1}' > answer.txt"))
 
 S(36, "ip-addr-lo", "ループバックの IP アドレスを調べる", 1, 40, ["ts-net-diag"],
   "`ip` コマンドで **lo インターフェースの IPv4 アドレス**（`/8` などのプレフィックスは除く）を `/workspace/answer.txt` に書いてください。",
@@ -297,7 +298,9 @@ S(44, "find-recent-big-growth", "ここ1分で書き込まれたファイルを�
   "mkdir -p $W/var/log $W/var/tmp; for f in log/old.log log/app.log tmp/cache.bin tmp/x; do echo d > $W/var/$f; touch -d '1 hour ago' $W/var/$f; done; head -c 100000 /dev/zero > $W/var/log/app.log; head -c 100 /dev/zero > $W/var/tmp/x",
   A + 'got=$(sort $W/answer.txt | tr "\\n" " "); [ "$got" = "/workspace/var/log/app.log /workspace/var/tmp/x " ] && ok "find -mmin -1 で直近1分の更新を探せます（-mtime は日単位）。"\nng "一覧が違います: $got"',
   "find /workspace/var -type f -mmin -1 > answer.txt", "find /workspace/var -type f -mtime -1 > answer.txt",
-  ["分単位の条件は -mmin です。", "`find /workspace/var -type f -mmin -1`"])
+  ["分単位の条件は -mmin です。", "`find /workspace/var -type f -mmin -1`"],
+  answer=shell_answer("find /workspace/var -type f -mmin -1 > answer.txt",
+                      "問題を開いてから1分以内に実行します。1分以上たっていたら、環境リセットを押してから実行します。"))
 
 S(45, "watch-file-size", "ファイルの増加速度を確認する", 3, 120, ["ts-df-du"],
   "`/workspace/run/growing.log` には何かが書き込み続けています。**書き込んでいるプロセスの名前** を `/workspace/answer.txt` に書いてください。",
@@ -332,7 +335,9 @@ S(49, "lsof-deleted-size", "削除済みでも消えない容量を調べる", 3
   H + "mk zombie-writer; sudo -u ubuntu bash -c 'head -c 3145728 /dev/zero > /workspace/ghost.log'; setsid sudo -u ubuntu bash -c 'exec 4</workspace/ghost.log; exec /workspace/bin/zombie-writer 86400' </dev/null >/dev/null 2>&1 & for _ in $(seq 1 50); do p=$(pgrep -x zombie-writer || true); [ -n \"$p\" ] && [ -e /proc/$p/fd/4 ] && break; sleep 0.1; done; rm -f $W/ghost.log",
   A + '[ "$ans" = 3145728 ] && ok "lsof +L1 の SIZE/OFF 列や stat -L /proc/PID/fd/N で削除済みファイルのサイズが分かります。"\nng "値が違います。"',
   "stat -L -c %s /proc/$(pgrep -x zombie-writer)/fd/4 > answer.txt", "du -sb /workspace | awk '{print $1}' > answer.txt",
-  ["/proc/PID/fd/ のリンク先に (deleted) と付いたものを探します。", "`lsof -nP +L1` または `stat -L -c %s /proc/PID/fd/N`"])
+  ["/proc/PID/fd/ のリンク先に (deleted) と付いたものを探します。", "`lsof -nP +L1` または `stat -L -c %s /proc/PID/fd/N`"],
+  answer=shell_answer("lsof -nP +L1 -Fs | sed -n 's/^s//p' > answer.txt",
+                      "`+L1` でリンク数が0のファイルを探し、`-Fs` の出力からサイズの行だけを取り出します。"))
 
 S(50, "tar-to-stdout-size", "圧縮後のサイズを一時ファイルなしで調べる", 3, 90, ["linux-tar", "ts-df-du"],
   "`/workspace/data` を gzip 圧縮した tar に固めたときの **サイズ（バイト）** を、アーカイブファイルを作らずに（パイプで wc -c に渡して）求め、`/workspace/answer.txt` に書いてください。",

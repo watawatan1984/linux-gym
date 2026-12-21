@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["ts-ss-lsof"]
 prompt: |
   TCP 9000 番ポートを誰かが使っていて、アプリが起動できません。**9000 番を待ち受けているプロセスの PID** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      ss -ltnpH 'sport = :9000' | grep -o 'pid=[0-9]*' | head -n1 | cut -d= -f2 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,16 @@ related_docs: ["vim-search-replace"]
 prompt: |
   **vim** で編集してください。
   `/workspace/Makefile.inc` のインデントの **タブをすべてスペース4つ** に変換して保存してください（:set et ts=4 → :retab）。
+answer: |
+  端末で実行します。
+
+      vim Makefile.inc
+
+  1. `:set expandtab tabstop=4` と入力して `Enter` を押します。
+
+  2. `:retab` と入力して `Enter` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

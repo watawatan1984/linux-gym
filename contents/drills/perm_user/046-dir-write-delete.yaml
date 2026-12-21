@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/locked/` の中の `important.txt` は 444 ですが、**ディレクトリの権限のせいで他人に削除されてしまいます**。ユーザー nobody が削除できないよう `locked` の権限を 755 にしてください（現在 777）。
+answer: |
+  端末で実行します。
+
+      chmod 755 locked
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

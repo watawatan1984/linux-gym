@@ -7,6 +7,16 @@ related_docs: ["nano-search-replace"]
 prompt: |
   **nano** で編集してください。
   `/workspace/upstream.conf` で **2番目の** `server 10.0.0.2;` の行だけを `server 10.0.0.20;` に変えて保存してください（`^W` で検索し、`Alt+W` で次を検索）。
+answer: |
+  端末で実行します。
+
+      nano upstream.conf
+
+  1. `Ctrl+W`、`10.0.0.2`、`Enter` の順に入力し、`Alt+W` で2番目の一致へ移動します。
+
+  2. カーソルが2番目のIPアドレスの先頭にある状態で `Ctrl+E`、`←` の順に押し、セミコロンの手前に `0` を入力します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

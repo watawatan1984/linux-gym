@@ -7,6 +7,16 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/important.txt` は3行目が誤って消された状態で開かれた…という想定です。**3行目に `line3 keep me` を復元** して、元の4行に戻して保存してください。
+answer: |
+  端末で実行します。
+
+      vim important.txt
+
+  1. `2G` で2行目へ移動し、`o` で下に新しい行を作ります。
+
+  2. `line3 keep me` と入力して `Esc` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

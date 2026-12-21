@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/audit.log`（640, ubuntu:ubuntu）を、**グループを変えずに** ユーザー `www-data` だけが読めるようにしてください（ACL を使う）。
+answer: |
+  端末で実行します。
+
+      setfacl -m u:www-data:r audit.log
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

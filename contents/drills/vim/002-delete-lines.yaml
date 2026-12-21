@@ -6,6 +6,14 @@ estimated_seconds: 60
 related_docs: ["vim-search-replace"]
 prompt: |
   `/workspace/sshd_config` から `#` で始まるコメント行を **vim の :g コマンドで** すべて削除して保存してください。設定行と空行以外は残りません。
+answer: |
+  端末で実行します。
+
+      vim sshd_config
+
+  1. `:g/^#/d` と入力して `Enter` を押します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,16 @@ related_docs: ["nano-save-exit"]
 prompt: |
   `/workspace/big.conf`（200行）の **137行目** だけが `max_connections = 10` になっています。
   nano の行ジャンプ（`^_`）で移動し、`max_connections = 100` に修正して保存してください。
+answer: |
+  端末で実行します。
+
+      nano big.conf
+
+  1. `Ctrl+_` を押し、`137` と入力して `Enter` を押します。
+
+  2. `Ctrl+E` で137行目の末尾へ移動し、`0` を1つ追加します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

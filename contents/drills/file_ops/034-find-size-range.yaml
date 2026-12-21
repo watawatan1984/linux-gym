@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/blobs` 配下から **100KB以上 1MB未満**（`-size +99k -size -1024k` 相当）のファイルを探し、名前だけを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      find blobs -type f -size +99k -size -1024k -printf '%f\n' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

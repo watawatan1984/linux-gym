@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/b.sh` の権限を `/workspace/a.sh` と **完全に同じ** にしてください。
+answer: |
+  端末で実行します。
+
+      chmod --reference=a.sh b.sh
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

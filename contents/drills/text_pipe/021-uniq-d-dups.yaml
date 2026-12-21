@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/ids.txt` のうち **2回以上現れる値** を1回ずつ、昇順で `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      sort ids.txt | uniq -d > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

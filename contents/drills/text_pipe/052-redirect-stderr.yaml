@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/run.sh` を実行し、**標準エラー出力だけ** を `/workspace/errors.log` に保存してください（標準出力は画面に出たままで構いません）。
+answer: |
+  端末で実行します。
+
+      ./run.sh 2> errors.log
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

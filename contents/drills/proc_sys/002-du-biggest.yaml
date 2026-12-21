@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-df-du"]
 prompt: |
   `/workspace/data` 直下のディレクトリのうち、**最も容量が大きいもの** のディレクトリ名（例: `cache`）だけを `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      du -s /workspace/data/*/ | sort -n | tail -n 1 | cut -f 2 | xargs basename > /workspace/answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

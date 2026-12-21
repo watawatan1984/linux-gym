@@ -79,6 +79,7 @@ func New(o Options) http.Handler {
 	route("GET /api/drills/sessions/{id}", s.authed(s.drillState))
 	route("POST /api/drills/sessions/{id}/verify", s.authed(s.drillVerify))
 	route("POST /api/drills/sessions/{id}/hint", s.authed(s.drillHint))
+	route("POST /api/drills/sessions/{id}/answer", s.authed(s.drillAnswer))
 	route("POST /api/drills/sessions/{id}/skip", s.authed(s.drillSkip))
 	route("POST /api/drills/sessions/{id}/reset", s.authed(s.drillReset))
 
@@ -93,6 +94,7 @@ func New(o Options) http.Handler {
 	route("GET /api/dictionary", s.authed(s.dictionaryList))
 	route("GET /api/dictionary/{id}", s.authed(s.dictionaryGet))
 	route("POST /api/sandbox", s.authed(s.startSandbox))
+	route("POST /api/practice/{lesson}/start", s.authed(s.startPractice))
 
 	route("GET /ws/terminal/{id}", http.HandlerFunc(s.terminal))
 

@@ -36,8 +36,15 @@ type DrillItemView struct {
 	RelatedDocs      []string   `json:"related_docs"`
 	Hints            []string   `json:"hints"`
 	HintsAvailable   int        `json:"hints_available"`
+	AnswerAvailable  bool       `json:"answer_available"`
 	Attempts         int        `json:"attempts"`
 	StartedAt        *time.Time `json:"started_at,omitempty"`
+}
+
+// DrillAnswerView contains the answer requested for the current drill.
+type DrillAnswerView struct {
+	ContentID string `json:"content_id"`
+	Answer    string `json:"answer"`
 }
 
 // VerifyResult is the grading outcome.
@@ -58,6 +65,18 @@ func currentIndex(items []ports.DrillItem) int {
 	return len(items)
 }
 
+// An answer without a hint uses a reserved HintsShown value to persist SRS
+// assistance without consuming the first visible hint. As soon as a real hint
+// is shown, the ordinary count carries the same assistance information.
+const drillAnswerOnly = content.MaxHints + 1
+
+func visibleDrillHints(stored int) int {
+	if stored == drillAnswerOnly {
+		return 0
+	}
+	return stored
+}
+
 func (s *Service) drillView(ctx context.Context, l session.Session, items []ports.DrillItem, user ports.User) (DrillView, error) {
 	cat := s.catalog.Get()
 	v := DrillView{SessionID: l.ID, Status: string(l.Status), Total: len(items), DailyGoal: user.DailyGoalCount}
@@ -73,13 +92,11 @@ func (s *Service) drillView(ctx context.Context, l session.Session, items []port
 		if !ok {
 			return v, fmt.Errorf("%w: drill %s no longer exists", ErrNotFound, it.ContentID)
 		}
-		hints := d.Hints
-		if it.HintsShown < len(hints) {
-			hints = hints[:it.HintsShown]
-		}
+		hints := d.Hints[:min(visibleDrillHints(it.HintsShown), len(d.Hints))]
 		v.Item = &DrillItemView{ID: d.ID, Category: string(d.Category), Title: d.Title, Difficulty: d.Difficulty,
 			EstimatedSeconds: d.EstimatedSeconds, Prompt: d.Prompt, RelatedDocs: d.RelatedDocs,
-			Hints: append([]string{}, hints...), HintsAvailable: len(d.Hints), Attempts: it.Attempts, StartedAt: it.StartedAt}
+			Hints: append([]string{}, hints...), HintsAvailable: len(d.Hints), AnswerAvailable: d.HasAnswer(),
+			Attempts: it.Attempts, StartedAt: it.StartedAt}
 	}
 	stats, err := s.store.DailyStats(ctx, user.ID, s.today(), s.today())
 	if err != nil {
@@ -193,14 +210,38 @@ func (s *Service) DrillHint(ctx context.Context, user ports.User, id string) (Dr
 		return DrillView{}, err
 	}
 	it := &items[idx]
-	if it.HintsShown < len(d.Hints) {
-		it.HintsShown++
+	if shown := visibleDrillHints(it.HintsShown); shown < len(d.Hints) {
+		it.HintsShown = shown + 1
 		if err := s.store.UpdateDrillItem(ctx, *it); err != nil {
 			return DrillView{}, err
 		}
 	}
 	s.touch(ctx, l.ID)
 	return s.drillView(ctx, l, items, user)
+}
+
+// RevealDrillAnswer records help use for the requested current item.
+func (s *Service) RevealDrillAnswer(ctx context.Context, user ports.User, id, contentID string) (DrillAnswerView, error) {
+	defer s.locks.lock(id)()
+	l, items, idx, d, err := s.currentDrill(ctx, user, id)
+	if err != nil {
+		return DrillAnswerView{}, err
+	}
+	if d.ID != contentID || l.CurrentContentID != contentID {
+		return DrillAnswerView{}, fmt.Errorf("%w: drill is no longer the current item", ErrInvalidState)
+	}
+	if !d.HasAnswer() {
+		return DrillAnswerView{}, fmt.Errorf("%w: answer is unavailable", ErrNotFound)
+	}
+	it := &items[idx]
+	if it.HintsShown == 0 {
+		it.HintsShown = drillAnswerOnly
+		if err := s.store.UpdateDrillItem(ctx, *it); err != nil {
+			return DrillAnswerView{}, err
+		}
+	}
+	s.touch(ctx, l.ID)
+	return DrillAnswerView{ContentID: d.ID, Answer: d.Answer}, nil
 }
 
 func (s *Service) currentDrill(ctx context.Context, user ports.User, id string) (session.Session, []ports.DrillItem, int, *content.Drill, error) {
@@ -248,14 +289,18 @@ func (s *Service) VerifyDrill(ctx context.Context, user ports.User, id, ip strin
 		elapsed = int(now.Sub(*it.StartedAt).Seconds())
 	}
 	passed := res.Passed()
+	hintLevel := it.HintsShown
+	if hintLevel == drillAnswerOnly {
+		hintLevel = 1
+	}
 	err = s.store.WithTx(ctx, func(tx ports.Store) error {
 		if err := tx.InsertAttempt(ctx, ports.Attempt{UserID: user.ID, SessionID: l.ID, ContentID: d.ID, Mode: "drill", Passed: passed,
-			ElapsedSec: elapsed, HintLevelUsed: it.HintsShown, VerifyOutput: res.Output, CreatedAt: now}); err != nil {
+			ElapsedSec: elapsed, HintLevelUsed: hintLevel, VerifyOutput: res.Output, CreatedAt: now}); err != nil {
 			return err
 		}
 		if passed {
 			it.Result, it.FinishedAt = "passed", &now
-			if err := s.applySRS(ctx, tx, user.ID, d, srs.Outcome{Passed: true, FirstTry: it.Attempts == 1, HintUsed: it.HintsShown > 0,
+			if err := s.applySRS(ctx, tx, user.ID, d, srs.Outcome{Passed: true, FirstTry: it.Attempts == 1, HintUsed: hintLevel > 0,
 				ElapsedSec: elapsed, EstimatedSec: d.EstimatedSeconds}); err != nil {
 				return err
 			}

@@ -7,6 +7,14 @@ related_docs: ["nano-options"]
 prompt: |
   **nano** の設定ファイルを編集してください。
   `~/.nanorc` に **タブ幅を4** にする設定（`set tabsize 4`）を追加してください。
+answer: |
+  端末で実行します。
+
+      nano ~/.nanorc
+
+  1. `set tabsize 4` と入力します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

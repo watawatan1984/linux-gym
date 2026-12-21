@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/new.conf` で `/workspace/app.conf` を置き換えてください。その際、**元の app.conf を `app.conf.bak` として残す** こと（new.conf は無くなってよい）。
+answer: |
+  端末で実行します。
+
+      cp -p app.conf app.conf.bak && mv new.conf app.conf
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

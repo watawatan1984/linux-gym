@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["ts-df-du"]
 prompt: |
   `/workspace/app.log` を **削除せずに中身だけ空（0バイト）** にしてください（inode を変えないこと）。
+answer: |
+  端末で実行します。
+
+      : > app.log
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

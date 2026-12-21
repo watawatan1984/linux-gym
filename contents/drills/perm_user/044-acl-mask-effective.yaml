@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/shared.db` には ACL で `www-data` と `nobody` に rw が付いています。個別の ACL エントリは残したまま、**mask を r に下げて** 名前付きユーザーの実効権限を読み取りだけにしてください。
+answer: |
+  端末で実行します。
+
+      setfacl -m m::r shared.db
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

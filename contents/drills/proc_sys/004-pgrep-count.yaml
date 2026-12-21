@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |
   `queue-worker` という名前のプロセスがいくつか動いています。**その数** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      pgrep -cx queue-worker > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

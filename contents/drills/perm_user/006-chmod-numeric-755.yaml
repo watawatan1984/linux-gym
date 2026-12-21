@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/deploy.sh` を **所有者は読み書き実行、グループとその他は読み実行のみ**（755）にしてください。
+answer: |
+  端末で実行します。
+
+      chmod 755 deploy.sh
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

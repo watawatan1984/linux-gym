@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["ts-ps-top"]
 prompt: |
   `pipeline-run` とその子プロセス（`stage-a`, `stage-b`）が動いています。**プロセスグループごと** すべて停止してください。
+answer: |
+  端末で実行します。
+
+      pg=$(ps -o pgid= -p "$(pgrep -x pipeline-run)" | tr -d ' '); kill -TERM -- -"$pg"
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

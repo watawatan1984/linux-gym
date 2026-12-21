@@ -7,6 +7,10 @@ related_docs: ["linux-tar"]
 prompt: |
   `/workspace/site` ディレクトリを `/workspace/site.tar.gz` に gzip 圧縮で固めてください。
   ただし `site/cache/` 配下は **含めない** でください。アーカイブ内のパスは `site/...` で始まるようにしてください。
+answer: |
+  端末で実行します。
+
+      tar -czf /workspace/site.tar.gz -C /workspace --exclude='site/cache' site
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

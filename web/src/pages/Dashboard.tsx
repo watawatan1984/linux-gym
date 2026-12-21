@@ -24,10 +24,18 @@ export function Dashboard() {
   const pct = Math.min(100, Math.round((d.today_solved / Math.max(1, d.daily_goal)) * 100));
   const resume = d.active_session
     ? d.active_session.mode === "drill" ? `/drills/${d.active_session.id}`
-      : d.active_session.mode === "scenario" ? `/scenarios/play/${d.active_session.id}` : `/sandbox/${d.active_session.id}`
+      : d.active_session.mode === "scenario" ? `/scenarios/play/${d.active_session.id}`
+        : d.active_session.practice_lesson ? `/practice/${d.active_session.practice_lesson}/${d.active_session.id}` : `/sandbox/${d.active_session.id}`
     : "";
   return (
     <main className="page">
+      <section className="hero practice-entry" aria-labelledby="practice-entry-title">
+        <div>
+          <h2 id="practice-entry-title">基礎コマンド練習</h2>
+          <p>見本のコマンドを端末で一つずつ試せます。</p>
+        </div>
+        <button type="button" className="primary" onClick={() => navigate("/practice")}>基礎練習を始める</button>
+      </section>
       <section className="hero">
         <div>
           <h2>今日の千本ノック</h2>

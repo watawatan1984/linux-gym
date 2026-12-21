@@ -7,6 +7,18 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/smb.conf` の `[old_share]` セクション（3行）を **行頭に `#` を付けて** コメントアウトし保存してください（`Alt+A` で範囲選択 → `Alt+3`）。
+answer: |
+  端末で実行します。
+
+      nano -Y sh smb.conf
+
+  1. `Alt+G`、`3`、`Enter` の順に押して `[old_share]` の先頭へ移動し、`Alt+A` で選択を開始します。
+
+  2. `↓` を2回押して5行目まで選び、`Ctrl+E` で5行目の末尾まで広げて `Alt+3` を押します。
+
+  3. `Alt+A` で選択を解除します。
+
+  4. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

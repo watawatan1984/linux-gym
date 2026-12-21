@@ -7,6 +7,16 @@ related_docs: ["nano-search-replace"]
 prompt: |
   **nano** で編集してください。
   `/workspace/ports.list`（40行）の **33行目** `port33=closed` を `port33=open` に変えて保存してください。
+answer: |
+  端末で実行します。
+
+      nano ports.list
+
+  1. `Alt+G`、`33`、`Enter` の順に押して33行目に移動します。
+
+  2. `Ctrl+K` でその行を切り取り、`port33=open` と入力して `Enter` を押します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

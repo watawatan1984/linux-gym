@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/latency.txt`（1行1数値、ミリ秒）の **平均値** を計算し、小数点以下を切り捨てた整数で `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      awk '{s+=$1} END {print int(s/NR)}' latency.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

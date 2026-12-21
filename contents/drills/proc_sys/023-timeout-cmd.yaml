@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   `/workspace/bin/slow-check` は終わらないことがあるコマンドです。**最大2秒で打ち切るように** 実行し、その **終了コード** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      rc=0; timeout 2 ./bin/slow-check 30 || rc=$?; echo $rc > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

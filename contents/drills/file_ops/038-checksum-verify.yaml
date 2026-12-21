@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-tar"]
 prompt: |
   `/workspace/dist/SHA256SUMS` に従って `dist/` 配下のファイルを検証し、**チェックサムが合わないファイル名** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      (cd dist && sha256sum -c SHA256SUMS) | awk -F: '$2 == " FAILED" {print $1}' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/etc/passwd` 形式の `/workspace/passwd` から **ユーザー名（1列目）とホーム（6列目）** を `:` 区切りのまま `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      cut -d: -f1,6 passwd > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

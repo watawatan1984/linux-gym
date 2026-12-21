@@ -7,6 +7,16 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/crontab.txt` から `# --- old jobs ---` から始まる **4行（見出し＋3行）** を削除して保存してください。
+answer: |
+  端末で実行します。
+
+      nano crontab.txt
+
+  1. `Alt+G`、`2`、`Enter` の順に押して見出しの行へ移動します。
+
+  2. `Ctrl+K` を続けて4回押し、見出しとその下の3行を切り取ります。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

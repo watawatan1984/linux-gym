@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/long.txt`（1行の長い英文）を **幅 20 文字で、単語の途中で切らずに** 折り返した結果を `/workspace/answer.txt` に書いてください（`fold -s -w 20` の出力）。
+answer: |
+  端末で実行します。
+
+      fold -s -w 20 long.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/app/releases/2026-12` というディレクトリを、途中の階層も含めて **1コマンドで** 作成してください。
+answer: |
+  端末で実行します。
+
+      mkdir -p /workspace/app/releases/2026-12
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

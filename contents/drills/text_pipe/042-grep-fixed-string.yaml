@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/prices.txt` から文字列 `$9.99`（ドル記号やドットを正規表現として解釈しない）を含む行を `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      grep -F '$9.99' prices.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

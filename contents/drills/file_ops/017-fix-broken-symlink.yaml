@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find", "linux-ln"]
 prompt: |
   `/workspace/links` 配下にはリンク先が存在しない **壊れたシンボリックリンク** が混ざっています。壊れたリンクだけをすべて削除してください。
+answer: |
+  端末で実行します。
+
+      find links -xtype l -delete
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

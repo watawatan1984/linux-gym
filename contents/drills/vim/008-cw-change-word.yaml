@@ -7,6 +7,16 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/env` の `MODE=development` を `MODE=production` に変えて保存してください。
+answer: |
+  端末で実行します。
+
+      vim env
+
+  1. `f=l` で `development` の先頭へ移動し、`cw` で単語を書き換えます。
+
+  2. `production` と入力して `Esc` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

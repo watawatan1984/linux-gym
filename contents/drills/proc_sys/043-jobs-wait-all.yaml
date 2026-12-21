@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   `/workspace/task.sh 1`〜`/workspace/task.sh 3` を **並列（バックグラウンド）で起動し、すべて終わるまで待ってから** `all done` を `/workspace/answer.txt` に書いてください。各タスクは終わると `/workspace/done.N` を作ります。
+answer: |
+  端末で実行します。
+
+      for i in 1 2 3; do ./task.sh $i & done; wait; echo 'all done' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

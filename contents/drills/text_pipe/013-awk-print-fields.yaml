@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/app.log` の **2列目（時刻）と3列目（レベル）** だけを、`10:00:01 INFO` のように半角スペース区切りで全行 `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      awk '{print $2, $3}' app.log > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

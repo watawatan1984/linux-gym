@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-chown"]
 prompt: |
   ユーザー `ubuntu` が所属している **すべてのグループ名** をスペース区切り1行で `/workspace/answer.txt` に書いてください（順序は問いません）。
+answer: |
+  端末で実行します。
+
+      id -nG ubuntu > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

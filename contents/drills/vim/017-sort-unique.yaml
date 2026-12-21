@@ -7,6 +7,14 @@ related_docs: ["vim-search-replace"]
 prompt: |
   **vim** で編集してください。
   `/workspace/ips.txt` の行を並べ替え、**重複を取り除いて** 保存してください。
+answer: |
+  端末で実行します。
+
+      vim ips.txt
+
+  1. `:sort u` と入力して `Enter` を押します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,18 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/schema.sql` の `INT` を **すべて `BIGINT`** に変えて保存してください（cw → . の繰り返しを練習）。
+answer: |
+  端末で実行します。
+
+      vim schema.sql
+
+  1. `/\<INT\>` と入力して `Enter` を押し、1つ目の `INT` に移動します。
+
+  2. `cw` を押し、`BIGINT` と入力して `Esc` を押します。
+
+  3. `n.` を2回押します。`n` で次の一致に移動し、`.` で直前の変更を繰り返します。
+
+  4. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -39,12 +39,13 @@
 | POST | `/api/auth/logout` | ログアウト（トークン失効） |
 | GET | `/api/auth/me` | ログイン中のユーザーと CSRF トークン |
 | GET | `/api/dashboard` | 今日の進捗・連続日数・苦手カテゴリ・84 日分のヒートマップ |
-| GET | `/api/sessions/active` | `{"session":{id,mode,status}}`、なければ `{"session":null}` |
+| GET | `/api/sessions/active` | `{"session":{id,mode,status}}`、なければ `{"session":null}`。基礎練習には `practice_lesson` が付く |
 | DELETE | `/api/sessions/{id}` | 学習セッションを終了（何度呼んでも同じ結果） |
 | POST | `/api/drills/sets` | 新しいセットを開始（前のセッションは置き換え） |
 | GET | `/api/drills/sessions/{id}` | セットの状態と今の問題 |
 | POST | `/api/drills/sessions/{id}/verify` | 採点。合格なら次の問題を準備、最後なら終了 |
 | POST | `/api/drills/sessions/{id}/hint` | ヒントを開く（SRS 上は「ヒント使用」になる） |
+| POST | `/api/drills/sessions/{id}/answer` | `{"content_id":"現在の問題ID"}` → `{"content_id","answer"}`。表示だけを行い、SRS 上はヒントを使用した扱い。問題が切り替わっている場合は 409 |
 | POST | `/api/drills/sessions/{id}/skip` | スキップ（ボックス 1 に戻る） |
 | POST | `/api/drills/sessions/{id}/reset` | 今の問題の環境をやり直す |
 | GET | `/api/scenarios` | シナリオ一覧と、使えない場合の理由 |
@@ -57,6 +58,7 @@
 | GET | `/api/dictionary?q=&category=` | 辞書の検索 |
 | GET | `/api/dictionary/{id}` | 辞書項目 |
 | POST | `/api/sandbox` | 自由練習用の環境を開始 |
+| POST | `/api/practice/{lesson}/start` | 教材を準備した基礎練習用の環境を開始。進行中の環境がある場合は、終了を確認した `replace_session_id` が必要。確認時から別の環境に変わった場合は 409 |
 | GET | `/ws/terminal/{id}` | Web ターミナル（§3） |
 
 ## 3. ターミナル（WebSocket）

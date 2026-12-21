@@ -7,6 +7,16 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/cmdline.txt` の2行を **スペース1つ** でつないで1行にし、保存してください。
+answer: |
+  端末で実行します。
+
+      nano cmdline.txt
+
+  1. 1行目で `Ctrl+E` を押して行末に移動し、`Delete` で改行を消します。
+
+  2. つないだ位置にスペースを1つ入力します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

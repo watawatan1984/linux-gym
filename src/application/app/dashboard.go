@@ -7,6 +7,7 @@ import (
 
 	"github.com/watawatan1984/linux-gym/src/application/ports"
 	"github.com/watawatan1984/linux-gym/src/domain/content"
+	"github.com/watawatan1984/linux-gym/src/domain/session"
 )
 
 // Dashboard is the home screen data.
@@ -33,9 +34,21 @@ type CategoryStat struct {
 
 // ActiveSessionRef points the UI at a resumable session.
 type ActiveSessionRef struct {
-	ID     string `json:"id"`
-	Mode   string `json:"mode"`
-	Status string `json:"status"`
+	ID             string `json:"id"`
+	Mode           string `json:"mode"`
+	Status         string `json:"status"`
+	PracticeLesson string `json:"practice_lesson,omitempty"`
+}
+
+// SessionRef builds the resumable link metadata for a learner's active lab.
+func SessionRef(l session.Session) ActiveSessionRef {
+	ref := ActiveSessionRef{ID: l.ID, Mode: string(l.Mode), Status: string(l.Status)}
+	if l.Mode == session.ModeSandbox {
+		if _, ok := practiceFixtures[l.CurrentContentID]; ok {
+			ref.PracticeLesson = l.CurrentContentID
+		}
+	}
+	return ref
 }
 
 // Dashboard computes the home screen.
@@ -113,7 +126,8 @@ func (s *Service) Dashboard(ctx context.Context, user ports.User) (Dashboard, er
 		return a.Category < b.Category
 	})
 	if act, err := s.ActiveSession(ctx, user.ID); err == nil && act != nil {
-		d.ActiveSession = &ActiveSessionRef{ID: act.ID, Mode: string(act.Mode), Status: string(act.Status)}
+		ref := SessionRef(*act)
+		d.ActiveSession = &ref
 	}
 	return d, nil
 }

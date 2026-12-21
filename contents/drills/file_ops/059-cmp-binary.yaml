@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-rsync"]
 prompt: |
   `/workspace/a.bin`, `/workspace/b.bin`, `/workspace/c.bin` のうち、`a.bin` と **完全に同じ中身** のファイル名を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      for f in b.bin c.bin; do cmp -s a.bin $f && echo $f; done > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/deploy.sh` は Windows で編集されたため改行が CRLF になっていて実行できません。**`\r` を取り除いて** ファイルを直してください。
+answer: |
+  端末で実行します。
+
+      sed -i 's/\r$//' deploy.sh
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

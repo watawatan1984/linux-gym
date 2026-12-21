@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/nginx.conf` から **`#` で始まる行と空行を除いた** 行だけを `/workspace/answer.txt` に書き出してください（順序はそのまま）。
+answer: |
+  端末で実行します。
+
+      grep -v -e '^#' -e '^$' nginx.conf > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

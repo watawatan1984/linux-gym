@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-find", "linux-chown"]
 prompt: |
   `/workspace/old` 配下で **存在しないユーザーが所有している**（孤児）ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      find /workspace/old -nouser > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,14 @@ related_docs: ["nano-save-exit"]
 prompt: |
   **nano** で編集してください。
   `/workspace/motd` の `Welcom to server` を `Welcome to server` に直して保存してください（`^O` → Enter → `^X`）。
+answer: |
+  端末で実行します。
+
+      nano motd
+
+  1. 先頭行で `Ctrl+A`、`Ctrl+K` の順に押し、`Welcome to server` と入力して `Enter` を押します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

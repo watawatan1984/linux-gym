@@ -5,7 +5,7 @@ export interface User { id: number; username: string; daily_goal: number }
 
 export interface DrillItem {
   id: string; category: string; title: string; difficulty: number; estimated_seconds: number;
-  prompt: string; related_docs: string[]; hints: string[]; hints_available: number; attempts: number; started_at?: string;
+  prompt: string; related_docs: string[]; hints: string[]; hints_available: number; answer_available: boolean; attempts: number; started_at?: string;
 }
 export interface DrillView {
   session_id: string; status: string; position: number; total: number; completed: boolean;
@@ -30,10 +30,11 @@ export interface DictionaryEntry {
   top_options: { flag: string; description: string }[]; examples: { label: string; code: string }[]; danger_note?: string;
 }
 export interface DailyStat { Date: string; DrillsSolvedCount: number; ScenariosClearedCount: number; ActiveStudySec: number }
+export interface ActiveSession { id: string; mode: string; status: string; practice_lesson?: string }
 export interface Dashboard {
   username: string; today_solved: number; daily_goal: number; streak_days: number; due_reviews: number; new_drills: number;
   weak_categories: { category: string; avg_box: number; seen: number; total: number }[];
-  heatmap: DailyStat[] | null; active_session?: { id: string; mode: string; status: string }; scenarios_enabled: boolean;
+  heatmap: DailyStat[] | null; active_session?: ActiveSession; scenarios_enabled: boolean;
 }
 
 export class ApiError extends Error {
@@ -63,11 +64,13 @@ export const api = {
   login: (username: string, password: string) => request<{ user: User; csrf_token: string }>("POST", "/api/auth/login", { username, password }),
   logout: () => request<void>("POST", "/api/auth/logout"),
   dashboard: () => request<Dashboard>("GET", "/api/dashboard"),
+  activeSession: () => request<{session: ActiveSession | null}>("GET", "/api/sessions/active"),
   endSession: (id: string) => request<void>("DELETE", `/api/sessions/${encodeURIComponent(id)}`),
   startDrillSet: () => request<DrillView>("POST", "/api/drills/sets"),
   drillState: (id: string) => request<DrillView>("GET", `/api/drills/sessions/${encodeURIComponent(id)}`),
   drillVerify: (id: string) => request<DrillVerify>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/verify`),
   drillHint: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/hint`),
+  drillAnswer: (id: string, contentID: string) => request<{content_id: string; answer: string}>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/answer`, {content_id: contentID}),
   drillSkip: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/skip`),
   drillReset: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/reset`),
   scenarios: () => request<{ scenarios: ScenarioSummary[]; enabled: boolean }>("GET", "/api/scenarios"),
@@ -79,4 +82,5 @@ export const api = {
   scenarioReset: (id: string) => request<ScenarioView>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/reset`),
   dictionary: (q = "", category = "") => request<{ entries: DictionaryEntry[] }>("GET", `/api/dictionary?${new URLSearchParams({ q, category })}`),
   startSandbox: () => request<{ session_id: string; status: string }>("POST", "/api/sandbox"),
+  startPractice: (lessonId: string, replaceSessionId?: string) => request<{ session_id: string }>("POST", `/api/practice/${encodeURIComponent(lessonId)}/start`, {replace_session_id: replaceSessionId}),
 };

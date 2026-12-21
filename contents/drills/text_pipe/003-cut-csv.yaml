@@ -6,6 +6,10 @@ estimated_seconds: 45
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/users.csv`（ヘッダあり、区切りはカンマ）から **3列目（email）だけ** をヘッダ行を除いて `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      tail -n +2 /workspace/users.csv | cut -d, -f3 > /workspace/answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,16 @@ related_docs: ["nano-search-replace"]
 prompt: |
   **nano** で編集してください。
   `/workspace/inventory.ini` の `192.168.1.数字` を **すべて `10.10.1.同じ数字`** に変えて保存してください（正規表現置換を使います）。
+answer: |
+  端末で実行します。
+
+      nano inventory.ini
+
+  1. `Ctrl+\`、`Alt+R` の順に押し、`^192\.168\.1\.` と入力して `Enter` を押します。
+
+  2. `10.10.1.` と入力して `Enter` を押し、確認で `A` を押します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

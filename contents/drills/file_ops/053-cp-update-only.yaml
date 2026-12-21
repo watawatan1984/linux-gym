@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-rsync"]
 prompt: |
   `/workspace/incoming/` のファイルを `/workspace/data/` にコピーしてください。ただし **data 側の方が新しいファイルは上書きしない** こと。
+answer: |
+  端末で実行します。
+
+      cp -pu incoming/* data/
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

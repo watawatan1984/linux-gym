@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/essay.txt` の **単語数** を数字だけで `/workspace/answer.txt` に書いてください（wc の数え方で構いません）。
+answer: |
+  端末で実行します。
+
+      wc -w < essay.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-rsync"]
 prompt: |
   `/workspace/templates` ディレクトリを中身ごと `/workspace/templates.orig` としてコピーしてください。
+answer: |
+  端末で実行します。
+
+      cp -r templates templates.orig
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

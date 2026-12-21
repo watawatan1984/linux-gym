@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/sizes.txt`（`名前 サイズ(KB)`）を **サイズの大きい順** に並べ替えて `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      sort -k2,2nr sizes.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

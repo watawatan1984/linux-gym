@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-rsync"]
 prompt: |
   `/workspace/app/` を `/workspace/deploy/` にコピーしてください。ただし `node_modules` ディレクトリと `*.log` ファイルは **含めない** こと。
+answer: |
+  端末で実行します。
+
+      rsync -a --exclude node_modules --exclude '*.log' app/ deploy/
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,14 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/packages.txt` から **空行をすべて削除** して保存してください（`^K` で行ごと切り取れます）。
+answer: |
+  端末で実行します。
+
+      nano packages.txt
+
+  1. 空行の上で `Ctrl+K` を押して切り取ります。`nginx` の直後で1回、`curl` の直後で2回押します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

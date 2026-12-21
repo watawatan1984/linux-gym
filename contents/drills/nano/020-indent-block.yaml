@@ -7,6 +7,16 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/compose.yml` の `image:` と `ports:` の2行を、`web:` の下になるよう **先頭にスペース4つ** を付けて保存してください（範囲選択 `Alt+A` → `Tab` でインデントできます）。
+answer: |
+  端末で実行します。
+
+      nano compose.yml
+
+  1. `Alt+G`、`3`、`Enter` の順に押して `image:` の行頭に移動し、スペースを4つ入力します。
+
+  2. `Alt+G`、`4`、`Enter` の順に押し、`Ctrl+A` で `ports:` の行頭に移動してスペースを4つ入力します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace` 直下にある `*.jpg` ファイルをすべて `/workspace/images/` へ移動してください。`*.txt` はそのまま残します。
+answer: |
+  端末で実行します。
+
+      mv *.jpg images/
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

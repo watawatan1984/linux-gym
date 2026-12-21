@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/drop` は全員が書き込める共有ディレクトリ（777）です。**他人のファイルを削除できない** ようにスティッキービットを付けてください（結果 1777）。
+answer: |
+  端末で実行します。
+
+      chmod +t drop
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

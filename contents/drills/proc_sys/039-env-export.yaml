@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |
   環境変数 `APP_ENV=staging` を **export した上で** `/workspace/show-env.sh` を実行し、出力を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      export APP_ENV=staging && ./show-env.sh > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

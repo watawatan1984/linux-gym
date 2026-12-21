@@ -1,4 +1,4 @@
-from lib import drill
+from lib import drill, shell_answer
 C = "perm_user"
 def P(num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw):
     drill(C, num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw)
@@ -194,7 +194,9 @@ P(32, "perm-octal-from-ls", "ls -l の表記を数値に読み替える", 1, 40,
   "echo '-rwxr-s--x' > $W/question.txt",
   '[ "$(tr -d " \\n" < $W/answer.txt)" = 2751 ] && ok "s（グループの x 位置）は setgid=2000 + x です。"\nng "答えが違います。"',
   "echo 2751 > answer.txt", "echo 0751 > answer.txt",
-  ["グループの x の位置の s は setgid ビットと実行権の両方を表します。", "rwx=7, r-s=5+setgid, --x=1 → 2751"])
+  ["グループの x の位置の s は setgid ビットと実行権の両方を表します。", "rwx=7, r-s=5+setgid, --x=1 → 2751"],
+  answer=shell_answer("printf '%s\\n' 2751 > answer.txt",
+                      "`-rwxr-s--x` は、所有者が `7`、グループが `5`、その他が `1` です。グループの `s` は setgid も表すため、先頭に `2` を付けます。"))
 
 P(33, "remove-setuid", "危険な setuid ビットを外す", 2, 60, ["linux-chmod"],
   "`/workspace/bin/backup` に不要な setuid ビットが付いています（4755）。**setuid だけを外して** 755 にしてください。",

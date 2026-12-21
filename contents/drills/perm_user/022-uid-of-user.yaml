@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-chown"]
 prompt: |
   ユーザー `www-data` の **UID（数字）** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      id -u www-data > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail
