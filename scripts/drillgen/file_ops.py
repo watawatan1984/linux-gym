@@ -200,7 +200,7 @@ F(22, "du-human-summary", "ディレクトリ全体の使用量を調べる", 1,
   ng "値が違います（期待 $exp、記入 ${got:-なし}）。"
   """,
   "du -sk cache | awk '{print $1}' > answer.txt",
-  "du -k cache | head -n1 | awk '{print $1}' > answer.txt",
+  "du -k cache | awk 'NR == 1 { print $1 }' > answer.txt",
   ["du には合計だけを出す -s があります。", "`du -sk /workspace/cache | awk '{print $1}' > /workspace/answer.txt`"])
 
 F(23, "ls-sort-size", "一番大きいファイル名を ls で調べる", 1, 40, ["linux-ls"],

@@ -35,7 +35,7 @@ wrong_script: |
   set -euo pipefail
   sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
   cd /workspace
-  du -k cache | head -n1 | awk '{print $1}' > answer.txt
+  du -k cache | awk 'NR == 1 { print $1 }' > answer.txt
   LEARNER
 hints:
   - "du には合計だけを出す -s があります。"
