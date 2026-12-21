@@ -1,0 +1,54 @@
+id: "drill-vim-050"
+category: "vim"
+title: "編集結果を別名で保存する（:w 新しい名前）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-modes-save"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/base.conf` の `workers = 2` を `workers = 8` に変えた内容を **`/workspace/tuned.conf` として保存** してください。**base.conf 自体は変更しない** こと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/base.conf)"
+  cat > /workspace/base.conf <<'DOJO_EOF'
+  # base
+  workers = 2
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/base.conf ] || ng "/workspace/base.conf がありません。"
+  [ "$(cat /workspace/tuned.conf 2>/dev/null)" = "$(printf '# base\nworkers = 8')" ] || ng "tuned.conf の内容が違います（workers = 8 で別名保存しましたか）。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  # base
+  workers = 2
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/base.conf; then rm -f "$exp"; ok ":w 新しいファイル名（または :saveas）で別名保存し、元ファイルは :q! で閉じます。"; fi
+  rm -f "$exp"
+  ng "base.conf の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2s/2/8/' -c 'w /workspace/tuned.conf' -c 'q!' /workspace/base.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2s/2/8/' -c 'w /workspace/tuned.conf' -c 'wq' /workspace/base.conf
+  LEARNER
+hints:
+  - "編集後に :w /workspace/tuned.conf、元は保存せず :q!。"
+  - "`:2s/2/8/` → `:w /workspace/tuned.conf` → `:q!`"

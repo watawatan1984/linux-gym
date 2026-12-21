@@ -1,0 +1,43 @@
+id: "drill-text-pipe-047"
+category: "text_pipe"
+title: "バージョン番号を正しく並べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/versions.txt` を **バージョン番号として** 昇順に並べて `/workspace/answer.txt` に書いてください（`1.2.10` は `1.2.9` より後）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '1.2.10\n1.10.0\n1.2.9\n1.9.1\n0.9.12\n' > $W/versions.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'0.9.12\n1.2.9\n1.2.10\n1.9.1\n1.10.0'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sort -V はバージョン番号の自然な順序で並べます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort -V versions.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort -n versions.txt > answer.txt
+  LEARNER
+hints:
+  - "sort にはバージョン比較のオプションがあります。"
+  - "`sort -V /workspace/versions.txt`"

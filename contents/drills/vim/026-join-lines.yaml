@@ -1,0 +1,53 @@
+id: "drill-vim-026"
+category: "vim"
+title: "複数行を1行にまとめる（J）"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/args.txt` の3行を **1行（空白区切り）** にまとめて保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/args.txt)"
+  cat > /workspace/args.txt <<'DOJO_EOF'
+  --retries 3
+  --timeout 30
+  --verbose
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/args.txt ] || ng "/workspace/args.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  --retries 3 --timeout 30 --verbose
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/args.txt; then rm -f "$exp"; ok "J は行を空白1つで連結します（3J で3行）。"; fi
+  rm -f "$exp"
+  ng "args.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 1,3join -c wq /workspace/args.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 1,2join -c wq /workspace/args.txt
+  LEARNER
+hints:
+  - "1行目で 3J を押します。"
+  - "`gg` → `3J` → `:wq`"

@@ -20,6 +20,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu vim -Nu NONE -es -c 'g/^#/d' -c 'wq' /workspace/sshd_config
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -es -c '/^#/d' -c 'wq' /workspace/sshd_config
+  LEARNER
 hints:
   - ":g/パターン/コマンド で、一致したすべての行にコマンドを実行できます。"
   - "`:g/^#/d` のあと `:wq`"

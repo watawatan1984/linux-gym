@@ -1,0 +1,43 @@
+id: "drill-text-pipe-009"
+category: "text_pipe"
+title: "一致した行の前後も表示する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/trace.log` から `Exception` を含む行と、その **直後の2行** を `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'start\nok\nException in thread main\n  at A.run(A.java:10)\n  at Main.main(Main.java:3)\nrecovered\nend\n' > $W/trace.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'Exception in thread main\n  at A.run(A.java:10)\n  at Main.main(Main.java:3)'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "-A（after）-B（before）-C（context）で前後の行も見られます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -A 2 Exception trace.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -B 2 Exception trace.log > answer.txt
+  LEARNER
+hints:
+  - "一致行の後ろを表示するオプションは -A です。"
+  - "`grep -A 2 Exception /workspace/trace.log`"

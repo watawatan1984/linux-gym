@@ -1,0 +1,41 @@
+id: "drill-perm-user-021"
+category: "perm_user"
+title: "自分が所属するグループを調べる"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-chown"]
+prompt: |
+  ユーザー `ubuntu` が所属している **すべてのグループ名** をスペース区切り1行で `/workspace/answer.txt` に書いてください（順序は問いません）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  exp=$(id -nG ubuntu | tr " " "\n" | sort | tr "\n" " "); got=$(tr " " "\n" < $W/answer.txt | sed "/^$/d" | sort | tr "\n" " "); [ "$got" = "$exp" ] && ok "id -nG で所属グループを一覧できます。"
+  ng "グループ一覧が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  id -nG ubuntu > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  id -gn ubuntu > answer.txt
+  LEARNER
+hints:
+  - "id にはグループ名を出すオプションがあります。"
+  - "`id -nG ubuntu > /workspace/answer.txt`"

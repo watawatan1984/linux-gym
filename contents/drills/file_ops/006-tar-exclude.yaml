@@ -31,6 +31,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu tar -czf /workspace/site.tar.gz -C /workspace --exclude='site/cache' site
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -czf /workspace/site.tar.gz -C /workspace site
+  LEARNER
 hints:
   - "作成は `tar -czf`、作業ディレクトリ変更は `-C` です。"
   - "`tar -czf /workspace/site.tar.gz -C /workspace --exclude='site/cache' site`"

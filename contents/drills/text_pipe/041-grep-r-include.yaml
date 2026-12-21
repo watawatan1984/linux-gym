@@ -1,0 +1,43 @@
+id: "drill-text-pipe-041"
+category: "text_pipe"
+title: "特定の拡張子だけを再帰検索する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/src` 配下の **`*.py` ファイルだけ** から `TODO` を含む行を探し、`ファイルパス:内容` の形式で `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/src/lib; printf 'x = 1  # TODO: rename\n' > $W/src/main.py; printf 'def f():\n    pass  # TODO\n' > $W/src/lib/util.py; printf '// TODO js\n' > $W/src/app.js
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  got=$(sort $W/answer.txt); exp=$(grep -r --include="*.py" TODO $W/src | sort)
+  [ "$got" = "$exp" ] && ok "--include でファイル名のパターンを絞れます。"
+  ng "結果が違います（*.js を含めていませんか）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -r --include='*.py' TODO /workspace/src > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -r TODO /workspace/src > answer.txt
+  LEARNER
+hints:
+  - "grep -r には対象ファイルを絞る --include があります。"
+  - "`grep -r --include='*.py' TODO /workspace/src`"

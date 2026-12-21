@@ -29,6 +29,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c 'find /workspace/logs -type f -size +5M > /workspace/answer.txt'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/logs -type f -size +1M > /workspace/answer.txt
+  LEARNER
 hints:
   - "find のサイズ条件は `-size` です。M 単位が使えます。"
   - "`find /workspace/logs -type f -size +5M > /workspace/answer.txt`"

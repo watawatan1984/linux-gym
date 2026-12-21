@@ -1,0 +1,47 @@
+id: "drill-proc-sys-008"
+category: "proc_sys"
+title: "親プロセスの PID を調べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `child-task` というプロセスの **親プロセスの PID** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk child-task; setsid sudo -u ubuntu bash -c '/workspace/bin/child-task 86400 & wait' </dev/null >/dev/null 2>&1 & waitp child-task
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  exp=$(ps -o ppid= -p "$(pgrep -x child-task)" | tr -d " "); [ "$ans" = "$exp" ] && ok "ps -o ppid= -p PID で親 PID を取り出せます。"
+  ng "PID が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ps -o ppid= -p "$(pgrep -x child-task)" | tr -d ' ' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep -x child-task > answer.txt
+  LEARNER
+hints:
+  - "ps -o で表示する項目を選べます。"
+  - "`ps -o ppid= -p $(pgrep -x child-task)`"

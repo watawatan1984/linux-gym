@@ -1,0 +1,43 @@
+id: "drill-proc-sys-046"
+category: "proc_sys"
+title: "シグナル番号を調べる"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["ts-ps-top"]
+prompt: |
+  シグナル `SIGTERM` の **番号** を `/workspace/answer.txt` に書いてください（`kill -l` で調べられます）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = 15 ] && ok "TERM=15, KILL=9, HUP=1, INT=2 は覚えておきましょう。"
+  ng "番号が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  kill -l TERM > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  kill -l KILL > answer.txt
+  LEARNER
+hints:
+  - "kill -l シグナル名 で番号が分かります。"
+  - "`kill -l TERM`"

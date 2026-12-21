@@ -1,0 +1,57 @@
+id: "drill-nano-017"
+category: "nano"
+title: "ブロックを末尾に移動する"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["nano-cut-copy-undo"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/sudoers.d.txt` の **先頭2行**（`Defaults` で始まる行）を切り取り、ファイルの **末尾** に移動して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/sudoers.d.txt)"
+  cat > /workspace/sudoers.d.txt <<'DOJO_EOF'
+  Defaults env_reset
+  Defaults secure_path
+  root ALL=(ALL) ALL
+  %admin ALL=(ALL) ALL
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/sudoers.d.txt ] || ng "/workspace/sudoers.d.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  root ALL=(ALL) ALL
+  %admin ALL=(ALL) ALL
+  Defaults env_reset
+  Defaults secure_path
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/sudoers.d.txt; then rm -f "$exp"; ok "^K で切り取ったものは ^U でどこにでも貼り付けられます。"; fi
+  rm -f "$exp"
+  ng "sudoers.d.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  { sed -n '3,$p' /workspace/sudoers.d.txt; sed -n '1,2p' /workspace/sudoers.d.txt; } > /tmp/s.$$ && cat /tmp/s.$$ > /workspace/sudoers.d.txt && rm -f /tmp/s.$$
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '1,2d' /workspace/sudoers.d.txt
+  LEARNER
+hints:
+  - "先頭で `Ctrl+K` を2回押します。"
+  - "`Alt+/` で末尾へ移動して `Ctrl+U`"

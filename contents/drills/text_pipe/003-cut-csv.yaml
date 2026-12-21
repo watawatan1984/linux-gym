@@ -21,6 +21,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c 'tail -n +2 /workspace/users.csv | cut -d, -f3 > /workspace/answer.txt'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -d, -f3 /workspace/users.csv > /workspace/answer.txt
+  LEARNER
 hints:
   - "区切り文字は `-d`、列番号は `-f` で指定します。ヘッダは `tail -n +2` で飛ばせます。"
   - "`tail -n +2 users.csv | cut -d, -f3 > answer.txt`"

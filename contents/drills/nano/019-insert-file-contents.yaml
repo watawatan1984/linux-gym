@@ -1,0 +1,56 @@
+id: "drill-nano-019"
+category: "nano"
+title: "別ファイルの内容を差し込む（^R）"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["nano-save-exit"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/main.conf` の末尾に、`/workspace/extra.conf` の内容を **そのまま差し込んで** 保存してください（`^R` でファイル読み込み）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '%s\n' 'gzip on;' 'gzip_types text/plain;' > /workspace/extra.conf
+  mkdir -p "$(dirname /workspace/main.conf)"
+  cat > /workspace/main.conf <<'DOJO_EOF'
+  listen 80;
+  server_name example.local;
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/main.conf ] || ng "/workspace/main.conf がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  listen 80;
+  server_name example.local;
+  gzip on;
+  gzip_types text/plain;
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/main.conf; then rm -f "$exp"; ok "^R（Read File）でカーソル位置に別ファイルを読み込めます。"; fi
+  rm -f "$exp"
+  ng "main.conf の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat /workspace/extra.conf >> /workspace/main.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  head -n1 /workspace/extra.conf >> /workspace/main.conf
+  LEARNER
+hints:
+  - "末尾に移動して `Ctrl+R` です。"
+  - "`Alt+/` → `Ctrl+R` → `extra.conf` → Enter"

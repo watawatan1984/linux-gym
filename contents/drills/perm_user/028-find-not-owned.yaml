@@ -1,0 +1,39 @@
+id: "drill-perm-user-028"
+category: "perm_user"
+title: "所有者が違うファイルを探す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find", "linux-chown"]
+prompt: |
+  `/workspace/site` 配下で **所有者が ubuntu ではない** ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  mkdir -p $W/site/img; for f in index.html a.css img/x.png img/y.png; do echo d > $W/site/$f; done; chown -R ubuntu:ubuntu $W; chown root $W/site/a.css; chown www-data $W/site/img/y.png
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  got=$(sort $W/answer.txt | tr "\n" " "); [ "$got" = "/workspace/site/a.css /workspace/site/img/y.png " ] && ok "find ! -user で所有者違いを洗い出せます。"
+  ng "一覧が違います: $got"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/site -type f ! -user ubuntu > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/site -type f -user root > answer.txt
+  LEARNER
+hints:
+  - "find の -user に ! を付けると否定になります。"
+  - "`find /workspace/site -type f ! -user ubuntu`"

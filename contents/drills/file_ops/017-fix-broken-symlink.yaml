@@ -1,0 +1,42 @@
+id: "drill-file-ops-017"
+category: "file_ops"
+title: "壊れたシンボリックリンクを見つけて削除する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find", "linux-ln"]
+prompt: |
+  `/workspace/links` 配下にはリンク先が存在しない **壊れたシンボリックリンク** が混ざっています。壊れたリンクだけをすべて削除してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/links $W/targets; echo t > $W/targets/ok1; echo t > $W/targets/ok2; ln -s ../targets/ok1 $W/links/good1; ln -s ../targets/ok2 $W/links/good2; ln -s ../targets/gone1 $W/links/bad1; ln -s /nonexistent/x $W/links/bad2
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -L $W/links/good1 ] && [ -L $W/links/good2 ] || ng "正常なリンクまで消えています。"
+  [ -n "$(find $W/links -xtype l)" ] && ng "壊れたリンクがまだ残っています。"
+  ok "find -xtype l でリンク切れを検出できます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find links -xtype l -delete
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm -f links/bad1
+  LEARNER
+hints:
+  - "find にはリンク先の種類で判定する条件があります。"
+  - "`find /workspace/links -xtype l -delete`"

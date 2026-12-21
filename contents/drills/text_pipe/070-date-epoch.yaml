@@ -1,0 +1,42 @@
+id: "drill-text-pipe-070"
+category: "text_pipe"
+title: "UNIX 時刻を日時に変換する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  ログに `1767225600` という UNIX 時刻があります。これを **UTC で `YYYY-MM-DD HH:MM:SS`** の形式に変換して `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  [ "$(cat $W/answer.txt)" = "2026-01-01 00:00:00" ] && ok "date -u -d @秒 で UNIX 時刻を変換できます。"
+  ng "答えが違います（UTC にしましたか）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  date -u -d @1767225600 '+%F %T' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  TZ=Asia/Tokyo date -d @1767225600 '+%F %T' > answer.txt
+  LEARNER
+hints:
+  - "@ を付けると UNIX 時刻として解釈されます。-u で UTC。"
+  - "`date -u -d @1767225600 '+%F %T'`"

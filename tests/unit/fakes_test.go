@@ -161,7 +161,7 @@ func testCatalog() *content.Catalog {
 			id := "drill-" + string(c[0]) + string(rune('a'+j))
 			id = strings.ReplaceAll(id, "_", "-")
 			cat.Drills[id] = &content.Drill{ID: id, Category: c, Title: id, Difficulty: 1 + (i+j)%3, EstimatedSeconds: 60,
-				Prompt: "p", SetupScript: script + "# SETUP\n", VerifyScript: script + "# VERIFY\n", SolutionScript: script,
+				Prompt: "p", SetupScript: script + "# SETUP\n", VerifyScript: script + "# VERIFY\n", SolutionScript: script, WrongScript: script,
 				Hints: []string{"h1", "h2"}, Status: content.StatusReady}
 		}
 	}

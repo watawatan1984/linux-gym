@@ -1,0 +1,41 @@
+id: "drill-perm-user-037"
+category: "perm_user"
+title: "Web 公開ディレクトリの権限を一括で整える"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-chmod", "linux-chown"]
+prompt: |
+  `/workspace/htdocs` を Web サーバー（www-data）で配信します。**所有者 root・グループ www-data、ディレクトリ 750、ファイル 640** にそろえてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/htdocs/assets/css; for f in index.html assets/app.js assets/css/s.css; do echo x > $W/htdocs/$f; done; chmod -R 777 $W/htdocs
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  h=$W/htdocs; while IFS= read -r p; do [ "$(stat -c %U:%G "$p")" = root:www-data ] || ng "$p の所有者が root:www-data ではありません。"; if [ -d "$p" ]; then [ "$(stat -c %a "$p")" = 750 ] || ng "$p が 750 ではありません。"; else [ "$(stat -c %a "$p")" = 640 ] || ng "$p が 640 ではありません。"; fi; done < <(find $h)
+  ok "所有者は root、配信プロセスはグループ経由で読むだけ、が安全な定番です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown -R root:www-data htdocs && sudo find htdocs -type d -exec chmod 750 {} + && sudo find htdocs -type f -exec chmod 640 {} +
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown -R www-data:www-data htdocs && sudo chmod -R 755 htdocs
+  LEARNER
+hints:
+  - "所有者の変更、ディレクトリ、ファイルの3段階に分けます。"
+  - "`sudo chown -R root:www-data htdocs; sudo find htdocs -type d -exec chmod 750 {} +; sudo find htdocs -type f -exec chmod 640 {} +`"

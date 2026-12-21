@@ -1,0 +1,41 @@
+id: "drill-file-ops-050"
+category: "file_ops"
+title: "既存の tar アーカイブにファイルを追加する"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-tar"]
+prompt: |
+  `/workspace/bundle.tar`（非圧縮）に、`/workspace/extra.txt` を **追加** してください。既存の中身（a.txt, b.txt）は残すこと。アーカイブ内の名前は `extra.txt` にします。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  cd $W && echo a > a.txt && echo b > b.txt && tar -cf bundle.tar a.txt b.txt && rm a.txt b.txt && echo extra > extra.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  list=$(tar -tf $W/bundle.tar 2>/dev/null | sort | tr '\n' ' '); [ "$list" = "a.txt b.txt extra.txt " ] && ok "tar -rf で非圧縮アーカイブに追記できます（圧縮済みには不可）。"
+  ng "アーカイブの中身が違います: ${list:-なし}"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -rf bundle.tar extra.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -cf bundle.tar extra.txt
+  LEARNER
+hints:
+  - "-c は新規作成なので既存の中身が消えます。追記用のオプションがあります。"
+  - "`cd /workspace && tar -rf bundle.tar extra.txt`"

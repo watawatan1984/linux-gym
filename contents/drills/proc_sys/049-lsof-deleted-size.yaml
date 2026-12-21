@@ -1,0 +1,47 @@
+id: "drill-proc-sys-049"
+category: "proc_sys"
+title: "削除済みでも消えない容量を調べる"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["ts-ss-lsof", "ts-df-du"]
+prompt: |
+  削除されたのにプロセスが開いたままのファイルがあります。そのファイルの **サイズ（バイト）** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk zombie-writer; sudo -u ubuntu bash -c 'head -c 3145728 /dev/zero > /workspace/ghost.log'; setsid sudo -u ubuntu bash -c 'exec 4</workspace/ghost.log; exec /workspace/bin/zombie-writer 86400' </dev/null >/dev/null 2>&1 & for _ in $(seq 1 50); do p=$(pgrep -x zombie-writer || true); [ -n "$p" ] && [ -e /proc/$p/fd/4 ] && break; sleep 0.1; done; rm -f $W/ghost.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = 3145728 ] && ok "lsof +L1 の SIZE/OFF 列や stat -L /proc/PID/fd/N で削除済みファイルのサイズが分かります。"
+  ng "値が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  stat -L -c %s /proc/$(pgrep -x zombie-writer)/fd/4 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  du -sb /workspace | awk '{print $1}' > answer.txt
+  LEARNER
+hints:
+  - "/proc/PID/fd/ のリンク先に (deleted) と付いたものを探します。"
+  - "`lsof -nP +L1` または `stat -L -c %s /proc/PID/fd/N`"

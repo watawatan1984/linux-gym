@@ -1,0 +1,41 @@
+id: "drill-file-ops-038"
+category: "file_ops"
+title: "チェックサムで壊れたファイルを見つける"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-tar"]
+prompt: |
+  `/workspace/dist/SHA256SUMS` に従って `dist/` 配下のファイルを検証し、**チェックサムが合わないファイル名** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/dist; for f in app.tar lib.tar doc.tar; do seq 1 $RANDOM > $W/dist/$f; done; (cd $W/dist && sha256sum app.tar lib.tar doc.tar > SHA256SUMS); echo corrupted >> $W/dist/lib.tar
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d ' \n' < $W/answer.txt 2>/dev/null)" = lib.tar ] && ok "sha256sum -c で一括検証できます。配布物は必ず検証しましょう。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd dist && sha256sum -c SHA256SUMS 2>/dev/null | awk -F: '/FAILED/{print $1}' > ../answer.txt || true
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo app.tar > answer.txt
+  LEARNER
+hints:
+  - "sha256sum にはチェックサムファイルを検証する -c があります。"
+  - "`cd /workspace/dist && sha256sum -c SHA256SUMS`"

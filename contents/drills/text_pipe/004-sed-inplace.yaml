@@ -21,6 +21,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu sed -i 's/^LOG_LEVEL=debug$/LOG_LEVEL=info/' /workspace/app.env
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/=debug/=info/' /workspace/app.env
+  LEARNER
 hints:
   - "`sed -i` でファイルを直接書き換えます。対象行は `^LOG_LEVEL=` で限定します。"
   - "`sed -i 's/^LOG_LEVEL=debug$/LOG_LEVEL=info/' /workspace/app.env`"

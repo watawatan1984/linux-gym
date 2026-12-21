@@ -20,6 +20,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu sed -i 's|^0 3 \* \* \* /usr/local/bin/backup.sh$|#&|' /workspace/cron.conf
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's|^0 3 \* \* \* /usr/local/bin/backup.sh$|; &|' /workspace/cron.conf
+  LEARNER
 hints:
   - "nano では矢印キーで移動し、そのまま文字を入力できます。"
   - "保存は `Ctrl+O` → Enter、終了は `Ctrl+X` です。"

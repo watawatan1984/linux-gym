@@ -1,0 +1,43 @@
+id: "drill-text-pipe-046"
+category: "text_pipe"
+title: "IP アドレスを正しい順序で並べる"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/ips.txt` の IPv4 アドレスを **数値として正しい順序（昇順）** で並べて `/workspace/answer.txt` に書いてください（`10.0.0.9` は `10.0.0.10` より前）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '10.0.0.10\n10.0.0.9\n192.168.1.2\n10.0.1.1\n10.0.0.100\n' > $W/ips.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'10.0.0.9\n10.0.0.10\n10.0.0.100\n10.0.1.1\n192.168.1.2'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sort -t. -k1,1n -k2,2n -k3,3n -k4,4n（または sort -V）で並べられます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort -t. -k1,1n -k2,2n -k3,3n -k4,4n ips.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort ips.txt > answer.txt
+  LEARNER
+hints:
+  - "ドットで区切って各列を数値で比較します。"
+  - "`sort -t. -k1,1n -k2,2n -k3,3n -k4,4n /workspace/ips.txt`（sort -V でも可）"

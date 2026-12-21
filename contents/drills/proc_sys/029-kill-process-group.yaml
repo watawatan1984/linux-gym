@@ -1,0 +1,52 @@
+id: "drill-proc-sys-029"
+category: "proc_sys"
+title: "親子まとめてプロセスグループを止める"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["ts-ps-top"]
+prompt: |
+  `pipeline-run` とその子プロセス（`stage-a`, `stage-b`）が動いています。**プロセスグループごと** すべて停止してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk stage-a; mk stage-b; cat > $W/bin/pipeline-run <<'EOF'
+  #!/bin/bash
+  /workspace/bin/stage-a 86400 &
+  /workspace/bin/stage-b 86400 &
+  wait
+  EOF
+  chmod 755 $W/bin/pipeline-run; chown ubuntu:ubuntu $W/bin/pipeline-run; setsid sudo -u ubuntu $W/bin/pipeline-run </dev/null >/dev/null 2>&1 & waitp stage-a; waitp stage-b
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do pgrep -x stage-b >/dev/null || break; sleep 0.1; done
+  for n in pipeline-run stage-a stage-b; do pgrep -x $n >/dev/null && ng "$n がまだ動いています。"; done
+  ok "kill -- -PGID でプロセスグループ全体にシグナルを送れます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pg=$(ps -o pgid= -p "$(pgrep -x pipeline-run)" | tr -d ' '); kill -TERM -- -"$pg"
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -x pipeline-run
+  LEARNER
+hints:
+  - "親だけ止めても子は残ります。ps -o pgid でグループ ID を調べます。"
+  - "`kill -- -$(ps -o pgid= -p $(pgrep -x pipeline-run) | tr -d ' ')`"

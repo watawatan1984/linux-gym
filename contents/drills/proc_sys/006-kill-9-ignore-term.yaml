@@ -1,0 +1,46 @@
+id: "drill-proc-sys-006"
+category: "proc_sys"
+title: "TERM を無視するプロセスを強制終了する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `stubborn-job` は SIGTERM を無視するよう作られています。**このプロセスを確実に停止** してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk stubborn-job; setsid sudo -u ubuntu bash -c 'trap "" TERM; exec -a stubborn-job /workspace/bin/stubborn-job 86400' </dev/null >/dev/null 2>&1 & waitp stubborn-job
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do pgrep -x stubborn-job >/dev/null || break; sleep 0.1; done
+  pgrep -x stubborn-job >/dev/null && ng "stubborn-job がまだ動いています（SIGTERM は無視されます）。"
+  ok "kill -9（SIGKILL）は捕捉できない最終手段です。まず TERM、だめなら KILL の順で。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -KILL -x stubborn-job
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -TERM -x stubborn-job
+  LEARNER
+hints:
+  - "SIGTERM を無視するプロセスには、捕捉できないシグナルを送ります。"
+  - "`pkill -9 -x stubborn-job`（kill -9 PID）"

@@ -1,0 +1,58 @@
+id: "drill-nano-009"
+category: "nano"
+title: "空行をすべて削除する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-cut-copy-undo"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/packages.txt` から **空行をすべて削除** して保存してください（`^K` で行ごと切り取れます）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/packages.txt)"
+  cat > /workspace/packages.txt <<'DOJO_EOF'
+  nginx
+
+  curl
+
+
+  git
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/packages.txt ] || ng "/workspace/packages.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  nginx
+  curl
+  git
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/packages.txt; then rm -f "$exp"; ok "^K は1行切り取り、連続で押すと複数行まとめて切り取ります。"; fi
+  rm -f "$exp"
+  ng "packages.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/^$/d' /workspace/packages.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '2d' /workspace/packages.txt
+  LEARNER
+hints:
+  - "空行で `Ctrl+K` を押すと行が消えます。"
+  - "3か所の空行それぞれで `Ctrl+K`"

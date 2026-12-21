@@ -1,0 +1,43 @@
+id: "drill-text-pipe-032"
+category: "text_pipe"
+title: "共通キーで2つのファイルを結合する"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/users.txt`（`id 名前`）と `/workspace/roles.txt`（`id 役割`）を **id で結合** し、`id 名前 役割` の形式で `/workspace/answer.txt` に書いてください（id 昇順）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '3 carol\n1 alice\n2 bob\n' > $W/users.txt; printf '2 viewer\n1 admin\n3 editor\n' > $W/roles.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'1 alice admin\n2 bob viewer\n3 carol editor'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "join はソート済みのファイルをキーで結合します。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  join <(sort users.txt) <(sort roles.txt) > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  paste -d' ' users.txt roles.txt > answer.txt
+  LEARNER
+hints:
+  - "join の前に両方を sort しておく必要があります。"
+  - "`join <(sort users.txt) <(sort roles.txt)`"

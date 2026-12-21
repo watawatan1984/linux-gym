@@ -1,0 +1,43 @@
+id: "drill-text-pipe-021"
+category: "text_pipe"
+title: "重複している行だけを表示する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/ids.txt` のうち **2回以上現れる値** を1回ずつ、昇順で `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '103\n101\n105\n101\n103\n103\n109\n' > $W/ids.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'101\n103'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sort | uniq -d で重複行だけを取り出せます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort ids.txt | uniq -d > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort -u ids.txt > answer.txt
+  LEARNER
+hints:
+  - "uniq には重複した行だけを出すオプションがあります。"
+  - "`sort /workspace/ids.txt | uniq -d`"

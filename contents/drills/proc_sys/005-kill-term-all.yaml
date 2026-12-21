@@ -1,0 +1,47 @@
+id: "drill-proc-sys-005"
+category: "proc_sys"
+title: "同名プロセスをまとめて停止する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-ps-top"]
+prompt: |
+  `stale-cron` という名前のプロセスが複数残っています。**すべて** 停止してください（`keep-alive` は止めない）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk stale-cron; mk keep-alive; spawn stale-cron 86400; spawn stale-cron 86400; spawn stale-cron 86400; spawn keep-alive 86400; waitp stale-cron; waitp keep-alive; sleep 0.3
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do pgrep -x stale-cron >/dev/null || break; sleep 0.1; done
+  pgrep -x stale-cron >/dev/null && ng "stale-cron がまだ動いています。"
+  pgrep -x keep-alive >/dev/null || ng "keep-alive まで止めてしまいました。"
+  ok "pkill -x 名前 で同名プロセスをまとめて止められます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -x stale-cron
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  kill $(pgrep -x stale-cron | head -n1)
+  LEARNER
+hints:
+  - "pkill は名前でプロセスを止めます。"
+  - "`pkill -x stale-cron`"

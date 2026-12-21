@@ -1,0 +1,41 @@
+id: "drill-perm-user-045"
+category: "perm_user"
+title: "root 所有ファイルに sudo で追記する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chown"]
+prompt: |
+  `/workspace/hosts`（root 所有・644）の末尾に `10.0.0.50 nas.local` を **1行追記** してください。`sudo echo ... >> file` ではリダイレクトに権限が効かない点に注意。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  printf '127.0.0.1 localhost\n' > $W/hosts; chown root:root $W/hosts; chmod 644 $W/hosts
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tail -n1 $W/hosts)" = "10.0.0.50 nas.local" ] || ng "最終行が 10.0.0.50 nas.local ではありません。"
+  [ "$(head -n1 $W/hosts)" = "127.0.0.1 localhost" ] || ng "既存の行が消えています（-a を付けましたか）。"
+  [ "$(stat -c %U $W/hosts)" = root ] || ng "所有者を変えないでください。"
+  ok "echo ... | sudo tee -a file でリダイレクトにも root 権限を使えます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '10.0.0.50 nas.local' | sudo tee -a hosts > /dev/null
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '10.0.0.50 nas.local' | sudo tee hosts > /dev/null
+  LEARNER
+hints:
+  - "リダイレクトはシェル（ubuntu 権限）が行います。tee を sudo で動かします。"
+  - "`echo '10.0.0.50 nas.local' | sudo tee -a /workspace/hosts`"

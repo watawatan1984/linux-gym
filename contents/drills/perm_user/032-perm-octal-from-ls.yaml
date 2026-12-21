@@ -1,0 +1,41 @@
+id: "drill-perm-user-032"
+category: "perm_user"
+title: "ls -l の表記を数値に読み替える"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/question.txt` に `ls -l` 形式の権限表記が1行書かれています。それを **4桁の数値**（例: 0644）に直して `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo '-rwxr-s--x' > $W/question.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d " \n" < $W/answer.txt)" = 2751 ] && ok "s（グループの x 位置）は setgid=2000 + x です。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 2751 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 0751 > answer.txt
+  LEARNER
+hints:
+  - "グループの x の位置の s は setgid ビットと実行権の両方を表します。"
+  - "rwx=7, r-s=5+setgid, --x=1 → 2751"

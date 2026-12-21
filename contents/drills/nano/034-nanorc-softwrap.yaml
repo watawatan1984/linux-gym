@@ -1,0 +1,37 @@
+id: "drill-nano-034"
+category: "nano"
+title: "長い行を折り返して表示する"
+difficulty: 2
+estimated_seconds: 45
+related_docs: ["nano-options"]
+prompt: |
+  **nano** の設定ファイルを編集してください。
+  ログを読みやすくするため、`~/.nanorc` に **長い行を画面内で折り返して表示する** 設定（`set softwrap`）を追加してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  rm -f /home/ubuntu/.nanorc
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /home/ubuntu/.nanorc ] || ng "/home/ubuntu/.nanorc がありません。"
+  if grep -Eq '^[[:space:]]*set softwrap[[:space:]]*$' /home/ubuntu/.nanorc; then ok "set softwrap は表示だけ折り返し、ファイルの中身は変えません。"; fi
+  ng "~/.nanorc に 「set softwrap」 の行が見つかりません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -c 'echo "set softwrap" >> ~/.nanorc'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -c 'echo "set nowrap" >> ~/.nanorc'
+hints:
+  - "一時的には Alt+S で切り替えられます。"
+  - "`set softwrap`"

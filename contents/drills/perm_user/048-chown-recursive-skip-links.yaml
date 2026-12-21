@@ -1,0 +1,42 @@
+id: "drill-perm-user-048"
+category: "perm_user"
+title: "再帰 chown でリンク先の外部ファイルを守る"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-chown", "linux-ln"]
+prompt: |
+  `/workspace/app` 配下をすべて `www-data:www-data` にしてください。ただし `app/shared` は **外部の `/workspace/outside/data` へのシンボリックリンク** です。リンク先（outside 配下）の所有者は変えないこと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/app/src $W/outside/data; echo s > $W/app/src/a; echo o > $W/outside/data/keep; ln -s ../outside/data $W/app/shared
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for p in app app/src app/src/a; do [ "$(stat -c %U $W/$p)" = www-data ] || ng "$p が www-data になっていません。"; done
+  [ "$(stat -c %U $W/outside/data/keep)" = ubuntu ] || ng "リンク先の outside/data/keep まで所有者が変わっています。"
+  ok "chown -R は既定でリンクを辿りません（-P）。-L を付けると辿るので注意。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown -R www-data:www-data app
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown -R -L www-data:www-data app
+  LEARNER
+hints:
+  - "chown -R は既定ではリンク先を辿りません。-L/-H を付けたときだけ辿ります。"
+  - "`sudo chown -R www-data:www-data /workspace/app`"

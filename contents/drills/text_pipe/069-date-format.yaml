@@ -1,0 +1,42 @@
+id: "drill-text-pipe-069"
+category: "text_pipe"
+title: "日付を指定の書式で出力する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `date` コマンドで **2026-12-24 の曜日を英語の3文字（例: Mon）** で求め、`/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  [ "$(tr -d " \n" < $W/answer.txt)" = Thu ] && ok "date -d 日付 +%a で曜日を出せます（LC_ALL=C で英語）。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  LC_ALL=C date -d 2026-12-24 +%a > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  LC_ALL=C date -d 2026-12-25 +%a > answer.txt
+  LEARNER
+hints:
+  - "date -d で任意の日付、+%a で曜日の略称です。"
+  - "`LC_ALL=C date -d 2026-12-24 +%a`"

@@ -1,0 +1,56 @@
+id: "drill-vim-006"
+category: "vim"
+title: "1行をまるごと削除する（dd）"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/hosts` から `10.0.0.99 old-db` の行を削除して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/hosts)"
+  cat > /workspace/hosts <<'DOJO_EOF'
+  127.0.0.1 localhost
+  10.0.0.10 web
+  10.0.0.99 old-db
+  10.0.0.20 db
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/hosts ] || ng "/workspace/hosts がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  127.0.0.1 localhost
+  10.0.0.10 web
+  10.0.0.20 db
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/hosts; then rm -f "$exp"; ok "dd は行削除、3dd なら3行です。"; fi
+  rm -f "$exp"
+  ng "hosts の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 3d -c wq /workspace/hosts
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 2d -c wq /workspace/hosts
+  LEARNER
+hints:
+  - "削除したい行に移動して dd です。"
+  - "`:3` で3行目に移動 → `dd` → `:wq`"

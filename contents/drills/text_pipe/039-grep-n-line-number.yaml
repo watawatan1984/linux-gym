@@ -1,0 +1,43 @@
+id: "drill-text-pipe-039"
+category: "text_pipe"
+title: "一致した行の行番号だけを出す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/config.ini` で `enabled=false` が書かれている **行番号だけ** を1行ずつ `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '[a]\nenabled=true\n[b]\nenabled=false\n[c]\nname=x\nenabled=false\n' > $W/config.ini
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'4\n7'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "grep -n で行番号付きになり、cut -d: -f1 で番号だけ取れます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -n 'enabled=false' config.ini | cut -d: -f1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -c 'enabled=false' config.ini > answer.txt
+  LEARNER
+hints:
+  - "grep -n は「行番号:内容」の形で出力します。"
+  - "`grep -n 'enabled=false' config.ini | cut -d: -f1`"

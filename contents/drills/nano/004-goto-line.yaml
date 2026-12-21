@@ -21,6 +21,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu sed -i '137s/.*/max_connections = 100/' /workspace/big.conf
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '136s/.*/max_connections = 100/' /workspace/big.conf
+  LEARNER
 hints:
   - "nano の行番号ジャンプは `Ctrl+_`（または `Alt+G`）です。"
   - "137 と入力して Enter、行末で `0` を足して保存します。"

@@ -1,0 +1,41 @@
+id: "drill-text-pipe-054"
+category: "text_pipe"
+title: "画面に出しつつファイルにも保存する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-grep"]
+prompt: |
+  `seq 1 5` の出力を **画面に表示しつつ** `/workspace/seq.txt` にも保存してください（tee を使う）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(cat $W/seq.txt 2>/dev/null)" = "$(seq 1 5)" ] && ok "tee は標準入力をファイルと標準出力の両方に流します。"
+  ng "seq.txt の内容が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  seq 1 5 | tee seq.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  seq 1 4 | tee seq.txt
+  LEARNER
+hints:
+  - "T字管のように流れを分岐させるコマンドです。"
+  - "`seq 1 5 | tee /workspace/seq.txt`"

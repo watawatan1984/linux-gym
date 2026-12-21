@@ -1,0 +1,99 @@
+id: "drill-nano-037"
+category: "nano"
+title: "エラーメッセージの行番号から直す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-search-replace"]
+prompt: |
+  **nano** で編集してください。
+  設定チェックで `line 17: unknown directive "listn"` と言われました。`/workspace/site.conf` の **17行目** を `listen 8080;` に直して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/site.conf)"
+  cat > /workspace/site.conf <<'DOJO_EOF'
+  # line 1
+  # line 2
+  # line 3
+  # line 4
+  # line 5
+  # line 6
+  # line 7
+  # line 8
+  # line 9
+  # line 10
+  # line 11
+  # line 12
+  # line 13
+  # line 14
+  # line 15
+  # line 16
+  listn 8080;
+  # line 18
+  # line 19
+  # line 20
+  # line 21
+  # line 22
+  # line 23
+  # line 24
+  # line 25
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/site.conf ] || ng "/workspace/site.conf がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  # line 1
+  # line 2
+  # line 3
+  # line 4
+  # line 5
+  # line 6
+  # line 7
+  # line 8
+  # line 9
+  # line 10
+  # line 11
+  # line 12
+  # line 13
+  # line 14
+  # line 15
+  # line 16
+  listen 8080;
+  # line 18
+  # line 19
+  # line 20
+  # line 21
+  # line 22
+  # line 23
+  # line 24
+  # line 25
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/site.conf; then rm -f "$exp"; ok "nano +17 ファイル名 で17行目から開けます。"; fi
+  rm -f "$exp"
+  ng "site.conf の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '17s/listn/listen/' /workspace/site.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '17s/listn/listen /' /workspace/site.conf
+  LEARNER
+hints:
+  - "`nano +17 /workspace/site.conf` で行を指定して開けます。"
+  - "開いたら listn を listen に直して保存"

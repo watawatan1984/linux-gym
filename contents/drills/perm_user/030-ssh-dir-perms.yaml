@@ -1,0 +1,43 @@
+id: "drill-perm-user-030"
+category: "perm_user"
+title: "SSH の ~/.ssh 権限を正しく直す"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/home/.ssh` の権限がおかしく SSH ログインできません。**ディレクトリは 700、`authorized_keys` は 600、公開鍵 `id_ed25519.pub` は 644** にしてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/home/.ssh; echo key > $W/home/.ssh/authorized_keys; echo pub > $W/home/.ssh/id_ed25519.pub; chmod 777 $W/home/.ssh; chmod 666 $W/home/.ssh/authorized_keys $W/home/.ssh/id_ed25519.pub
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  s=$W/home/.ssh; [ "$(stat -c %a $s)" = 700 ] || ng ".ssh が 700 ではありません。"
+  [ "$(stat -c %a $s/authorized_keys)" = 600 ] || ng "authorized_keys が 600 ではありません。"
+  [ "$(stat -c %a $s/id_ed25519.pub)" = 644 ] || ng "id_ed25519.pub が 644 ではありません。"
+  ok "sshd は権限が緩い鍵ファイルを拒否します（StrictModes）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 700 home/.ssh && chmod 600 home/.ssh/authorized_keys && chmod 644 home/.ssh/id_ed25519.pub
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod -R 700 home/.ssh
+  LEARNER
+hints:
+  - "ファイルごとに別の権限にします。"
+  - "`chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys; chmod 644 ~/.ssh/*.pub`"

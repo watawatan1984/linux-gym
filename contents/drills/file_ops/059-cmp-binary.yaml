@@ -1,0 +1,41 @@
+id: "drill-file-ops-059"
+category: "file_ops"
+title: "2つのファイルが同一か確かめる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-rsync"]
+prompt: |
+  `/workspace/a.bin`, `/workspace/b.bin`, `/workspace/c.bin` のうち、`a.bin` と **完全に同じ中身** のファイル名を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  head -c 5000 /dev/urandom > $W/a.bin; cp $W/a.bin $W/c.bin; cp $W/a.bin $W/b.bin; printf 'x' | dd of=$W/b.bin bs=1 seek=2500 conv=notrunc status=none
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d ' \n' < $W/answer.txt 2>/dev/null)" = c.bin ] && ok "cmp や sha256sum でバイナリの同一性を確認できます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  for f in b.bin c.bin; do cmp -s a.bin $f && echo $f; done > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo b.bin > answer.txt
+  LEARNER
+hints:
+  - "サイズが同じでも中身が同じとは限りません。"
+  - "`cmp -s /workspace/a.bin /workspace/c.bin && echo same`"

@@ -1,0 +1,54 @@
+id: "drill-vim-038"
+category: "vim"
+title: "改行コードを Unix（LF）にする"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-modes-save"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/run.sh` は CRLF 改行です。**改行コードを LF に変換** して保存してください（:set ff=unix）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/run.sh)"
+  cat > /workspace/run.sh <<'DOJO_EOF'
+  #!/bin/sh
+  echo ok
+  DOJO_EOF
+  sed -i 's/$/\r/' /workspace/run.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/run.sh ] || ng "/workspace/run.sh がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  #!/bin/sh
+  echo ok
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/run.sh; then rm -f "$exp"; ok ":set ff=unix で保存時の改行コードを変えられます（:set ff? で確認）。"; fi
+  rm -f "$exp"
+  ng "run.sh の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'e ++ff=dos' -c 'set fileformat=unix' -c wq /workspace/run.sh
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'e ++ff=dos' -c 'set fileformat=dos' -c wq /workspace/run.sh
+  LEARNER
+hints:
+  - "fileformat オプションを変えて保存します。"
+  - "`:set ff=unix` → `:wq`"

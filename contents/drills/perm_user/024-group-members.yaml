@@ -1,0 +1,41 @@
+id: "drill-perm-user-024"
+category: "perm_user"
+title: "グループのメンバーを調べる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-chown"]
+prompt: |
+  グループ `sudo` に **所属しているユーザー名** を `/workspace/answer.txt` に1行ずつ書いてください（追加グループとして所属している人）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  exp=$(getent group sudo | cut -d: -f4 | tr "," "\n" | sed "/^$/d" | sort | tr "\n" " "); got=$(sort $W/answer.txt | sed "/^$/d" | tr "\n" " "); [ "$got" = "$exp" ] && ok "getent group グループ名 の4列目がメンバーです。"
+  ng "一覧が違います: ${got:-なし}（期待: $exp）"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  getent group sudo | cut -d: -f4 | tr ',' '\n' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo root > answer.txt
+  LEARNER
+hints:
+  - "getent group でグループの行を取得できます。"
+  - "`getent group sudo | cut -d: -f4 | tr ',' '\\n'`"

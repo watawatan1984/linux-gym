@@ -1,0 +1,41 @@
+id: "drill-perm-user-029"
+category: "perm_user"
+title: "あるファイルと同じ権限にそろえる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/b.sh` の権限を `/workspace/a.sh` と **完全に同じ** にしてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo a > $W/a.sh; echo b > $W/b.sh; chmod 750 $W/a.sh; chmod 600 $W/b.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %a $W/b.sh)" = "$(stat -c %a $W/a.sh)" ] && ok "chmod --reference=参照 で権限をコピーできます。"
+  ng "b.sh が $(stat -c %a $W/b.sh)、a.sh は $(stat -c %a $W/a.sh) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod --reference=a.sh b.sh
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 755 b.sh
+  LEARNER
+hints:
+  - "chmod にも他のファイルを手本にするオプションがあります。"
+  - "`chmod --reference=/workspace/a.sh /workspace/b.sh`"

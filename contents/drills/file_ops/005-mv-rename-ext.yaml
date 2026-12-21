@@ -25,6 +25,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c 'mv /workspace/logs/*.log.[0-9] /workspace/archive/'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mv /workspace/logs/*.log* /workspace/archive/
+  LEARNER
 hints:
   - "シェルのグロブで `*.log.[0-9]` と書くと末尾が数字1文字のものに一致します。"
   - "`mv /workspace/logs/*.log.[0-9] /workspace/archive/`"

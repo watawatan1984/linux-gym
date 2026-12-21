@@ -1,0 +1,41 @@
+id: "drill-perm-user-013"
+category: "perm_user"
+title: "共有ディレクトリにスティッキービットを付ける"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/drop` は全員が書き込める共有ディレクトリ（777）です。**他人のファイルを削除できない** ようにスティッキービットを付けてください（結果 1777）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/drop; chmod 777 $W/drop
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %a $W/drop)" = 1777 ] && ok "/tmp と同じ 1777 です。ls -ld では末尾が t になります。"
+  ng "権限が $(stat -c %a $W/drop) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod +t drop
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 775 drop
+  LEARNER
+hints:
+  - "スティッキービットは記号では t です。"
+  - "`chmod +t /workspace/drop`（または chmod 1777）"

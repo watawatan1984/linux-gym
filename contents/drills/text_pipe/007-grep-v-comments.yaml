@@ -1,0 +1,43 @@
+id: "drill-text-pipe-007"
+category: "text_pipe"
+title: "コメント行と空行を除いて設定を表示する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/nginx.conf` から **`#` で始まる行と空行を除いた** 行だけを `/workspace/answer.txt` に書き出してください（順序はそのまま）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '# main config\nworker_processes 2;\n\n# events\nevents {\n  worker_connections 512;\n}\n\n' > $W/nginx.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'worker_processes 2;\nevents {\n  worker_connections 512;\n}'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "grep -v -e '^#' -e '^\$' は設定確認の定番です。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -v -e '^#' -e '^$' nginx.conf > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -v '^#' nginx.conf > answer.txt
+  LEARNER
+hints:
+  - "-v で一致しない行を出します。-e で条件を複数指定できます。"
+  - "`grep -v -e '^#' -e '^$' /workspace/nginx.conf`"

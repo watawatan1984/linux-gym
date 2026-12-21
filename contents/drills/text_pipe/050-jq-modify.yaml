@@ -1,0 +1,42 @@
+id: "drill-text-pipe-050"
+category: "text_pipe"
+title: "JSON の値を書き換えて保存する"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/config.json` の `.server.port` を **8443** に、`.server.tls` を **true** に変更し、結果を `/workspace/config.new.json` に保存してください（他の値はそのまま）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '{"server":{"host":"0.0.0.0","port":8080,"tls":false},"debug":false}\n' > $W/config.json
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  f=$W/config.new.json; [ -f $f ] || ng "config.new.json がありません。"
+  [ "$(jq -c . $f 2>/dev/null)" = '{"server":{"host":"0.0.0.0","port":8443,"tls":true},"debug":false}' ] && ok "jq '.server.port=8443 | .server.tls=true' で安全に JSON を編集できます。"
+  ng "内容が期待と違います（数値や真偽値を文字列にしていませんか）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq '.server.port=8443 | .server.tls=true' config.json > config.new.json
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq '.server.port="8443" | .server.tls=true' config.json > config.new.json
+  LEARNER
+hints:
+  - "jq の代入は .path = 値 です。値はクォートしない（数値・真偽値）。"
+  - "`jq '.server.port=8443 | .server.tls=true' config.json > config.new.json`"

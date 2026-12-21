@@ -1,0 +1,51 @@
+id: "drill-proc-sys-012"
+category: "proc_sys"
+title: "プロセスの起動引数を調べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `api-server` プロセスは `--port` オプション付きで起動されています。**その番号** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  cat > $W/bin/api-server <<'EOF'
+  #!/bin/bash
+  sleep 86400
+  EOF
+  chmod 755 $W/bin/api-server; chown ubuntu:ubuntu $W/bin/api-server; setsid sudo -u ubuntu $W/bin/api-server --env prod --port 7443 --workers 4 </dev/null >/dev/null 2>&1 & waitp api-server
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = 7443 ] && ok "ps -o args や /proc/PID/cmdline で起動引数を確認できます。"
+  ng "番号が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ps -o args= -p "$(pgrep -x api-server)" | grep -oE -- '--port [0-9]+' | awk '{print $2}' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 4 > answer.txt
+  LEARNER
+hints:
+  - "ps -o args= で引数付きのコマンドラインを表示できます。"
+  - "`ps -o args= -p $(pgrep -x api-server)`"

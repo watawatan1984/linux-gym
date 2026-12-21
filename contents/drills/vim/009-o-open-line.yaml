@@ -1,0 +1,52 @@
+id: "drill-vim-009"
+category: "vim"
+title: "行の下に新しい行を追加する（o）"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/fstab` の最後に `/dev/sdb1 /data ext4 defaults,nofail 0 2` という行を追加して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/fstab)"
+  cat > /workspace/fstab <<'DOJO_EOF'
+  UUID=1111 / ext4 defaults 0 1
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/fstab ] || ng "/workspace/fstab がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  UUID=1111 / ext4 defaults 0 1
+  /dev/sdb1 /data ext4 defaults,nofail 0 2
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/fstab; then rm -f "$exp"; ok "o で下に、O で上に新しい行を開けます。"; fi
+  rm -f "$exp"
+  ng "fstab の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '$put ='"'"'/dev/sdb1 /data ext4 defaults,nofail 0 2'"'"'' -c wq /workspace/fstab
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '$put ='"'"'/dev/sdb1 /data ext4 defaults 0 2'"'"'' -c wq /workspace/fstab
+  LEARNER
+hints:
+  - "最終行で o を押すと下に行ができます。"
+  - "`G` → `o` → 入力 → `Esc` → `:wq`"

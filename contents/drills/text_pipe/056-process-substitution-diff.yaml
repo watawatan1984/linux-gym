@@ -1,0 +1,43 @@
+id: "drill-text-pipe-056"
+category: "text_pipe"
+title: "2つのコマンドの出力を diff で比べる"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-rsync"]
+prompt: |
+  `/workspace/a.txt` と `/workspace/b.txt` を **それぞれソートした結果どうし** で比較し、差分（diff の出力）を `/workspace/answer.txt` に保存してください。プロセス置換 `<( )` を使う練習です。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'c\na\nb\n' > $W/a.txt; printf 'b\nd\na\n' > $W/b.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(diff <(sort $W/a.txt) <(sort $W/b.txt) || true)
+  [ "$(cat $W/answer.txt)" = "$exp" ] && ok "<(cmd) でコマンドの出力をファイルのように渡せます。"
+  ng "diff の結果が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  diff <(sort a.txt) <(sort b.txt) > answer.txt || true
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  diff a.txt b.txt > answer.txt || true
+  LEARNER
+hints:
+  - "diff <(sort a) <(sort b) のように書けます。diff は差分があると終了コード1です。"
+  - "`diff <(sort a.txt) <(sort b.txt) > answer.txt`"

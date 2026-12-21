@@ -1,0 +1,43 @@
+id: "drill-file-ops-029"
+category: "file_ops"
+title: "rsync で一部を除外して同期する"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-rsync"]
+prompt: |
+  `/workspace/app/` を `/workspace/deploy/` にコピーしてください。ただし `node_modules` ディレクトリと `*.log` ファイルは **含めない** こと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/app/node_modules/x $W/app/src $W/deploy; echo m > $W/app/node_modules/x/i.js; echo s > $W/app/src/main.js; echo l > $W/app/debug.log; echo p > $W/app/package.json
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/deploy/src/main.js ] && [ -f $W/deploy/package.json ] || ng "必要なファイルがコピーされていません。"
+  [ -e $W/deploy/node_modules ] && ng "node_modules が含まれています。"
+  [ -e $W/deploy/debug.log ] && ng "*.log が含まれています。"
+  ok "rsync --exclude を複数並べて除外できます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -a --exclude node_modules --exclude '*.log' app/ deploy/
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -a --exclude node_modules app/ deploy/
+  LEARNER
+hints:
+  - "--exclude は何度でも指定できます。"
+  - "`rsync -a --exclude node_modules --exclude '*.log' /workspace/app/ /workspace/deploy/`"

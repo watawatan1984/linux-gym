@@ -1,0 +1,43 @@
+id: "drill-perm-user-018"
+category: "perm_user"
+title: "ACL で特定ユーザーに読み取りを許可する"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/audit.log`（640, ubuntu:ubuntu）を、**グループを変えずに** ユーザー `www-data` だけが読めるようにしてください（ACL を使う）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo audit > $W/audit.log; chmod 640 $W/audit.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  acl=$(getfacl -cp $W/audit.log 2>/dev/null); echo "$acl" | grep -q "^user:www-data:r--" || ng "www-data への ACL がありません。"
+  [ "$(stat -c %G $W/audit.log)" = ubuntu ] || ng "グループは変えないでください。"
+  sudo -u www-data cat $W/audit.log >/dev/null 2>&1 || ng "www-data が読めません（mask を確認）。"
+  ok "setfacl -m u:www-data:r で個別に権限を足せます（getfacl で確認）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  setfacl -m u:www-data:r audit.log
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 644 audit.log
+  LEARNER
+hints:
+  - "ACL はユーザー単位で権限を追加できます。"
+  - "`setfacl -m u:www-data:r /workspace/audit.log`"

@@ -20,6 +20,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c "printf '%s\n' step1 step2 step3 step4 > /workspace/order.txt"
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf '%s\n' step1 step2 step4 step3 > /workspace/order.txt
+  LEARNER
 hints:
   - "`step3` の行で `Ctrl+K` を押すと行ごと切り取られます。"
   - "`step4` の行に移動して `Ctrl+U` で貼り付けます。"

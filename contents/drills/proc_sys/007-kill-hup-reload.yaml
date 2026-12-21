@@ -1,0 +1,52 @@
+id: "drill-proc-sys-007"
+category: "proc_sys"
+title: "SIGHUP で設定の再読み込みを指示する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `config-daemon` は **SIGHUP を受け取ると設定を再読み込み** し、`/workspace/reload.log` に `reloaded` と書きます。プロセスを止めずに再読み込みさせてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  cat > $W/bin/config-daemon <<'EOF'
+  #!/bin/bash
+  trap 'echo reloaded >> /workspace/reload.log' HUP
+  while :; do sleep 1 & wait $!; done
+  EOF
+  chmod 755 $W/bin/config-daemon; chown ubuntu:ubuntu $W/bin/config-daemon; setsid sudo -u ubuntu $W/bin/config-daemon </dev/null >/dev/null 2>&1 & waitp config-daemon; sleep 0.3
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do grep -q reloaded $W/reload.log 2>/dev/null && break; sleep 0.1; done
+  grep -q reloaded $W/reload.log 2>/dev/null || ng "reload.log に reloaded がありません。"
+  pgrep -x config-daemon >/dev/null || ng "プロセスが止まっています（HUP 以外を送りましたか）。"
+  ok "多くのデーモンは SIGHUP で設定を再読み込みします（nginx -s reload など）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -HUP -x config-daemon
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -TERM -x config-daemon
+  LEARNER
+hints:
+  - "kill -HUP PID でハングアップシグナルを送ります。"
+  - "`pkill -HUP -x config-daemon`"

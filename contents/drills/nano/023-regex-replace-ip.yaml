@@ -1,0 +1,59 @@
+id: "drill-nano-023"
+category: "nano"
+title: "正規表現でIPの末尾を一括変更する"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["nano-search-replace"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/inventory.ini` の `192.168.1.数字` を **すべて `10.10.1.同じ数字`** に変えて保存してください（正規表現置換を使います）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/inventory.ini)"
+  cat > /workspace/inventory.ini <<'DOJO_EOF'
+  [web]
+  192.168.1.11
+  192.168.1.12
+  [db]
+  192.168.1.21
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/inventory.ini ] || ng "/workspace/inventory.ini がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  [web]
+  10.10.1.11
+  10.10.1.12
+  [db]
+  10.10.1.21
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/inventory.ini; then rm -f "$exp"; ok "置換語では \\1 で後方参照が使えます（例: 192\\.168\\.1\\.([0-9]+) → 10.10.1.\\1）。"; fi
+  rm -f "$exp"
+  ng "inventory.ini の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/^192\.168\.1\./10.10.1./' /workspace/inventory.ini
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/^192\.168\.1\.\(.*\)/10.10.1.1/' /workspace/inventory.ini
+  LEARNER
+hints:
+  - "192.168.1. の部分だけ置き換えれば数字は残ります。"
+  - "`Ctrl+\\` → `192.168.1.` → `10.10.1.` → `A`"

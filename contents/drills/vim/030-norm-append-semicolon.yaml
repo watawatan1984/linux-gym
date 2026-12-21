@@ -1,0 +1,55 @@
+id: "drill-vim-030"
+category: "vim"
+title: "全行の末尾に文字を付ける（:norm）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/stmt.sql` の **すべての行の末尾に `;`** を付けて保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/stmt.sql)"
+  cat > /workspace/stmt.sql <<'DOJO_EOF'
+  DROP TABLE tmp1
+  DROP TABLE tmp2
+  DROP TABLE tmp3
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/stmt.sql ] || ng "/workspace/stmt.sql がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  DROP TABLE tmp1;
+  DROP TABLE tmp2;
+  DROP TABLE tmp3;
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/stmt.sql; then rm -f "$exp"; ok ":%norm A; で全行に同じノーマルモード操作を適用できます。"; fi
+  rm -f "$exp"
+  ng "stmt.sql の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '%normal! A;' -c wq /workspace/stmt.sql
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1,2normal! A;' -c wq /workspace/stmt.sql
+  LEARNER
+hints:
+  - ":%norm に続けてノーマルモードのキーを書きます。"
+  - "`:%norm A;` → `:wq`"

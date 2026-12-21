@@ -1,0 +1,56 @@
+id: "drill-vim-044"
+category: "vim"
+title: "行をコピーして別の位置に置く（:t）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/ports.txt` の1行目 `# managed by ansible` を **最後の行の後ろにもコピー** して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/ports.txt)"
+  cat > /workspace/ports.txt <<'DOJO_EOF'
+  # managed by ansible
+  80
+  443
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/ports.txt ] || ng "/workspace/ports.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  # managed by ansible
+  80
+  443
+  # managed by ansible
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/ports.txt; then rm -f "$exp"; ok ":1t\$ は1行目を末尾にコピー（:m は移動）です。"; fi
+  rm -f "$exp"
+  ng "ports.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1t$' -c wq /workspace/ports.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1m$' -c wq /workspace/ports.txt
+  LEARNER
+hints:
+  - ":t（copy）コマンドを使います。"
+  - "`:1t$` → `:wq`"

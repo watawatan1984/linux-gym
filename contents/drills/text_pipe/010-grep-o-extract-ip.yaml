@@ -1,0 +1,43 @@
+id: "drill-text-pipe-010"
+category: "text_pipe"
+title: "ログから IP アドレスだけを抜き出す"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/auth.log` に現れる **IPv4 アドレスだけ** を、出現順に1行ずつ `/workspace/answer.txt` に書き出してください（重複もそのまま）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'Failed password for root from 203.0.113.5 port 22\nAccepted key for alice from 10.0.0.7 port 51122\nFailed password for admin from 203.0.113.5 port 22\nConnection closed by 198.51.100.23\n' > $W/auth.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'203.0.113.5\n10.0.0.7\n203.0.113.5\n198.51.100.23'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "grep -oE で一致部分だけを取り出せます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' auth.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' auth.log | sort -u > answer.txt
+  LEARNER
+hints:
+  - "-o は一致した部分だけを出力します。"
+  - "`grep -oE '([0-9]{1,3}\\.){3}[0-9]{1,3}' /workspace/auth.log`"

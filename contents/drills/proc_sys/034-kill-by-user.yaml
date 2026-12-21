@@ -1,0 +1,47 @@
+id: "drill-proc-sys-034"
+category: "proc_sys"
+title: "特定ユーザーのプロセスだけを止める"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  ユーザー `nobody` で動いている `guest-task` プロセスを **すべて** 止めてください（ubuntu の `guest-task` は止めない）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk guest-task; setsid sudo -u nobody $W/bin/guest-task 86400 </dev/null >/dev/null 2>&1 & setsid sudo -u nobody $W/bin/guest-task 86400 </dev/null >/dev/null 2>&1 & spawn guest-task 86400; for _ in $(seq 1 50); do [ "$(pgrep -cx guest-task)" = 3 ] && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do pgrep -u nobody -x guest-task >/dev/null || break; sleep 0.1; done
+  pgrep -u nobody -x guest-task >/dev/null && ng "nobody の guest-task が残っています。"
+  pgrep -u ubuntu -x guest-task >/dev/null || ng "ubuntu の guest-task まで止めました。"
+  ok "pkill -u ユーザー -x 名前 でユーザーを絞って止められます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo pkill -u nobody -x guest-task
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo pkill -x guest-task
+  LEARNER
+hints:
+  - "pkill には実行ユーザーを指定する -u があります。"
+  - "`sudo pkill -u nobody -x guest-task`"

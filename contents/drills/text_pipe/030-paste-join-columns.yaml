@@ -1,0 +1,43 @@
+id: "drill-text-pipe-030"
+category: "text_pipe"
+title: "2つのファイルを横に連結する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/hosts.txt` と `/workspace/ips.txt` を行ごとに **タブ区切りで横に並べて** `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'web01\nweb02\ndb01\n' > $W/hosts.txt; printf '10.0.0.11\n10.0.0.12\n10.0.0.21\n' > $W/ips.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'web01\t10.0.0.11\nweb02\t10.0.0.12\ndb01\t10.0.0.21'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "paste は行ごとに横に連結します（既定はタブ区切り）。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  paste hosts.txt ips.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat hosts.txt ips.txt > answer.txt
+  LEARNER
+hints:
+  - "横方向に結合するコマンドがあります。"
+  - "`paste /workspace/hosts.txt /workspace/ips.txt`"

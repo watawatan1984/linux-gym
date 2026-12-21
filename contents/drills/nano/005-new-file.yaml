@@ -23,6 +23,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c "printf '%s\n' 'Authorized access only.' 'Contact: ops@example.com' > /workspace/motd"
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf '%s\n' 'Authorized access only' 'Contact: ops@example.com' > /workspace/motd
+  LEARNER
 hints:
   - "`nano /workspace/motd` で存在しないファイルを開くと新規作成になります。"
   - "入力後 `Ctrl+O` → Enter → `Ctrl+X`"

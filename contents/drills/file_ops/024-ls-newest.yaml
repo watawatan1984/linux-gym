@@ -1,0 +1,41 @@
+id: "drill-file-ops-024"
+category: "file_ops"
+title: "最も新しく更新されたファイルを調べる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/logs` 直下で **最後に更新されたファイル** の名前だけを `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/logs; for i in 1 2 3 4; do echo x > $W/logs/app-$i.log; done; touch -d '3 hours ago' $W/logs/app-1.log; touch -d '1 hour ago' $W/logs/app-3.log; touch -d '5 hours ago' $W/logs/app-4.log; touch -d '2 days ago' $W/logs/app-2.log; touch -d '10 minutes ago' $W/logs/app-3.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d ' \n' < $W/answer.txt 2>/dev/null)" = app-3.log ] && ok "ls -t で更新日時の新しい順に並びます（-ltr で古い順）。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls -t logs | head -n1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls logs | tail -n1 > answer.txt
+  LEARNER
+hints:
+  - "ls には更新日時順に並べるオプションがあります。"
+  - "`ls -t /workspace/logs | head -n 1 > /workspace/answer.txt`"

@@ -1,0 +1,41 @@
+id: "drill-perm-user-026"
+category: "perm_user"
+title: "全員読み取り専用にする"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/release-notes.md` を **誰も書き込めない（所有者も）読み取り専用** にしてください（444）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo notes > $W/release-notes.md; chmod 664 $W/release-notes.md
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %a $W/release-notes.md)" = 444 ] && ok "a-w で全員から書き込み権限を外せます。"
+  ng "権限が $(stat -c %a $W/release-notes.md) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod a-w release-notes.md
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod go-w release-notes.md
+  LEARNER
+hints:
+  - "a は all（u+g+o）です。"
+  - "`chmod a-w /workspace/release-notes.md`（または 444）"

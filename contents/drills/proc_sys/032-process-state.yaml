@@ -1,0 +1,47 @@
+id: "drill-proc-sys-032"
+category: "proc_sys"
+title: "プロセスの状態を調べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `paused-job` は SIGSTOP で一時停止されています。**再開（SIGCONT）** させてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk paused-job; spawn paused-job 86400; waitp paused-job; kill -STOP $(pgrep -x paused-job)
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  p=$(pgrep -x paused-job); [ -n "$p" ] || ng "paused-job が終了しています（止めずに再開させてください）。"
+  for _ in $(seq 1 30); do s=$(ps -o stat= -p $p); case "$s" in T*) sleep 0.1;; *) break;; esac; done
+  case "$s" in T*) ng "まだ停止状態（T）です。";; esac
+  ok "ps の STAT が T なら停止中。kill -CONT で再開できます（fg/bg と同じ仕組み）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  kill -CONT "$(pgrep -x paused-job)"
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  kill -STOP "$(pgrep -x paused-job)"
+  LEARNER
+hints:
+  - "ps -o stat で状態を見ると T（stopped）です。"
+  - "`kill -CONT $(pgrep -x paused-job)`"

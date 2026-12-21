@@ -25,6 +25,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c 'umask 027 && echo report > /workspace/shared/report.txt'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo report > /workspace/shared/report.txt
+  LEARNER
 hints:
   - "新規ファイルの基準は 666 で、そこから umask のビットが落とされます。"
   - "`umask 027` を実行してから `echo report > /workspace/shared/report.txt`"

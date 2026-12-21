@@ -11,6 +11,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       sudo vim nano less file tree procps psmisc lsof iproute2 \
       coreutils findutils grep sed gawk diffutils tar gzip bzip2 xz-utils \
+      zip unzip jq bc patch rsync netcat-openbsd acl zstd \
       bash-completion ca-certificates locales tzdata man-db manpages \
  && rm -rf /var/lib/apt/lists/* \
  && locale-gen C.UTF-8 en_US.UTF-8 ja_JP.UTF-8 >/dev/null

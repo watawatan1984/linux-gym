@@ -1,0 +1,51 @@
+id: "drill-vim-034"
+category: "vim"
+title: "1文字だけ置き換える（r）"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/mode.txt` の `chmod 655 script.sh` を `chmod 755 script.sh` に直して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/mode.txt)"
+  cat > /workspace/mode.txt <<'DOJO_EOF'
+  chmod 655 script.sh
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/mode.txt ] || ng "/workspace/mode.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  chmod 755 script.sh
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/mode.txt; then rm -f "$exp"; ok "r{文字} で1文字を置き換えます（挿入モードに入りません）。"; fi
+  rm -f "$exp"
+  ng "mode.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c s/655/755/ -c wq /workspace/mode.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c s/655/750/ -c wq /workspace/mode.txt
+  LEARNER
+hints:
+  - "6 の上で r7 です。"
+  - "`f6` → `r7` → `:wq`"

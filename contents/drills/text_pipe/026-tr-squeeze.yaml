@@ -1,0 +1,43 @@
+id: "drill-text-pipe-026"
+category: "text_pipe"
+title: "連続する空白を1つにまとめる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/table.txt` の列の間は空白の数がばらばらです。**連続した空白を1つ** にまとめた結果を `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'name    age   city\nalice  30     tokyo\nbob 41 osaka\n' > $W/table.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'name age city\nalice 30 tokyo\nbob 41 osaka'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "tr -s ' ' で連続した同じ文字を1つにできます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tr -s ' ' < table.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tr -d ' ' < table.txt > answer.txt
+  LEARNER
+hints:
+  - "tr には繰り返しを圧縮する -s があります。"
+  - "`tr -s ' ' < /workspace/table.txt`"

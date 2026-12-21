@@ -1,0 +1,52 @@
+id: "drill-proc-sys-027"
+category: "proc_sys"
+title: "ゾンビプロセスの親を特定する"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["ts-ps-top"]
+prompt: |
+  ゾンビ（状態 Z）プロセスが残っています。ゾンビは kill できないので **親プロセスの PID** を調べて `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  cat > $W/bin/bad-parent <<'EOF'
+  #!/bin/bash
+  ( exit 0 ) &
+  exec sleep 86400
+  EOF
+  chmod 755 $W/bin/bad-parent; chown ubuntu:ubuntu $W/bin/bad-parent; setsid sudo -u ubuntu $W/bin/bad-parent </dev/null >/dev/null 2>&1 & for _ in $(seq 1 50); do ps -eo stat= | grep -q '^Z' && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  exp=$(ps -eo stat=,ppid= | awk "\$1 ~ /^Z/ {print \$2; exit}"); [ -n "$exp" ] && [ "$ans" = "$exp" ] && ok "ゾンビは親が wait しないと消えません。親を直すか止めます。"
+  ng "PID が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ps -eo stat=,ppid= | awk '$1 ~ /^Z/ {print $2; exit}' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ps -eo stat=,pid= | awk '$1 ~ /^Z/ {print $2; exit}' > answer.txt
+  LEARNER
+hints:
+  - "ps -eo stat,pid,ppid,comm で状態と親 PID を並べて見ます。"
+  - "`ps -eo stat=,ppid= | awk '$1 ~ /^Z/ {print $2}'`"

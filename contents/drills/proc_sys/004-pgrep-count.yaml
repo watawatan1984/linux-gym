@@ -1,0 +1,47 @@
+id: "drill-proc-sys-004"
+category: "proc_sys"
+title: "同名プロセスの数を数える"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-ps-top"]
+prompt: |
+  `queue-worker` という名前のプロセスがいくつか動いています。**その数** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk queue-worker; for i in 1 2 3 4; do spawn queue-worker 86400; done; for _ in $(seq 1 50); do [ "$(pgrep -cx queue-worker)" = 4 ] && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = "$(pgrep -cx queue-worker)" ] && ok "pgrep -c で一致するプロセス数を数えられます。"
+  ng "数が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep -cx queue-worker > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep -cx queue-worke > answer.txt || echo 0 > answer.txt
+  LEARNER
+hints:
+  - "pgrep -x は名前の完全一致、-c で数だけ出します。"
+  - "`pgrep -cx queue-worker > /workspace/answer.txt`"

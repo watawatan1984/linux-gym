@@ -1,0 +1,42 @@
+id: "drill-text-pipe-018"
+category: "text_pipe"
+title: "バックアップを取りながら sed で書き換える"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/my.cnf` の `max_connections = 100` を `max_connections = 300` に変更してください。**変更前の内容を `my.cnf.orig` として残す** こと（sed -i の機能を使う）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '[mysqld]\nmax_connections = 100\n' > $W/my.cnf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(sed -n 2p $W/my.cnf)" = "max_connections = 300" ] || ng "my.cnf が書き換わっていません。"
+  [ "$(sed -n 2p $W/my.cnf.orig 2>/dev/null)" = "max_connections = 100" ] || ng "my.cnf.orig に元の内容がありません。"
+  ok "sed -i.orig で書き換えと同時にバックアップできます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i.orig 's/^max_connections = 100$/max_connections = 300/' my.cnf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/^max_connections = 100$/max_connections = 300/' my.cnf
+  LEARNER
+hints:
+  - "-i の直後に拡張子を付けるとバックアップを作ります。"
+  - "`sed -i.orig 's/100/300/' /workspace/my.cnf`"

@@ -1,0 +1,51 @@
+id: "drill-vim-049"
+category: "vim"
+title: "行全体を小文字にする（guu）"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/mac.txt` の MAC アドレス `AA:BB:CC:DD:EE:FF` を **小文字** にして保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/mac.txt)"
+  cat > /workspace/mac.txt <<'DOJO_EOF'
+  AA:BB:CC:DD:EE:FF
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/mac.txt ] || ng "/workspace/mac.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  aa:bb:cc:dd:ee:ff
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/mac.txt; then rm -f "$exp"; ok "guu で行全体を小文字、gUU で大文字です。"; fi
+  rm -f "$exp"
+  ng "mac.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'normal! guu' -c wq /workspace/mac.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'normal! g~iw' -c wq /workspace/mac.txt
+  LEARNER
+hints:
+  - "gu に続けて u（行全体）です。"
+  - "`guu` → `:wq`"

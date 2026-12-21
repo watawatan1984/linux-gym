@@ -1,0 +1,54 @@
+id: "drill-nano-018"
+category: "nano"
+title: "間違えて消した行を元に戻す（Alt+U）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-cut-copy-undo"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/firewall.rules` を開き、`-A INPUT -p tcp --dport 22 -j ACCEPT` の行だけを削除して保存してください。誤って他の行を消したら `Alt+U` で戻せます。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/firewall.rules)"
+  cat > /workspace/firewall.rules <<'DOJO_EOF'
+  -A INPUT -i lo -j ACCEPT
+  -A INPUT -p tcp --dport 22 -j ACCEPT
+  -A INPUT -p tcp --dport 443 -j ACCEPT
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/firewall.rules ] || ng "/workspace/firewall.rules がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  -A INPUT -i lo -j ACCEPT
+  -A INPUT -p tcp --dport 443 -j ACCEPT
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/firewall.rules; then rm -f "$exp"; ok "Alt+U で取り消し、Alt+E でやり直しです。"; fi
+  rm -f "$exp"
+  ng "firewall.rules の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/--dport 22 /d' /workspace/firewall.rules
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/--dport 443 /d' /workspace/firewall.rules
+  LEARNER
+hints:
+  - "`Alt+U` は Undo です。"
+  - "22番の行で `Ctrl+K` → `Ctrl+O` → `Ctrl+X`"

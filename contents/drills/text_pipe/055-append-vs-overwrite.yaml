@@ -1,0 +1,41 @@
+id: "drill-text-pipe-055"
+category: "text_pipe"
+title: "ファイルに追記する"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/history.log` の **既存の内容を残したまま**、末尾に `deploy v2.3.1` という1行を追加してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'deploy v2.3.0\n' > $W/history.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(cat $W/history.log)" = $'deploy v2.3.0\ndeploy v2.3.1' ] && ok ">> は追記、> は上書きです。"
+  ng "history.log の内容が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 'deploy v2.3.1' >> history.log
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 'deploy v2.3.1' > history.log
+  LEARNER
+hints:
+  - ">> を使います。"
+  - "`echo 'deploy v2.3.1' >> /workspace/history.log`"

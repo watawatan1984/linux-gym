@@ -1,0 +1,43 @@
+id: "drill-text-pipe-037"
+category: "text_pipe"
+title: "キーごとに値を合計する"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/sales.csv`（`店舗,金額`、ヘッダなし）から **店舗ごとの合計金額** を `店舗 合計` の形式で、店舗名の昇順に `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'osaka,1200\ntokyo,500\nosaka,300\nnagoya,700\ntokyo,2500\n' > $W/sales.csv
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'nagoya 700\nosaka 1500\ntokyo 3000'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "awk の連想配列 s[\$1]+=\$2 で集計できます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk -F, '{s[$1]+=$2} END {for (k in s) print k, s[k]}' sales.csv | sort > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk -F, '{print $1, $2}' sales.csv | sort -u -k1,1 > answer.txt
+  LEARNER
+hints:
+  - "awk の配列は文字列をキーにできます。"
+  - "`awk -F, '{s[$1]+=$2} END {for (k in s) print k, s[k]}' sales.csv | sort`"

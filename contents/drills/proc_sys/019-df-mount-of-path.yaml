@@ -1,0 +1,43 @@
+id: "drill-proc-sys-019"
+category: "proc_sys"
+title: "パスがどのマウントにあるか調べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace` が載っている **ファイルシステムの種類**（例: ext4, tmpfs）を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = "$(df --output=fstype /workspace | tail -n1 | tr -d " ")" ] && ok "df -T や df --output=fstype でファイルシステムの種類が分かります。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  df --output=fstype /workspace | tail -n1 | tr -d ' ' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo ext4 > answer.txt
+  LEARNER
+hints:
+  - "df -T で種類の列が増えます。"
+  - "`df -T /workspace`"

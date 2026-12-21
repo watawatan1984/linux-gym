@@ -1,0 +1,42 @@
+id: "drill-text-pipe-045"
+category: "text_pipe"
+title: "コメントアウトされた設定を有効化する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/sysctl.conf` の `#net.ipv4.ip_forward=1` の行の **先頭の `#` を外して** 有効化してください（他のコメント行は変えない）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#net.ipv4.ip_forward=1\n#net.ipv6.conf.all.forwarding=1\nvm.swappiness=10\n' > $W/sysctl.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  exp=$'net.ipv4.ip_forward=1\n#net.ipv6.conf.all.forwarding=1\nvm.swappiness=10'
+  [ "$(cat $W/sysctl.conf)" = "$exp" ] && ok "sed -i 's/^#\\(net.ipv4.ip_forward\\)/\\1/' のように対象を限定して外します。"
+  ng "sysctl.conf の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/^#net\.ipv4\.ip_forward=1$/net.ipv4.ip_forward=1/' sysctl.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/^#//' sysctl.conf
+  LEARNER
+hints:
+  - "すべての # を外さないよう、対象行を正確に指定します。"
+  - "`sed -i 's/^#net.ipv4.ip_forward=1/net.ipv4.ip_forward=1/' /workspace/sysctl.conf`"

@@ -1,0 +1,39 @@
+id: "drill-perm-user-042"
+category: "perm_user"
+title: "所有者のいない（孤児）ファイルを探す"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-find", "linux-chown"]
+prompt: |
+  `/workspace/old` 配下で **存在しないユーザーが所有している**（孤児）ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  mkdir -p $W/old/x; for f in a b x/c x/d; do echo o > $W/old/$f; done; chown -R ubuntu:ubuntu $W; chown 2345 $W/old/b; chown 4321:4321 $W/old/x/d
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  got=$(sort $W/answer.txt | tr "\n" " "); [ "$got" = "/workspace/old/b /workspace/old/x/d " ] && ok "find -nouser / -nogroup で退職者などの孤児ファイルを監査できます。"
+  ng "一覧が違います: $got"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/old -nouser > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/old -nogroup > answer.txt
+  LEARNER
+hints:
+  - "find には所有者が存在しないファイルを探す条件があります。"
+  - "`find /workspace/old -nouser`"

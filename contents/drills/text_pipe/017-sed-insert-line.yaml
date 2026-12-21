@@ -1,0 +1,42 @@
+id: "drill-text-pipe-017"
+category: "text_pipe"
+title: "指定行の前に1行を挿入する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/sshd_config` の `PermitRootLogin no` の行の **直前** に `# hardened 2026-12` という行を挿入してください（ファイルを直接書き換える）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'Port 22\nPermitRootLogin no\nPasswordAuthentication no\n' > $W/sshd_config
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  exp=$'Port 22\n# hardened 2026-12\nPermitRootLogin no\nPasswordAuthentication no'
+  [ "$(cat $W/sshd_config)" = "$exp" ] && ok "sed の i コマンドで直前、a コマンドで直後に挿入できます。"
+  ng "sshd_config の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/^PermitRootLogin no$/i # hardened 2026-12' sshd_config
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/^PermitRootLogin no$/a # hardened 2026-12' sshd_config
+  LEARNER
+hints:
+  - "sed の i は前、a は後ろに行を追加します。"
+  - "`sed -i '/^PermitRootLogin no$/i # hardened 2026-12' /workspace/sshd_config`"

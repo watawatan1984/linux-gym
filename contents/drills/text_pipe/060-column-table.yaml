@@ -1,0 +1,43 @@
+id: "drill-text-pipe-060"
+category: "text_pipe"
+title: "表形式にそろえて表示する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/svc.csv`（カンマ区切り）を **列をそろえた表形式** にして `/workspace/answer.txt` に書いてください（`column -t -s,` の出力）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'name,port,state\nnginx,80,running\npostgres,5432,stopped\n' > $W/svc.csv
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(column -t -s, $W/svc.csv); got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "column -t は空白をそろえて読みやすい表にします。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  column -t -s, svc.csv > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tr , ' ' < svc.csv > answer.txt
+  LEARNER
+hints:
+  - "column の -s で区切り文字を指定します。"
+  - "`column -t -s, /workspace/svc.csv`"

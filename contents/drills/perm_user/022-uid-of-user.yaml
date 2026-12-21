@@ -1,0 +1,41 @@
+id: "drill-perm-user-022"
+category: "perm_user"
+title: "ユーザーの UID を調べる"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-chown"]
+prompt: |
+  ユーザー `www-data` の **UID（数字）** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d " \n" < $W/answer.txt)" = "$(id -u www-data)" ] && ok "id -u ユーザー で UID、/etc/passwd の3列目でも確認できます。"
+  ng "UID が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  id -u www-data > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  id -g ubuntu > answer.txt
+  LEARNER
+hints:
+  - "id には UID だけを出すオプションがあります。"
+  - "`id -u www-data > /workspace/answer.txt`"

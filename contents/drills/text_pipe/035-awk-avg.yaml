@@ -1,0 +1,42 @@
+id: "drill-text-pipe-035"
+category: "text_pipe"
+title: "列の平均値を計算する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/latency.txt`（1行1数値、ミリ秒）の **平均値** を計算し、小数点以下を切り捨てた整数で `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '120\n80\n95\n310\n45\n' > $W/latency.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  [ "$(tr -d " \n" < $W/answer.txt)" = 130 ] && ok "awk の END ブロックで合計を NR（行数）で割ると平均になります。"
+  ng "値が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{s+=$1} END {print int(s/NR)}' latency.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{s+=$1} END {print s}' latency.txt > answer.txt
+  LEARNER
+hints:
+  - "NR は読んだ行数です。"
+  - "`awk '{s+=$1} END {print int(s/NR)}' /workspace/latency.txt`"

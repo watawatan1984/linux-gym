@@ -1,0 +1,55 @@
+id: "drill-vim-021"
+category: "vim"
+title: "一致しない行を削除する（:v）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-search-replace"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/auth.log` から **`Failed` を含まない行をすべて削除** して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/auth.log)"
+  cat > /workspace/auth.log <<'DOJO_EOF'
+  Accepted key for alice
+  Failed password for root
+  session opened
+  Failed password for admin
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/auth.log ] || ng "/workspace/auth.log がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  Failed password for root
+  Failed password for admin
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/auth.log; then rm -f "$exp"; ok ":v（または :g!）は一致しない行が対象です。"; fi
+  rm -f "$exp"
+  ng "auth.log の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c v/Failed/d -c wq /workspace/auth.log
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c g/Failed/d -c wq /workspace/auth.log
+  LEARNER
+hints:
+  - ":v/パターン/d を使います。"
+  - "`:v/Failed/d` → `:wq`"

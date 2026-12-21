@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/watawatan1984/linux-gym/src/application/contenttest"
+	"github.com/watawatan1984/linux-gym/src/domain/sandbox"
 	"github.com/watawatan1984/linux-gym/src/infrastructure/contentfs"
 )
 
@@ -20,13 +21,22 @@ func TestEveryDrillIsGradable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cat.Drills) < 30 {
-		t.Fatalf("expected at least 30 drills, got %d", len(cat.Drills))
+	if len(cat.Drills) < 300 {
+		t.Fatalf("expected at least 300 drills, got %d", len(cat.Drills))
 	}
-	ref := startInstance(t, rt)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	// One container per worker; each drill re-prepares /workspace so the
+	// order and worker a drill lands on do not matter.
+	var refs []sandbox.Ref
+	for i := 0; i < 4; i++ {
+		refs = append(refs, startInstance(t, rt))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
-	for _, r := range contenttest.RunDrills(ctx, rt, ref, cat, os.Getenv("LINUXGYM_DRILL_FILTER")) {
+	results := contenttest.RunDrillsOn(ctx, rt, refs, cat, os.Getenv("LINUXGYM_DRILL_FILTER"))
+	if f := os.Getenv("LINUXGYM_DRILL_FILTER"); f == "" && len(results) != len(cat.Drills) {
+		t.Errorf("ran %d drills, catalog has %d", len(results), len(cat.Drills))
+	}
+	for _, r := range results {
 		if !r.OK {
 			t.Errorf("%s: %s", r.ID, r.Problem)
 		} else {

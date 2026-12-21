@@ -1,0 +1,43 @@
+id: "drill-text-pipe-067"
+category: "text_pipe"
+title: "2つの目印の間だけを取り出す"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/cert.pem` から `-----BEGIN CERTIFICATE-----` と `-----END CERTIFICATE-----` の **行も含めて** その間を `/workspace/answer.txt` に書き出してください（前後の説明文は除く）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'subject=CN=example\n-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIU\nAbCdEf0123\n-----END CERTIFICATE-----\nnotAfter=2027\n' > $W/cert.pem
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIU\nAbCdEf0123\n-----END CERTIFICATE-----'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sed -n '/BEGIN/,/END/p' でパターン範囲を切り出せます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -n '/-----BEGIN CERTIFICATE-----/,/-----END CERTIFICATE-----/p' cert.pem > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -v '=' cert.pem | head -n 3 > answer.txt
+  LEARNER
+hints:
+  - "sed のアドレスは /開始/,/終了/ とパターンでも書けます。"
+  - "`sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' /workspace/cert.pem`"

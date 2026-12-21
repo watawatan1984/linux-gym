@@ -1,0 +1,42 @@
+id: "drill-file-ops-037"
+category: "file_ops"
+title: "大きなファイルを分割する"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-tar"]
+prompt: |
+  `/workspace/big.log`（3000行）を **1000行ずつ** に分割し、`/workspace/parts/part_aa`, `part_ab`, `part_ac` を作ってください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  seq 1 3000 > $W/big.log; mkdir -p $W/parts
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for p in aa ab ac; do [ "$(wc -l < $W/parts/part_$p 2>/dev/null)" = 1000 ] || ng "parts/part_$p が1000行ではありません。"; done
+  cmp -s <(cat $W/parts/part_aa $W/parts/part_ab $W/parts/part_ac) $W/big.log || ng "結合しても元に戻りません。"
+  ok "split -l 行数 入力 接頭辞 で分割、cat で結合できます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  split -l 1000 big.log parts/part_
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  split -l 1500 big.log parts/part_
+  LEARNER
+hints:
+  - "split には行数で分割する -l があります。"
+  - "`split -l 1000 /workspace/big.log /workspace/parts/part_`"

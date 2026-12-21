@@ -1,0 +1,43 @@
+id: "drill-text-pipe-064"
+category: "text_pipe"
+title: "awk の printf で書式を整える"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/usage.txt`（`ユーザー バイト数`）を、バイト数を **MB（1048576で割り、小数1桁）** にして `ユーザー 12.3MB` の形式で `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'alice 52428800\nbob 1572864\ncarol 1073741824\n' > $W/usage.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'alice 50.0MB\nbob 1.5MB\ncarol 1024.0MB'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "awk '{printf \"%s %.1fMB\\n\", \$1, \$2/1048576}' で書式指定できます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{printf "%s %.1fMB\n", $1, $2/1048576}' usage.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{printf "%s %dMB\n", $1, $2/1048576}' usage.txt > answer.txt
+  LEARNER
+hints:
+  - "printf の %.1f で小数1桁になります。"
+  - "`awk '{printf \"%s %.1fMB\\n\", $1, $2/1048576}' /workspace/usage.txt`"

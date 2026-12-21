@@ -1,0 +1,42 @@
+id: "drill-perm-user-020"
+category: "perm_user"
+title: "ディレクトリに既定 ACL を設定する"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/inbox` 内に **今後作られるファイル** にも、ユーザー `www-data` の読み取り権限が自動で付くように **既定（default）ACL** を設定してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/inbox
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  getfacl -cp $W/inbox 2>/dev/null | grep -q "^default:user:www-data:r" || ng "inbox に www-data の既定 ACL がありません。"
+  sudo -u ubuntu touch $W/inbox/.probe; a=$(getfacl -cp $W/inbox/.probe | grep "^user:www-data"); rm -f $W/inbox/.probe; [ -n "$a" ] || ng "新しいファイルに ACL が継承されません。"
+  ok "setfacl -d -m で既定 ACL を付けると、新規ファイルに自動で継承されます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  setfacl -d -m u:www-data:rX inbox
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  setfacl -m u:www-data:rX inbox
+  LEARNER
+hints:
+  - "既定 ACL を付けるには -d を使います。"
+  - "`setfacl -d -m u:www-data:rX /workspace/inbox`"

@@ -1,0 +1,42 @@
+id: "drill-text-pipe-065"
+category: "text_pipe"
+title: "シェルで小数の計算をする"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  ディスク 500GB のうち 387GB を使用しています。**使用率（%）を小数点以下2桁** で計算し、数字だけを `/workspace/answer.txt` に書いてください（例: `12.34`）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  [ "$(tr -d " \n" < $W/answer.txt)" = 77.40 ] && ok "bash の $(( )) は整数のみ。小数は bc や awk を使います。"
+  ng "値が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 'scale=2; 387*100/500' | bc > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo $((387*100/500)) > answer.txt
+  LEARNER
+hints:
+  - "bash の算術展開は整数しか扱えません。"
+  - "`echo 'scale=2; 387*100/500' | bc`"

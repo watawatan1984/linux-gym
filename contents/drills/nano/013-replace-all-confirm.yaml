@@ -1,0 +1,55 @@
+id: "drill-nano-013"
+category: "nano"
+title: "全件置換する（^\\ と A）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-search-replace"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/app.env` の `localhost` を **すべて** `db.internal` に置き換えて保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/app.env)"
+  cat > /workspace/app.env <<'DOJO_EOF'
+  DB_HOST=localhost
+  CACHE_HOST=localhost
+  APP_URL=http://web
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/app.env ] || ng "/workspace/app.env がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  DB_HOST=db.internal
+  CACHE_HOST=db.internal
+  APP_URL=http://web
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/app.env; then rm -f "$exp"; ok "置換の確認で A を押すと残りすべてを置き換えます。"; fi
+  rm -f "$exp"
+  ng "app.env の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/localhost/db.internal/g' /workspace/app.env
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '1s/localhost/db.internal/' /workspace/app.env
+  LEARNER
+hints:
+  - "置換は `Ctrl+\\` です。"
+  - "`Ctrl+\\` → `localhost` → `db.internal` → `A`"

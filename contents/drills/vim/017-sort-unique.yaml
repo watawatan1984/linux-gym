@@ -1,0 +1,57 @@
+id: "drill-vim-017"
+category: "vim"
+title: "並べ替えて重複行を消す（:sort u）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-search-replace"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/ips.txt` の行を並べ替え、**重複を取り除いて** 保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/ips.txt)"
+  cat > /workspace/ips.txt <<'DOJO_EOF'
+  10.0.0.3
+  10.0.0.1
+  10.0.0.3
+  10.0.0.2
+  10.0.0.1
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/ips.txt ] || ng "/workspace/ips.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  10.0.0.1
+  10.0.0.2
+  10.0.0.3
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/ips.txt; then rm -f "$exp"; ok ":sort u は sort -u と同じです。"; fi
+  rm -f "$exp"
+  ng "ips.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'sort u' -c wq /workspace/ips.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c sort -c wq /workspace/ips.txt
+  LEARNER
+hints:
+  - ":sort に u を付けます。"
+  - "`:sort u` → `:wq`"

@@ -1,0 +1,43 @@
+id: "drill-text-pipe-043"
+category: "text_pipe"
+title: "複数の置換を1回の sed で行う"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/env.tmpl` の `{{HOST}}` を `db.local`、`{{PORT}}` を `5432` に置換した結果を `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'host={{HOST}}\nport={{PORT}}\nurl=postgres://{{HOST}}:{{PORT}}/app\nreplicas={{HOST}},{{HOST}}\n' > $W/env.tmpl
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'host=db.local\nport=5432\nurl=postgres://db.local:5432/app\nreplicas=db.local,db.local'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sed -e '...' -e '...' や ; 区切りで複数置換できます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -e 's/{{HOST}}/db.local/g' -e 's/{{PORT}}/5432/g' env.tmpl > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -e 's/{{HOST}}/db.local/' -e 's/{{PORT}}/5432/' env.tmpl > answer.txt
+  LEARNER
+hints:
+  - "1行に複数回出てくるので g フラグが必要です。"
+  - "`sed -e 's/{{HOST}}/db.local/g' -e 's/{{PORT}}/5432/g'`"

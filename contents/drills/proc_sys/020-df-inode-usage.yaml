@@ -1,0 +1,43 @@
+id: "drill-proc-sys-020"
+category: "proc_sys"
+title: "inode の使用率を調べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace` のファイルシステムの **inode 使用率（%の数字だけ）** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/many; for i in $(seq 1 300); do : > $W/many/f$i; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  exp=$(df --output=ipcent /workspace | tail -n1 | tr -dc 0-9); [ "$ans" = "$exp" ] && ok "df -i で inode の使用状況が分かります（容量が空いていても inode 枯渇で書けないことがあります）。"
+  ng "値が違います（df -i で確認）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  df --output=ipcent /workspace | tail -n1 | tr -dc 0-9 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  df --output=pcent /workspace | tail -n1 | tr -dc 0-9 > answer.txt
+  LEARNER
+hints:
+  - "df に inode を表示するオプションがあります。"
+  - "`df -i /workspace`"

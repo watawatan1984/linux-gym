@@ -1,0 +1,41 @@
+id: "drill-perm-user-023"
+category: "perm_user"
+title: "/etc/passwd から特定シェルのユーザーを抜き出す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/etc/passwd` から、ログインシェルが **`/bin/bash`** のユーザー名だけを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  exp=$(awk -F: "\$7==\"/bin/bash\"{print \$1}" /etc/passwd | sort | tr "\n" " "); got=$(sort $W/answer.txt | tr "\n" " "); [ -n "$exp" ] && [ "$got" = "$exp" ] && ok "awk -F: で /etc/passwd の列（7列目がシェル）を扱えます。"
+  ng "一覧が違います: $got"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk -F: '$7=="/bin/bash"{print $1}' /etc/passwd > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep bash /etc/passwd > answer.txt
+  LEARNER
+hints:
+  - "/etc/passwd は : 区切りで7列目がシェルです。"
+  - "`awk -F: '$7==\"/bin/bash\"{print $1}' /etc/passwd`"

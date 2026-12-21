@@ -1,0 +1,57 @@
+id: "drill-vim-029"
+category: "vim"
+title: "マクロで同じ編集を繰り返す"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/users.txt` の各行 `name` を `"name",` の形（ダブルクォートで囲み末尾にカンマ）に変換して保存してください。マクロ（q）を使う練習です。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/users.txt)"
+  cat > /workspace/users.txt <<'DOJO_EOF'
+  alice
+  bob
+  carol
+  dave
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/users.txt ] || ng "/workspace/users.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  "alice",
+  "bob",
+  "carol",
+  "dave",
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/users.txt; then rm -f "$exp"; ok "qa ... q で記録、@a で再生、:%norm @a で全行に適用できます。"; fi
+  rm -f "$exp"
+  ng "users.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'exe "%normal! I\"\<Esc>A\","' -c wq /workspace/users.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'exe "%normal! I\"\<Esc>A\""' -c wq /workspace/users.txt
+  LEARNER
+hints:
+  - "1行目で qa I\" Esc A\", Esc j q と記録し、@a を繰り返します。"
+  - "`qa` `I\"` `Esc` `A\",` `Esc` `j` `q` → `3@a` → `:wq`"

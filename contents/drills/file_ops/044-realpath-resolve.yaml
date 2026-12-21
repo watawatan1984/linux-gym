@@ -1,0 +1,41 @@
+id: "drill-file-ops-044"
+category: "file_ops"
+title: "シンボリックリンクの最終的な実体パスを調べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-ln"]
+prompt: |
+  `/workspace/current` は何段かのシンボリックリンクを経由しています。最終的な実体の **絶対パス** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/releases/2026.12.1; ln -s releases/2026.12.1 $W/stable; ln -s stable $W/current
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d ' \n' < $W/answer.txt 2>/dev/null)" = /workspace/releases/2026.12.1 ] && ok "readlink -f / realpath で多段リンクを解決できます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  readlink -f current > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  readlink current > answer.txt
+  LEARNER
+hints:
+  - "readlink にはリンクを最後まで辿るオプションがあります。"
+  - "`readlink -f /workspace/current > /workspace/answer.txt`"

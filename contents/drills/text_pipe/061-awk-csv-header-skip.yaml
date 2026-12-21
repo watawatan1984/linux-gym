@@ -1,0 +1,43 @@
+id: "drill-text-pipe-061"
+category: "text_pipe"
+title: "CSV のヘッダを飛ばして条件抽出する"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/stock.csv`（ヘッダあり、`sku,name,qty`）から **在庫数 qty が 10 未満** の商品の name を1行ずつ `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'sku,name,qty\nA1,cable,25\nA2,adapter,3\nB7,mouse,9\nC3,keyboard,10\nD9,hub,0\n' > $W/stock.csv
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'adapter\nmouse\nhub'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "awk -F, 'NR>1 && \$3<10 {print \$2}' でヘッダを飛ばして抽出できます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk -F, 'NR>1 && $3<10 {print $2}' stock.csv > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk -F, 'NR>1 && $3<=10 {print $2}' stock.csv > answer.txt
+  LEARNER
+hints:
+  - "NR>1 で1行目を飛ばせます。ヘッダの qty は文字列なので注意。"
+  - "`awk -F, 'NR>1 && $3<10 {print $2}' /workspace/stock.csv`"

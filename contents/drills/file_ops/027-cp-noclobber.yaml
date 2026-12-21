@@ -1,0 +1,42 @@
+id: "drill-file-ops-027"
+category: "file_ops"
+title: "既存ファイルを上書きせずにコピーする"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/new/` の全ファイルを `/workspace/live/` にコピーしてください。ただし **live 側に既に同名ファイルがある場合は上書きしない** こと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/new $W/live; echo NEW > $W/new/a.conf; echo NEW > $W/new/b.conf; echo NEW > $W/new/c.conf; echo LIVE > $W/live/b.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(cat $W/live/b.conf)" = LIVE ] || ng "live/b.conf が上書きされています。"
+  [ "$(cat $W/live/a.conf 2>/dev/null)" = NEW ] && [ "$(cat $W/live/c.conf 2>/dev/null)" = NEW ] || ng "a.conf / c.conf がコピーされていません。"
+  ok "cp -n（--no-clobber）で既存ファイルを守れます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp -n new/* live/
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp new/* live/
+  LEARNER
+hints:
+  - "cp には既存ファイルを上書きしないオプションがあります。"
+  - "`cp -n /workspace/new/* /workspace/live/`"

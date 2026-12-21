@@ -25,6 +25,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu ln -sfn /workspace/releases/v2 /workspace/current
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm -f /workspace/current && cp -r /workspace/releases/v2 /workspace/current
+  LEARNER
 hints:
   - "既存リンクがディレクトリを指していると `ln -sf` はその中にリンクを作ってしまいます。"
   - "`-n`（--no-dereference）を付けて `ln -sfn /workspace/releases/v2 /workspace/current`"

@@ -20,6 +20,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu vim -Nu NONE -es -c 'set expandtab shiftwidth=2' -c '3,4>' -c 'wq' /workspace/compose.yaml
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -es -c 'set expandtab shiftwidth=4' -c '3,4>' -c 'wq' /workspace/compose.yaml
+  LEARNER
 hints:
   - "`:set expandtab shiftwidth=2` を設定してから、3〜4行目を `V` で選択して `>` です。"
   - "コマンドラインで `:3,4>` と打っても同じです。"

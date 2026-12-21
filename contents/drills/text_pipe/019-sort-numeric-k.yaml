@@ -1,0 +1,43 @@
+id: "drill-text-pipe-019"
+category: "text_pipe"
+title: "列を数値として並べ替える"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/sizes.txt`（`名前 サイズ(KB)`）を **サイズの大きい順** に並べ替えて `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'a.log 900\nb.log 1200\nc.log 85\nd.log 10000\ne.log 300\n' > $W/sizes.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'d.log 10000\nb.log 1200\na.log 900\ne.log 300\nc.log 85'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sort -k2,2nr で2列目を数値の降順に並べます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort -k2,2nr sizes.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort -k2r sizes.txt > answer.txt
+  LEARNER
+hints:
+  - "-n を付けないと文字列として比較されます。"
+  - "`sort -k2,2nr /workspace/sizes.txt`"

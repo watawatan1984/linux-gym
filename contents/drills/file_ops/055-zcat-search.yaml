@@ -1,0 +1,41 @@
+id: "drill-file-ops-055"
+category: "file_ops"
+title: "圧縮されたログを展開せずに検索する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/logs/` の `app.log.*.gz`（gzip 圧縮済み）の中から `FATAL` を含む行を **すべて** 探し、その行を `/workspace/answer.txt` に書き出してください（ファイル名は付けない、順不同）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/logs; printf 'INFO a\nFATAL disk full\n' | gzip > $W/logs/app.log.1.gz; printf 'WARN b\n' | gzip > $W/logs/app.log.2.gz; printf 'FATAL oom killer\nINFO c\n' | gzip > $W/logs/app.log.3.gz
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  got=$(sort $W/answer.txt 2>/dev/null | tr '\n' '|'); [ "$got" = "FATAL disk full|FATAL oom killer|" ] && ok "zgrep / zcat | grep で圧縮ログを直接検索できます。"
+  ng "抽出結果が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  zcat logs/app.log.*.gz | grep FATAL > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  zcat logs/app.log.1.gz | grep FATAL > answer.txt
+  LEARNER
+hints:
+  - "zcat や zgrep は gzip を展開せずに読めます。"
+  - "`zgrep -h FATAL /workspace/logs/app.log.*.gz > /workspace/answer.txt`"

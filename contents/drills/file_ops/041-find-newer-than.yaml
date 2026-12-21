@@ -1,0 +1,41 @@
+id: "drill-file-ops-041"
+category: "file_ops"
+title: "基準ファイルより新しいファイルを探す"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/site` 配下で、`/workspace/last-deploy` より **後に更新された** ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/site/css; for f in index.html about.html css/a.css css/b.css; do echo x > $W/site/$f; touch -d '5 days ago' $W/site/$f; done; touch -d '2 days ago' $W/last-deploy; touch -d '1 day ago' $W/site/about.html $W/site/css/b.css
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  got=$(sort $W/answer.txt 2>/dev/null | tr '\n' ' '); [ "$got" = "/workspace/site/about.html /workspace/site/css/b.css " ] && ok "find -newer 基準ファイル で差分デプロイ対象を洗い出せます。"
+  ng "一覧が違います: ${got:-なし}"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/site -type f -newer /workspace/last-deploy > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/site -type f > answer.txt
+  LEARNER
+hints:
+  - "find には他ファイルとの新しさで比べる条件があります。"
+  - "`find /workspace/site -type f -newer /workspace/last-deploy`"

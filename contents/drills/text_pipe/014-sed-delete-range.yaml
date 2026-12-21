@@ -1,0 +1,43 @@
+id: "drill-text-pipe-014"
+category: "text_pipe"
+title: "行範囲を削除する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/list.txt`（10行）の **3〜5行目を削除した** 内容を `/workspace/answer.txt` に書き出してください（元ファイルは変更しない）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  seq 1 10 | sed 's/^/item-/' > $W/list.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(sed '3,5d' $W/list.txt); got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sed 'N,Md' で行範囲を削除できます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed '3,5d' list.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed '3d;5d' list.txt > answer.txt
+  LEARNER
+hints:
+  - "sed のアドレスは 3,5 のように範囲で書けます。"
+  - "`sed '3,5d' /workspace/list.txt > /workspace/answer.txt`"

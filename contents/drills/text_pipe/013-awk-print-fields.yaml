@@ -1,0 +1,54 @@
+id: "drill-text-pipe-013"
+category: "text_pipe"
+title: "必要な列だけを並べ替えて出力する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/app.log` の **2列目（時刻）と3列目（レベル）** だけを、`10:00:01 INFO` のように半角スペース区切りで全行 `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  cat > $W/app.log <<'EOF'
+  2026-12-20 10:00:01 INFO  web  request id=1 status=200 time=12ms
+  2026-12-20 10:00:02 WARN  db   slow query id=2 time=812ms
+  2026-12-20 10:00:03 ERROR web  upstream timeout id=3 status=504
+  2026-12-20 10:00:04 INFO  web  request id=4 status=200 time=8ms
+  2026-12-20 10:00:05 ERROR db   deadlock detected id=5
+  2026-12-20 10:00:06 INFO  auth login ok user=alice
+  2026-12-20 10:00:07 WARN  auth login failed user=bob
+  2026-12-20 10:00:08 INFO  web  request id=8 status=404 time=3ms
+  2026-12-20 10:00:09 ERROR auth login failed user=bob locked
+  2026-12-20 10:00:10 INFO  web  request id=10 status=200 time=15ms
+  EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(awk '{print $2, $3}' $W/app.log); got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "awk '{print \$2, \$3}' でカンマ区切りの print は空白1つで結合されます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{print $2, $3}' app.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{print $2 $3}' app.log > answer.txt
+  LEARNER
+hints:
+  - "print の引数をカンマで区切ると空白で結合されます。"
+  - "`awk '{print $2, $3}' /workspace/app.log`"

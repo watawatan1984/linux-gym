@@ -1,0 +1,43 @@
+id: "drill-text-pipe-008"
+category: "text_pipe"
+title: "大文字小文字を無視して単語で検索する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/notes.txt` から単語 `error`（`Error` `ERROR` も含む。ただし `errors` や `terror` は含めない）を含む行を `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'An Error occurred\nno errors here\nterror alert\nERROR: disk\nall good\nretry after error.\n' > $W/notes.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'An Error occurred\nERROR: disk\nretry after error.'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "-i で大文字小文字を無視、-w で単語単位の一致です。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -iw error notes.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -i error notes.txt > answer.txt
+  LEARNER
+hints:
+  - "-i と -w を組み合わせます。"
+  - "`grep -iw error /workspace/notes.txt`"

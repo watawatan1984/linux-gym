@@ -1,0 +1,57 @@
+id: "drill-vim-041"
+category: "vim"
+title: "同じ単語を . で繰り返し書き換える"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/schema.sql` の `INT` を **すべて `BIGINT`** に変えて保存してください（cw → . の繰り返しを練習）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/schema.sql)"
+  cat > /workspace/schema.sql <<'DOJO_EOF'
+  id INT,
+  user_id INT,
+  name TEXT,
+  count INT
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/schema.sql ] || ng "/workspace/schema.sql がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  id BIGINT,
+  user_id BIGINT,
+  name TEXT,
+  count BIGINT
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/schema.sql; then rm -f "$exp"; ok ". は直前の変更を繰り返します（* で単語検索 → cw → n.n.）。"; fi
+  rm -f "$exp"
+  ng "schema.sql の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '%s/\<INT\>/BIGINT/g' -c wq /workspace/schema.sql
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1,2s/\<INT\>/BIGINT/' -c wq /workspace/schema.sql
+  LEARNER
+hints:
+  - "* で INT を検索し、cw BIGINT Esc、そのあと n . を繰り返します。"
+  - "`:%s/\\<INT\\>/BIGINT/g` でも可"

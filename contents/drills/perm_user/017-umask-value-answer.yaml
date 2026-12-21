@@ -1,0 +1,41 @@
+id: "drill-perm-user-017"
+category: "perm_user"
+title: "umask から新規ディレクトリの権限を計算する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chmod"]
+prompt: |
+  umask が `0026` のとき、`mkdir` で新しく作られる **ディレクトリの権限**（3桁の数字）を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d " \n" < $W/answer.txt)" = 751 ] && ok "ディレクトリは 777 から umask を引いて 751 です（ファイルは 666 → 640）。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  umask 0026 && mkdir probe && stat -c %a probe > answer.txt && rmdir probe
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 640 > answer.txt
+  LEARNER
+hints:
+  - "ディレクトリの基準は 777、ファイルは 666 です。"
+  - "実際に `umask 0026; mkdir x; stat -c %a x` で確かめられます。"

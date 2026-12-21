@@ -1,0 +1,42 @@
+id: "drill-perm-user-035"
+category: "perm_user"
+title: "ファイルだけを再帰的に 640 にする"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chmod", "linux-find"]
+prompt: |
+  `/workspace/secrets` 配下の **通常ファイルだけ** を 640 にしてください。ディレクトリの権限（750）は変えないこと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/secrets/a/b; for f in x a/y a/b/z; do echo s > $W/secrets/$f; chmod 666 $W/secrets/$f; done; chmod 750 $W/secrets $W/secrets/a $W/secrets/a/b
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for f in x a/y a/b/z; do [ "$(stat -c %a $W/secrets/$f)" = 640 ] || ng "$f が 640 ではありません。"; done
+  for d in . a a/b; do [ "$(stat -c %a $W/secrets/$d)" = 750 ] || ng "ディレクトリ $d の権限が変わっています。"; done
+  ok "find -type f -exec chmod 640 {} + でファイルだけを対象にできます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find secrets -type f -exec chmod 640 {} +
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod -R 640 secrets || true
+  LEARNER
+hints:
+  - "chmod -R はディレクトリも巻き込みます。"
+  - "`find /workspace/secrets -type f -exec chmod 640 {} +`"
