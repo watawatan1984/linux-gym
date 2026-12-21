@@ -7,14 +7,14 @@
 - **実戦辞書**: コマンドとキー操作の解説、自由に試せる練習環境
 - 採点は本物の環境の状態をスクリプトで確認します（記述式の正誤判定ではありません）
 
-計画と設計判断: [改訂計画](docs/plan/enterprise-plan.md) / [ADR](docs/adr/) / [アーキテクチャ](docs/architecture.md) / [脅威モデル](docs/security/threat-model.md) / [運用手順書](docs/operations/runbook.md) / [性能の計測結果](docs/operations/performance.md)
+計画と設計判断: [改訂計画](docs/plan/enterprise-plan.md) / [ADR](docs/adr/) / [アーキテクチャ](docs/architecture.md) / [脅威モデル](docs/security/threat-model.md) / [運用手順書](docs/operations/runbook.md) / [性能の計測結果](docs/operations/performance.md) / [画面のデザインの決まりごと](docs/ui/design-system.md)
 
 ## 構成
 
 | 部分 | 技術 |
 |---|---|
 | サーバー | Go 1.27（標準ライブラリの `net/http`）、単一の静的バイナリ |
-| 画面 | React 19 + TypeScript + Vite、xterm.js（バイナリに埋め込み） |
+| 画面 | React 19 + TypeScript + Vite、xterm.js（バイナリに埋め込み）。デザインの決まりごとは [docs/ui/design-system.md](docs/ui/design-system.md) |
 | DB | SQLite（WAL、pure Go ドライバ） |
 | 学習環境 | ドリル: Docker（硬化済みコンテナ）、シナリオ: Incus |
 | 公開 | `tailscale serve`（tailnet 内のみ） |
