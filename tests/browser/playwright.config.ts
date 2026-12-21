@@ -8,6 +8,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: ".",
   testMatch: /.*\.spec\.ts/,
+  // Screen baselines (ui.spec.ts), made on the Linux CI runner.
+  snapshotPathTemplate: "{testDir}/__screenshots__/{projectName}/{arg}{ext}",
   // Each project logs in as its own user; one drill session per user.
   fullyParallel: false,
   workers: 1,
