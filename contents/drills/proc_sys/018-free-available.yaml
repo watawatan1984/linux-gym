@@ -1,0 +1,43 @@
+id: "drill-proc-sys-018"
+category: "proc_sys"
+title: "利用可能なメモリ量を調べる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-df-du"]
+prompt: |
+  `/proc/meminfo` から **MemAvailable の値（kB の数字だけ）** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  exp=$(awk "/^MemAvailable:/{print \$2}" /proc/meminfo); [ -n "$ans" ] && [ "$ans" -gt 0 ] 2>/dev/null && d=$(( ans > exp ? ans-exp : exp-ans )) && [ "$d" -lt 65536 ] && ok "free の available 列も同じ値を元にしています（free より実態に近い指標です）。"
+  ng "値が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '/^MemAvailable:/{print $2}' /proc/meminfo > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '/^MemTotal:/{print $2}' /proc/meminfo > answer.txt
+  LEARNER
+hints:
+  - "/proc/meminfo の MemAvailable 行です。"
+  - "`awk '/^MemAvailable:/{print $2}' /proc/meminfo`"

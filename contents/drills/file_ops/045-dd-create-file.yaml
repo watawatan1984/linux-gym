@@ -1,0 +1,41 @@
+id: "drill-file-ops-045"
+category: "file_ops"
+title: "指定サイズのファイルを作る"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace/disk.img` を **ちょうど 10MiB（10485760 バイト）** の大きさで作成してください（中身はゼロで構いません）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %s $W/disk.img 2>/dev/null)" = 10485760 ] && ok "dd if=/dev/zero bs=1M count=10 や truncate -s 10M で作れます。"
+  ng "サイズが 10485760 バイトではありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  dd if=/dev/zero of=disk.img bs=1M count=10 status=none
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  dd if=/dev/zero of=disk.img bs=1000000 count=10 status=none
+  LEARNER
+hints:
+  - "1MiB は 1048576 バイトです。"
+  - "`dd if=/dev/zero of=/workspace/disk.img bs=1M count=10`（truncate -s 10M も可）"

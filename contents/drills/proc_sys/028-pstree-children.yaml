@@ -1,0 +1,52 @@
+id: "drill-proc-sys-028"
+category: "proc_sys"
+title: "子プロセスの数を数える"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `pool-master` プロセスの **直接の子プロセスの数** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  cat > $W/bin/pool-master <<'EOF'
+  #!/bin/bash
+  for i in 1 2 3 4 5; do sleep 86400 & done
+  wait
+  EOF
+  chmod 755 $W/bin/pool-master; chown ubuntu:ubuntu $W/bin/pool-master; setsid sudo -u ubuntu $W/bin/pool-master </dev/null >/dev/null 2>&1 & waitp pool-master; for _ in $(seq 1 50); do [ "$(pgrep -cP $(pgrep -x pool-master))" = 5 ] && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = "$(pgrep -cP "$(pgrep -x pool-master)")" ] && ok "pgrep -P 親PID で子プロセスを探せます（pstree -p でも可）。"
+  ng "数が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep -cP "$(pgrep -x pool-master)" > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep -c sleep > answer.txt
+  LEARNER
+hints:
+  - "pgrep -P で親 PID を指定できます。"
+  - "`pgrep -cP $(pgrep -x pool-master)`"

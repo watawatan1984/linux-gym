@@ -1,0 +1,41 @@
+id: "drill-perm-user-016"
+category: "perm_user"
+title: "umask で自分だけが読めるファイルを作る"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chmod"]
+prompt: |
+  **umask を 077 にしたシェルで** `/workspace/private/key.txt` を作成してください（chmod は使わない）。結果の権限は 600 になります。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/private
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %a $W/private/key.txt 2>/dev/null)" = 600 ] && ok "umask 077 なら新規ファイルは 600、ディレクトリは 700 になります。"
+  ng "権限が 600 ではありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  umask 077 && echo secret > private/key.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo secret > private/key.txt
+  LEARNER
+hints:
+  - "umask は「外す」ビットを指定します。"
+  - "`(umask 077; echo secret > /workspace/private/key.txt)`"

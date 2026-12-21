@@ -1,0 +1,47 @@
+id: "drill-proc-sys-048"
+category: "proc_sys"
+title: "端末を閉じても動き続けるように起動する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `/workspace/bin/long-sync 86400` を、**SIGHUP を受けても止まらないように**（nohup で）バックグラウンド起動してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk long-sync
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do pgrep -x long-sync >/dev/null && break; sleep 0.1; done
+  p=$(pgrep -x long-sync | head -n1); [ -n "$p" ] || ng "long-sync が動いていません。"
+  kill -HUP $p; sleep 0.3; [ -d /proc/$p ] && ok "nohup は SIGHUP を無視させます（tmux/screen や systemd-run も選択肢）。"
+  ng "SIGHUP で止まってしまいました（nohup を付けましたか）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./bin/long-sync 86400 >/dev/null 2>&1 &
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ./bin/long-sync 86400 >/dev/null 2>&1 &
+  LEARNER
+hints:
+  - "nohup コマンド & で起動します。"
+  - "`nohup /workspace/bin/long-sync 86400 >/dev/null 2>&1 &`"

@@ -1,0 +1,47 @@
+id: "drill-proc-sys-011"
+category: "proc_sys"
+title: "低い優先度でコマンドを起動する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-ps-top"]
+prompt: |
+  `/workspace/bin/compress-job` を **nice 値 15** で、引数 `86400` を付けてバックグラウンド起動してください（端末を閉じても止まらないよう nohup も付けると良い）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk compress-job
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do pgrep -x compress-job >/dev/null && break; sleep 0.1; done
+  p=$(pgrep -x compress-job | head -n1); [ -n "$p" ] || ng "compress-job が動いていません。"
+  [ "$(ps -o ni= -p $p | tr -d " ")" = 15 ] && ok "nice -n 15 コマンド で最初から低い優先度で起動できます。"
+  ng "nice 値が 15 ではありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup nice -n 15 ./bin/compress-job 86400 >/dev/null 2>&1 &
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./bin/compress-job 86400 >/dev/null 2>&1 &
+  LEARNER
+hints:
+  - "nice -n 値 コマンド で起動します。"
+  - "`nohup nice -n 15 /workspace/bin/compress-job 86400 &`"

@@ -1,0 +1,58 @@
+id: "drill-vim-035"
+category: "vim"
+title: "別ファイルの内容を取り込む（:r）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-modes-save"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/nginx.conf` の **2行目の後ろ** に `/workspace/snippet.conf` の内容を取り込んで保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '    gzip on;\n    gzip_types text/css;\n' > /workspace/snippet.conf
+  mkdir -p "$(dirname /workspace/nginx.conf)"
+  cat > /workspace/nginx.conf <<'DOJO_EOF'
+  http {
+      include mime.types;
+  }
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/nginx.conf ] || ng "/workspace/nginx.conf がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  http {
+      include mime.types;
+      gzip on;
+      gzip_types text/css;
+  }
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/nginx.conf; then rm -f "$exp"; ok ":r ファイル でカーソル行の下に取り込めます（:r !cmd でコマンド出力も）。"; fi
+  rm -f "$exp"
+  ng "nginx.conf の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2r /workspace/snippet.conf' -c wq /workspace/nginx.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '$r /workspace/snippet.conf' -c wq /workspace/nginx.conf
+  LEARNER
+hints:
+  - ":2r ファイル名 で2行目の下に読み込みます。"
+  - "`:2r /workspace/snippet.conf` → `:wq`"

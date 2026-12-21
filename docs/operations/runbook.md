@@ -61,15 +61,33 @@ sudo linuxgym-admin user:passwd watayoshi      # 変更すると既存のログ�
 
 ## 5. シナリオモード（Incus）を有効にする
 
-シナリオは既定で無効です。同梱のシナリオは `status: draft`（実機検証前）なので、有効にしても一覧には出ません。
+シナリオは既定で無効です。同梱の 10 本はすべて `ready` で、CI（`scenarios` ジョブ）が実 Incus 上で品質ゲート（§5.2）を通しています。
+手順は `scripts/ci/incus-lab-setup.sh` と同じです（CI はこのスクリプトで実行しています。**本番サーバーでは実行しないこと**。Incus を初期化します）。
 
-1. Incus を入れて初期化する（ストレージは btrfs か zfs を推奨。ルートディスクの容量上限が効くため）: `apt install -y incus && incus admin init`
-2. 専用プロジェクトを作る: `incus project create linuxgym -c features.images=true -c features.profiles=true`
-3. ベースイメージを作る: `sudo LINUXGYM_INCUS_PROJECT=linuxgym images/incus/build-base.sh`
+1. Incus を入れて初期化する（ストレージは btrfs か zfs。ルートディスクの容量上限とスナップショットが効くため）: `apt install -y incus btrfs-progs && incus admin init`
+2. 専用プロジェクトを作る: `incus project create linuxgym -c features.images=true -c features.profiles=true -c features.storage.volumes=true`
+3. ベースイメージを作る（Docker で digest 固定の ubuntu:24.04 から作り、Incus へ取り込みます。外部のイメージサーバーは使いません）: `sudo make image-incus`（= `images/incus/build-images.sh`。`dojo-ubuntu-2404` と `dojo-ubuntu-2404-nas` ができます）
 4. サービスユーザーに Incus の権限を与える: `sudo usermod -aG incus-admin linuxgym`（Docker と同じく root 相当です。ADR-0004）
 5. 設定で `LINUXGYM_INCUS_ENABLED=true` にして `sudo systemctl restart linuxgym`
 6. `sudo linuxgym-admin doctor` で Incus が `OK` になることを確認する。
-7. シナリオを `ready` にする前に、そのシナリオの setup → verify（不合格）→ solution → verify（合格）を手で確認する。
+7. §5.2 の品質ゲートをこのホストで通す。
+
+### 5.1 NAS シナリオ（特権コンテナ・ADR-0005）
+
+- `sudo ./deploy/install.sh --binary ... --enable-nas` で loop プール（`/dev/loop10..19`、既定 1 GiB のスパースファイル。シナリオの `block_devices.size_mb` は必要な最小サイズで、プールの各デバイスはそれ以上にしてください）、udev 規則、ホストの mdadm 自動組み立て無効（`AUTO -all`）を入れ、`LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS=true` にします。
+- NAS インスタンスには、渡したディスク（`/dev/xvdX`）と md デバイス（メジャー番号 9）だけを開ける許可（`raw.lxc`）と、そこからの ext4 マウントだけを許す AppArmor 規則（`raw.apparmor`）が付きます。
+- **NAS ラボは同時に 1 つだけ**です。`/dev/md0` などの md 名はコンテナではなくホストのカーネルに属するため、2 つ同時に動かすとお互いのアレイが見えてしまいます。2 人目には「ほかの NAS ラボが実行中」と表示されます。
+- 終了・リセット時はインスタンス内でアンマウントと `mdadm --stop` をしてから破棄し、次の利用前に loop デバイスの先頭と末尾を消去します。ホストがまだ掴んでいる loop デバイスは自動で隔離（貸し出さない）されます。
+
+### 5.2 シナリオの品質ゲート
+
+```bash
+sudo bash -c 'set -a; . /etc/linuxgym/linuxgym.env; set +a; linuxgym scenarios:test -v'                 # 全シナリオ
+sudo bash -c 'set -a; . /etc/linuxgym/linuxgym.env; set +a; linuxgym scenarios:test -filter nas-03 -v'   # 1 本だけ
+```
+- 学習者と同じアプリの処理で、シナリオごとに **開始（構築＋セットアップ＋スナップショット）→ 未対応で不合格 → 誤答（`wrong.sh`）で不合格 → リセットで不合格 → 模範解答（`solution.sh`）で合格 → 振り返りクイズ（正解番号）→ インスタンス破棄** を確認します。
+- 専用の使い捨て DB を使うので、学習者のデータには触れません。NAS シナリオは 1 本ずつ順番に動きます。
+- 新しいシナリオを `ready` にするには `wrong.sh`（もっともらしいが不十分な対処）が必須です。
 
 ## 6. 更新
 
@@ -84,7 +102,7 @@ sudo ./deploy/install.sh --binary dist/linuxgym-linux-arm64   # チェックサ�
 
 ### 6.2 ドリル用イメージの更新
 1. §3-2 と同じ手順で新しいイメージを作り、新しい digest を控える。
-2. CI と同じ品質ゲートを本番イメージで通す: `sudo linuxgym-admin contents:test -dir /opt/linuxgym/contents -image <新digest>`（検証用コンテナを 1 つ作って全ドリルを回し、終わると削除します。実行中にサービスを再起動すると、起動時の突合で検証用コンテナが消されて失敗するので、その場合はやり直してください）
+2. CI と同じ品質ゲートを本番イメージで通す: `sudo linuxgym-admin contents:test -dir /opt/linuxgym/contents -image <新digest>`（検証用コンテナを `-workers` 個（既定 4）作って全ドリルを並列に回し、終わると削除します。320 問で数分です。実行中にサービスを再起動すると、起動時の突合で検証用コンテナが消されて失敗するので、その場合はやり直してください）
 3. 設定の `LINUXGYM_DRILL_IMAGE` を書き換えて `sudo systemctl restart linuxgym`。進行中のセッションは古いイメージのまま終わるまで動きます。
 4. 古いイメージは、それを使うコンテナがなくなってから削除する: `docker ps -a --filter label=io.linuxgym.app=linuxgym`
 

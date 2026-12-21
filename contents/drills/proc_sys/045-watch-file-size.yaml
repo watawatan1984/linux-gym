@@ -1,0 +1,52 @@
+id: "drill-proc-sys-045"
+category: "proc_sys"
+title: "ファイルの増加速度を確認する"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace/run/growing.log` には何かが書き込み続けています。**書き込んでいるプロセスの名前** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mkdir -p $W/run; chown ubuntu:ubuntu $W/run; cat > $W/bin/log-spammer <<'EOF'
+  #!/bin/bash
+  exec >> /workspace/run/growing.log
+  while :; do echo spam; sleep 0.2; done
+  EOF
+  chmod 755 $W/bin/log-spammer; chown ubuntu:ubuntu $W/bin/log-spammer; mk idle-proc; spawn idle-proc 86400; setsid sudo -u ubuntu $W/bin/log-spammer </dev/null >/dev/null 2>&1 & waitp log-spammer
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = log-spammer ] && ok "lsof ファイル名 で書き込み中のプロセスが分かります。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  lsof -Fc /workspace/run/growing.log | sed -n 's/^c//p' | head -n1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo idle-proc > answer.txt
+  LEARNER
+hints:
+  - "lsof でファイルを開いているプロセスを調べます。"
+  - "`lsof /workspace/run/growing.log`"

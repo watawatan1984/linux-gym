@@ -1,0 +1,44 @@
+id: "drill-proc-sys-021"
+category: "proc_sys"
+title: "ロードアベレージ（1分）を調べる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-ps-top"]
+prompt: |
+  `/proc/loadavg` から **直近1分のロードアベレージ** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  grep -Eq "^[0-9]+\.[0-9]{2}$" <<<"$ans" || ng "ロードアベレージの形式（例: 0.42）ではありません。"
+  exp=$(cut -d" " -f1 /proc/loadavg); awk -v a="$ans" -v e="$exp" "BEGIN{d=a-e; if(d<0)d=-d; exit !(d<=0.5)}" && ok "uptime や /proc/loadavg の最初の数字が1分平均です。"
+  ng "値が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -d' ' -f1 /proc/loadavg > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -d' ' -f4 /proc/loadavg > answer.txt
+  LEARNER
+hints:
+  - "/proc/loadavg の1列目です。"
+  - "`cut -d' ' -f1 /proc/loadavg`（uptime でも可）"

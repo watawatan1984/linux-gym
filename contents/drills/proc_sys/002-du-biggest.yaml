@@ -26,6 +26,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c 'cd /workspace/data && du -s -- */ | sort -n | tail -n 1 | awk "{print \$2}" | tr -d / > /workspace/answer.txt'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd /workspace/data && du -s -- */ | sort -n | head -n 1 | awk '{print $2}' | tr -d / > /workspace/answer.txt
+  LEARNER
 hints:
   - "`du -sh /workspace/data/*` で各ディレクトリの合計を表示できます。"
   - "`du -s /workspace/data/* | sort -n | tail -n 1`"

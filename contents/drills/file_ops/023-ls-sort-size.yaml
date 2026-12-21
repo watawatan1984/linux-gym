@@ -1,0 +1,41 @@
+id: "drill-file-ops-023"
+category: "file_ops"
+title: "一番大きいファイル名を ls で調べる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/files` 直下で **サイズが最も大きいファイル** の名前だけを `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/files; head -c 1000 /dev/zero > $W/files/alpha.bin; head -c 9000 /dev/zero > $W/files/gamma.bin; head -c 4000 /dev/zero > $W/files/beta.bin; head -c 100 /dev/zero > $W/files/zeta.bin
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d ' \n' < $W/answer.txt 2>/dev/null)" = gamma.bin ] && ok "ls -S でサイズ順（大きい順）に並びます。"
+  ng "答えが違います。ls -lS で並べてみましょう。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls -S files | head -n1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls files | head -n1 > answer.txt
+  LEARNER
+hints:
+  - "ls にはサイズ順に並べるオプションがあります。"
+  - "`ls -S /workspace/files | head -n 1 > /workspace/answer.txt`"

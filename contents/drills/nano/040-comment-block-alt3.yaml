@@ -1,0 +1,63 @@
+id: "drill-nano-040"
+category: "nano"
+title: "複数行をまとめてコメントアウトする（Alt+3）"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["nano-cut-copy-undo"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/smb.conf` の `[old_share]` セクション（3行）を **行頭に `#` を付けて** コメントアウトし保存してください（`Alt+A` で範囲選択 → `Alt+3`）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/smb.conf)"
+  cat > /workspace/smb.conf <<'DOJO_EOF'
+  [global]
+     workgroup = WORKGROUP
+  [old_share]
+     path = /srv/old
+     read only = yes
+  [public]
+     path = /srv/public
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/smb.conf ] || ng "/workspace/smb.conf がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  [global]
+     workgroup = WORKGROUP
+  #[old_share]
+  #   path = /srv/old
+  #   read only = yes
+  [public]
+     path = /srv/public
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/smb.conf; then rm -f "$exp"; ok "Alt+3 は選択範囲（または現在行）のコメントを切り替えます。"; fi
+  rm -f "$exp"
+  ng "smb.conf の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '3,5s/^/#/' /workspace/smb.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '3s/^/#/' /workspace/smb.conf
+  LEARNER
+hints:
+  - "`[old_share]` の行で `Alt+A` を押してから2行下まで選びます。"
+  - "範囲選択して `Alt+3`"

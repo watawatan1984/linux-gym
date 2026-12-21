@@ -1,0 +1,43 @@
+id: "drill-file-ops-058"
+category: "file_ops"
+title: "0バイトのファイルを探して削除する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/uploads` 配下の **0バイトのファイル** をすべて削除してください（中身のあるファイルとディレクトリは残す）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/uploads/2026/12 $W/uploads/empty-dir; : > $W/uploads/a.jpg; : > $W/uploads/2026/12/b.jpg; echo data > $W/uploads/c.jpg; echo d > $W/uploads/2026/d.jpg
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -n "$(find $W/uploads -type f -empty)" ] && ng "0バイトのファイルが残っています。"
+  [ -f $W/uploads/c.jpg ] && [ -f $W/uploads/2026/d.jpg ] || ng "中身のあるファイルまで消えています。"
+  [ -d $W/uploads/empty-dir ] || ng "ディレクトリまで消えています（-type f を付けましたか？）。"
+  ok "find -type f -empty -delete で空ファイルだけを掃除できます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find uploads -type f -empty -delete
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find uploads -empty -delete
+  LEARNER
+hints:
+  - "-empty はディレクトリにもマッチします。種類も絞りましょう。"
+  - "`find /workspace/uploads -type f -empty -delete`"

@@ -1,0 +1,43 @@
+id: "drill-text-pipe-038"
+category: "text_pipe"
+title: "awk で行番号を付けて出力する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/todo.txt` の各行の先頭に **行番号とコロン** を付けて（例: `1:buy milk`）`/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'buy milk\nfix bug\nwrite docs\n' > $W/todo.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'1:buy milk\n2:fix bug\n3:write docs'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "awk の NR は現在の行番号です（nl や grep -n でも可）。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{print NR":"$0}' todo.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{print NR": "$0}' todo.txt > answer.txt
+  LEARNER
+hints:
+  - "$0 は行全体です。"
+  - "`awk '{print NR\":\"$0}' /workspace/todo.txt`"

@@ -30,6 +30,13 @@ solution_script: |
   set -euo pipefail
   sudo -u ubuntu bash -c "lsof -nP +L1 2>/dev/null | awk '/huge.log/ {print \$2; exit}' > /workspace/answer.txt"
   test -s /workspace/answer.txt
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 1 > /workspace/answer.txt
+  LEARNER
 hints:
   - "削除済みでも開かれているファイルは lsof の出力で `(deleted)` と表示されます。"
   - "`lsof +L1` でリンク数0（削除済み）のファイルを開いているプロセスを一覧できます。"

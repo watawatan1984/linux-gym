@@ -1,0 +1,43 @@
+id: "drill-file-ops-019"
+category: "file_ops"
+title: "xz 圧縮でアーカイブする"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-tar"]
+prompt: |
+  `/workspace/reports` ディレクトリを **xz 圧縮** の `/workspace/reports.tar.xz` にまとめてください。アーカイブ内のパスは `reports/...` で始めます。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/reports; for m in 01 02 03; do seq 1 200 > $W/reports/2026-$m.csv; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/reports.tar.xz ] || ng "reports.tar.xz がありません。"
+  file -b $W/reports.tar.xz | grep -qi xz || ng "xz 形式ではありません: $(file -b $W/reports.tar.xz)"
+  list=$(tar -tJf $W/reports.tar.xz | sort); echo "$list" | grep -qx 'reports/2026-02.csv' || ng "アーカイブ内のパスが reports/... になっていません。"
+  ok "tar -cJf で xz 圧縮できます（-z は gzip, -j は bzip2）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -cJf reports.tar.xz reports
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -czf reports.tar.xz reports
+  LEARNER
+hints:
+  - "xz を使う tar のオプションは大文字の J です。"
+  - "`tar -cJf /workspace/reports.tar.xz -C /workspace reports`"

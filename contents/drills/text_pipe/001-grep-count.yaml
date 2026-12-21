@@ -26,6 +26,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c 'grep -c ERROR /workspace/app.log > /workspace/answer.txt'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -ci error /workspace/app.log > /workspace/answer.txt
+  LEARNER
 hints:
   - "grep には一致した行数だけを出すオプションがあります。"
   - "`grep -c ERROR /workspace/app.log > /workspace/answer.txt`"

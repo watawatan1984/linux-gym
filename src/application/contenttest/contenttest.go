@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/watawatan1984/linux-gym/src/application/labops"
@@ -25,8 +26,16 @@ type Report struct {
 	Duration time.Duration
 }
 
-// RunDrills runs the check for every drill whose id matches filter ("" = all).
+// RunDrills runs the check for every drill whose id matches filter ("" = all)
+// on one instance.
 func RunDrills(ctx context.Context, rt sandbox.Runtime, ref sandbox.Ref, cat *content.Catalog, filter string) []Report {
+	return RunDrillsOn(ctx, rt, []sandbox.Ref{ref}, cat, filter)
+}
+
+// RunDrillsOn spreads the drills over several instances (one worker per
+// instance, drills on one instance run sequentially like a learner's set)
+// and returns the reports sorted by id.
+func RunDrillsOn(ctx context.Context, rt sandbox.Runtime, refs []sandbox.Ref, cat *content.Catalog, filter string) []Report {
 	ids := make([]string, 0, len(cat.Drills))
 	for id := range cat.Drills {
 		if filter == "" || strings.Contains(id, filter) {
@@ -34,18 +43,31 @@ func RunDrills(ctx context.Context, rt sandbox.Runtime, ref sandbox.Ref, cat *co
 		}
 	}
 	sort.Strings(ids)
-	out := make([]Report, 0, len(ids))
-	for _, id := range ids {
-		start := time.Now()
-		r := Report{ID: id}
-		if err := checkDrill(ctx, rt, ref, cat.Drills[id]); err != nil {
-			r.Problem = err.Error()
-		} else {
-			r.OK = true
-		}
-		r.Duration = time.Since(start)
-		out = append(out, r)
+	out := make([]Report, len(ids))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for _, ref := range refs {
+		wg.Add(1)
+		go func(ref sandbox.Ref) {
+			defer wg.Done()
+			for i := range jobs {
+				start := time.Now()
+				r := Report{ID: ids[i]}
+				if err := checkDrill(ctx, rt, ref, cat.Drills[ids[i]]); err != nil {
+					r.Problem = err.Error()
+				} else {
+					r.OK = true
+				}
+				r.Duration = time.Since(start)
+				out[i] = r
+			}
+		}(ref)
 	}
+	for i := range ids {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
 	return out
 }
 
@@ -62,6 +84,26 @@ func checkDrill(ctx context.Context, rt sandbox.Runtime, ref sandbox.Ref, d *con
 	}
 	if strings.TrimSpace(before.Output) == "" {
 		return fmt.Errorf("verify fails silently; it must explain what is wrong")
+	}
+	// A plausible wrong answer must be rejected too (lenient graders).
+	if d.WrongScript == "" {
+		return fmt.Errorf("no wrong_script")
+	}
+	if err := labops.MustRun(ctx, rt, ref, "wrong answer", d.WrongScript, labops.SetupTimeout); err != nil {
+		return err
+	}
+	wrong, err := labops.RunScript(ctx, rt, ref, d.VerifyScript, labops.VerifyTimeout)
+	if err != nil {
+		return fmt.Errorf("verify (wrong answer): %w", err)
+	}
+	if wrong.Passed() {
+		return fmt.Errorf("verify accepts the wrong answer (false pass): %q", wrong.Output)
+	}
+	if strings.TrimSpace(wrong.Output) == "" {
+		return fmt.Errorf("verify rejects the wrong answer silently; it must explain what is wrong")
+	}
+	if err := labops.Prepare(ctx, rt, ref, d.SetupScript); err != nil {
+		return fmt.Errorf("prepare after wrong answer: %w", err)
 	}
 	if d.SolutionScript == "" {
 		return fmt.Errorf("no solution_script")

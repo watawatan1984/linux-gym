@@ -1,0 +1,41 @@
+id: "drill-file-ops-057"
+category: "file_ops"
+title: "複数ファイルの合計行数を出す"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/src` 直下の `*.py` ファイルの **合計行数** を数字だけで `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/src; seq 1 120 > $W/src/a.py; seq 1 45 > $W/src/b.py; seq 1 35 > $W/src/c.py; seq 1 999 > $W/src/notes.md
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d ' \n' < $W/answer.txt 2>/dev/null)" = 200 ] && ok "cat *.py | wc -l、または wc -l *.py の total 行で合計できます。"
+  ng "合計が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat src/*.py | wc -l > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat src/* | wc -l > answer.txt
+  LEARNER
+hints:
+  - "wc -l は複数ファイルを渡すと最後に合計を出します。"
+  - "`cat /workspace/src/*.py | wc -l > /workspace/answer.txt`"

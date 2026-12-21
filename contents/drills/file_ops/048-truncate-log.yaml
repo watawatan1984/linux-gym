@@ -1,0 +1,43 @@
+id: "drill-file-ops-048"
+category: "file_ops"
+title: "ファイルを削除せずに空にする"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace/app.log` を **削除せずに中身だけ空（0バイト）** にしてください（inode を変えないこと）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  seq 1 10000 > $W/app.log; stat -c %i $W/app.log > /tmp/.inode-app-log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/app.log ] || ng "app.log が消えています。"
+  [ -s $W/app.log ] && ng "app.log が空になっていません。"
+  [ "$(stat -c %i $W/app.log)" = "$(cat /tmp/.inode-app-log)" ] || ng "ファイルが作り直されています（inode が変わりました）。"
+  ok ": > file や truncate -s 0 なら、開いているプロセスがいても安全に空にできます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  : > app.log
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm app.log && touch app.log
+  LEARNER
+hints:
+  - "rm してから作り直すと別のファイル（inode）になります。"
+  - "`: > /workspace/app.log` または `truncate -s 0 /workspace/app.log`"

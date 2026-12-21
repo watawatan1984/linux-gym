@@ -15,9 +15,9 @@
 # ============================================================
 
 .PHONY: help bootstrap env-check dev-up dev-down dev-restart dev-logs dev-status \
-        build release image-drill web-install web-build web-test \
+        build release image-drill image-incus web-install web-build web-test \
         fmt-check vet test test-unit test-integration test-e2e test-all \
-        contents-validate contents-test spec-check spec-list docs docs-check \
+        contents-validate contents-test scenarios-test browser-test spec-check spec-list docs docs-check \
         redmine-sync redmine-check slack-notify slack-check clean check
 
 SHELL := /bin/bash
@@ -92,6 +92,9 @@ release: web-build ## linux/amd64・arm64 のバイナリと SHA256SUMS を dist
 image-drill: ## ドリル用サンドボックスイメージをビルド
 	docker build -t $(DRILL_IMAGE) images/drill
 
+image-incus: ## シナリオ用 Incus ベースイメージをビルドして linuxgym プロジェクトへ取り込む (要 docker + incus-admin)
+	images/incus/build-images.sh
+
 # ---------------------------------------------------------------------------
 # テスト (TDD)
 # ---------------------------------------------------------------------------
@@ -121,8 +124,14 @@ test-e2e: image-drill ## E2E テスト (HTTP + WebSocket 端末 + 実 Docker)
 
 test-all: test test-integration test-e2e ## すべてのテスト
 
-contents-test: image-drill ## 全ドリルを実コンテナで「未回答=不合格 / 模範解答=合格」検証
-	$(GO) run ./cmd/linuxgym contents:test -dir contents -image $(DRILL_IMAGE)
+contents-test: image-drill ## 全ドリルを実コンテナで「未回答=不合格 / 誤答=不合格 / 模範解答=合格」検証
+	$(GO) run ./cmd/linuxgym contents:test -dir contents -image $(DRILL_IMAGE) -workers 6
+
+scenarios-test: build ## 全シナリオを実 Incus で検証 (開始→誤答→リセット→模範解答→クイズ)。LINUXGYM_* の設定が必要
+	./bin/linuxgym scenarios:test -v
+
+browser-test: ## 実ブラウザ E2E (Chromium/Firefox/WebKit/モバイル)。起動中のサービスと LINUXGYM_E2E_PASSWORD が必要
+	cd tests/browser && npm ci --no-audit --no-fund && npx playwright test
 
 # ---------------------------------------------------------------------------
 # 仕様駆動開発 (Spec Driven Development)

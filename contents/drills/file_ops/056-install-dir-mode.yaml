@@ -1,0 +1,43 @@
+id: "drill-file-ops-056"
+category: "file_ops"
+title: "権限付きでディレクトリを作る"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/secrets` ディレクトリを **作成と同時に権限 700** で作ってください（作ってから chmod でも構いませんが、結果が 700 であること）。中に何も入れないこと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -d $W/secrets ] || ng "secrets がありません。"
+  [ "$(stat -c %a $W/secrets)" = 700 ] || ng "権限が 700 ではありません（$(stat -c %a $W/secrets)）。"
+  [ -z "$(ls -A $W/secrets)" ] || ng "secrets は空にしてください。"
+  ok "mkdir -m 700 や install -d -m 700 で最初から絞った権限にできます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir -m 700 secrets
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir secrets
+  LEARNER
+hints:
+  - "mkdir には作成時の権限を指定する -m があります。"
+  - "`mkdir -m 700 /workspace/secrets`"

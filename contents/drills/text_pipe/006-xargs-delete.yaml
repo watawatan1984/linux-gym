@@ -23,6 +23,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c "find /workspace/tmp -type f -name '*.tmp' -print0 | xargs -0 rm -f"
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/tmp -type f -name '*.tmp' | xargs rm -f || true
+  LEARNER
 hints:
   - "空白区切りではなく NUL 区切りで受け渡すと安全です。"
   - "`find /workspace/tmp -type f -name '*.tmp' -print0 | xargs -0 rm -f`"

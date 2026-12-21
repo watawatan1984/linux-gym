@@ -1,0 +1,43 @@
+id: "drill-perm-user-027"
+category: "perm_user"
+title: "実行はできるが読めないディレクトリの意味を確かめる"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/vault` を **中のファイル名は一覧できないが、名前を知っていれば中のファイルを開ける** 状態にしてください（other に x だけ、r なし。結果 711）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/vault; echo t > $W/vault/known.txt; chmod 644 $W/vault/known.txt; chmod 700 $W/vault
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %a $W/vault)" = 711 ] || ng "vault の権限が $(stat -c %a $W/vault) です。"
+  sudo -u nobody cat $W/vault/known.txt >/dev/null 2>&1 || ng "nobody が known.txt を開けません。"
+  sudo -u nobody ls $W/vault >/dev/null 2>&1 && ng "nobody が一覧できてしまいます。"
+  ok "ディレクトリの x は「通過」、r は「一覧」の権限です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 711 vault
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 755 vault
+  LEARNER
+hints:
+  - "ディレクトリの r と x は意味が違います。"
+  - "`chmod 711 /workspace/vault`"

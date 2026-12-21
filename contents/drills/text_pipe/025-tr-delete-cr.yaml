@@ -1,0 +1,42 @@
+id: "drill-text-pipe-025"
+category: "text_pipe"
+title: "Windows 改行（CRLF）を Unix 改行に直す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/deploy.sh` は Windows で編集されたため改行が CRLF になっていて実行できません。**`\r` を取り除いて** ファイルを直してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/sh\r\necho deploy\r\n' > $W/deploy.sh; chmod +x $W/deploy.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  grep -q $'\r' $W/deploy.sh && ng "まだ \\r が残っています。"
+  [ "$(sudo -u ubuntu $W/deploy.sh 2>&1)" = deploy ] || ng "スクリプトが実行できません。"
+  ok "tr -d '\\r'、sed -i 's/\\r$//'、dos2unix などで直せます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/\r$//' deploy.sh
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '1s/\r$//' deploy.sh
+  LEARNER
+hints:
+  - "CR は \\r です。全行から取り除きます。"
+  - "`sed -i 's/\\r$//' /workspace/deploy.sh`"

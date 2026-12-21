@@ -1,0 +1,42 @@
+id: "drill-perm-user-008"
+category: "perm_user"
+title: "その他ユーザーの権限をすべて外す"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/payroll.csv`（現在 666）から **その他（other）の権限だけ** をすべて外してください。所有者とグループの権限は変えないこと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo pay > $W/payroll.csv; chmod 666 $W/payroll.csv
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  mode(){ stat -c %a "$1"; }
+  [ "$(mode $W/payroll.csv)" = 660 ] && ok "chmod o= や o-rwx で other を空にできます。"
+  ng "権限が $(mode $W/payroll.csv) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod o= payroll.csv
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 600 payroll.csv
+  LEARNER
+hints:
+  - "o= と書くと other を空にできます。"
+  - "`chmod o-rwx /workspace/payroll.csv`"

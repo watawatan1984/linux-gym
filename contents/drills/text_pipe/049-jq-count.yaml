@@ -1,0 +1,42 @@
+id: "drill-text-pipe-049"
+category: "text_pipe"
+title: "JSON 配列の要素数を数える"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/users.json`（ユーザーの配列）の **要素数** を数字だけで `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '[{"id":1},{"id":2},{"id":3},{"id":4},{"id":5},{"id":6}]\n' > $W/users.json
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  [ "$(tr -d " \n" < $W/answer.txt)" = 6 ] && ok "jq length で配列の長さを取れます。"
+  ng "値が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq length users.json > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  wc -l < users.json > answer.txt
+  LEARNER
+hints:
+  - "jq には長さを返す関数があります。"
+  - "`jq length /workspace/users.json`"

@@ -1,0 +1,58 @@
+id: "drill-vim-045"
+category: "vim"
+title: "パターンが現れる行まで削除する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/mail.txt` の先頭から、**`Subject:` で始まる行の直前まで** を削除して保存してください（Subject 行以降は残す）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/mail.txt)"
+  cat > /workspace/mail.txt <<'DOJO_EOF'
+  Received: from a
+  Received: from b
+  DKIM-Signature: x
+  Subject: Weekly report
+
+  Hello team
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/mail.txt ] || ng "/workspace/mail.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  Subject: Weekly report
+
+  Hello team
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/mail.txt; then rm -f "$exp"; ok "d/パターン で検索位置の直前まで削除できます。"; fi
+  rm -f "$exp"
+  ng "mail.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1,/^Subject:/-1d' -c wq /workspace/mail.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1,/^Subject:/d' -c wq /workspace/mail.txt
+  LEARNER
+hints:
+  - "gg で先頭に戻り d/^Subject: です。"
+  - "`gg` → `d/^Subject:` → Enter → `:wq`"

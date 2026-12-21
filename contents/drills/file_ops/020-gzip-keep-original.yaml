@@ -1,0 +1,43 @@
+id: "drill-file-ops-020"
+category: "file_ops"
+title: "元ファイルを残したまま gzip 圧縮する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-tar"]
+prompt: |
+  `/workspace/dump.sql` を gzip で圧縮して `/workspace/dump.sql.gz` を作ってください。**元の dump.sql も残す** こと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  seq 1 5000 | sed 's/^/INSERT INTO t VALUES(/;s/$/);/' > $W/dump.sql
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/dump.sql ] || ng "元の dump.sql が消えています。"
+  [ -f $W/dump.sql.gz ] || ng "dump.sql.gz がありません。"
+  cmp -s <(gzip -dc $W/dump.sql.gz) $W/dump.sql || ng "dump.sql.gz の中身が元ファイルと一致しません。"
+  ok "gzip -k（--keep）で元ファイルを残せます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  gzip -k dump.sql
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  gzip dump.sql
+  LEARNER
+hints:
+  - "gzip は通常、元ファイルを置き換えます。残すオプションがあります。"
+  - "`gzip -k /workspace/dump.sql`"

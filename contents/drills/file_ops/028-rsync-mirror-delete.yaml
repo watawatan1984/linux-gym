@@ -1,0 +1,41 @@
+id: "drill-file-ops-028"
+category: "file_ops"
+title: "rsync でディレクトリを完全に同期する"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-rsync"]
+prompt: |
+  `/workspace/src/` の中身を `/workspace/dst/` に同期してください。**dst にだけ存在する古いファイルは削除** し、src と dst の中身を完全に一致させること。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/src/sub $W/dst; echo 1 > $W/src/a; echo 2 > $W/src/sub/b; echo stale > $W/dst/old.txt; echo old > $W/dst/a
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  diff -r $W/src $W/dst >/dev/null 2>&1 && ok "rsync -a --delete src/ dst/ で完全同期。--delete は本番では -n（dry-run）で確認してから！"
+  ng "src と dst が一致していません（末尾の / と --delete を確認）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -a --delete src/ dst/
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -a src/ dst/
+  LEARNER
+hints:
+  - "dst 側の余計なファイルを消すオプションが必要です。src の末尾の / にも意味があります。"
+  - "`rsync -a --delete /workspace/src/ /workspace/dst/`"

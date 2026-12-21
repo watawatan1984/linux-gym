@@ -1,0 +1,41 @@
+id: "drill-perm-user-011"
+category: "perm_user"
+title: "グループだけを変える"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-chown"]
+prompt: |
+  `/workspace/logs` ディレクトリとその中身すべての **グループを `adm`** に変更してください（所有者は変えない）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/logs/old; echo a > $W/logs/a.log; echo b > $W/logs/old/b.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for p in logs logs/a.log logs/old logs/old/b.log; do [ "$(stat -c %U:%G $W/$p)" = ubuntu:adm ] || ng "$p が $(stat -c %U:%G $W/$p) です。"; done
+  ok "chgrp -R（または chown -R :adm）で再帰的にグループを変えられます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chgrp -R adm logs
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chgrp adm logs
+  LEARNER
+hints:
+  - "中身も含めるには再帰オプションが必要です。"
+  - "`sudo chgrp -R adm /workspace/logs`"

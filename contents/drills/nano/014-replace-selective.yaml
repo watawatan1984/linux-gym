@@ -1,0 +1,55 @@
+id: "drill-nano-014"
+category: "nano"
+title: "置換で一部だけ Yes にする"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["nano-search-replace"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/fstab` の `defaults` のうち **`/data` 行のものだけ** を `defaults,nofail` にして保存してください（置換確認で Y と N を使い分けます）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/fstab)"
+  cat > /workspace/fstab <<'DOJO_EOF'
+  UUID=aaa / ext4 defaults 0 1
+  UUID=bbb /data ext4 defaults 0 2
+  UUID=ccc /boot ext4 defaults 0 2
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/fstab ] || ng "/workspace/fstab がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  UUID=aaa / ext4 defaults 0 1
+  UUID=bbb /data ext4 defaults,nofail 0 2
+  UUID=ccc /boot ext4 defaults 0 2
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/fstab; then rm -f "$exp"; ok "置換確認は Y（置換）・N（飛ばす）・A（全部）・^C（中止）です。"; fi
+  rm -f "$exp"
+  ng "fstab の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/ \/data /s/defaults/defaults,nofail/' /workspace/fstab
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/defaults/defaults,nofail/' /workspace/fstab
+  LEARNER
+hints:
+  - "1件目は N、2件目は Y、3件目は N です。"
+  - "`Ctrl+\\` → `defaults` → `defaults,nofail` → N, Y, N"

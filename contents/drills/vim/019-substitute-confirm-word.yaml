@@ -1,0 +1,55 @@
+id: "drill-vim-019"
+category: "vim"
+title: "単語単位で置換する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-search-replace"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/names.txt` の単語 `cat` だけを `dog` に置換して保存してください（`catalog` や `concat` は変えない）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/names.txt)"
+  cat > /workspace/names.txt <<'DOJO_EOF'
+  cat catalog
+  concat cat
+  the cat sat
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/names.txt ] || ng "/workspace/names.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  dog catalog
+  concat dog
+  the dog sat
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/names.txt; then rm -f "$exp"; ok "\\< と \\> は単語境界です。"; fi
+  rm -f "$exp"
+  ng "names.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '%s/\<cat\>/dog/g' -c wq /workspace/names.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c %s/cat/dog/g -c wq /workspace/names.txt
+  LEARNER
+hints:
+  - "単語境界 \\< \\> を使います。"
+  - "`:%s/\\<cat\\>/dog/g` → `:wq`"

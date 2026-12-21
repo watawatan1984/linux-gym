@@ -1,0 +1,41 @@
+id: "drill-perm-user-039"
+category: "perm_user"
+title: "グループの権限を所有者と同じにする"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/tool`（現在 740）の **グループ権限を所有者権限と同じ** にしてください（other は 0 のまま）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo t > $W/tool; chmod 740 $W/tool
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %a $W/tool)" = 770 ] && ok "chmod g=u で所有者の権限をグループにコピーできます。"
+  ng "権限が $(stat -c %a $W/tool) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod g=u tool
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod g+w tool
+  LEARNER
+hints:
+  - "記号指定では g=u のように他のクラスをコピーできます。"
+  - "`chmod g=u /workspace/tool`"

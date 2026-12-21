@@ -1,0 +1,43 @@
+id: "drill-proc-sys-035"
+category: "proc_sys"
+title: "バックアップ対象の合計サイズを見積もる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace/backup-src` 配下の **`*.log` を除いた** ファイルの合計サイズを `du -c --exclude` で求め、合計の **KiB 数** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/backup-src/db; head -c 204800 /dev/zero > $W/backup-src/db/a.dat; head -c 102400 /dev/zero > $W/backup-src/b.dat; head -c 512000 /dev/zero > $W/backup-src/app.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  exp=$(du -sk --exclude="*.log" $W/backup-src | awk "{print \$1}"); [ "$ans" = "$exp" ] && ok "du --exclude でバックアップ対象外を除いた容量を見積もれます。"
+  ng "値が違います（期待 $exp）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  du -sk --exclude='*.log' backup-src | awk '{print $1}' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  du -sk backup-src | awk '{print $1}' > answer.txt
+  LEARNER
+hints:
+  - "du にも除外オプションがあります。"
+  - "`du -sk --exclude='*.log' /workspace/backup-src`"

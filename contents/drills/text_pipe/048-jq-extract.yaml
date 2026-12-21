@@ -1,0 +1,43 @@
+id: "drill-text-pipe-048"
+category: "text_pipe"
+title: "JSON から値を取り出す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/status.json` から **`services` のうち `state` が `failed` のサービス名** を1行ずつ `/workspace/answer.txt` に書いてください（jq を使う）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '{"host":"web01","services":[{"name":"nginx","state":"running"},{"name":"redis","state":"failed"},{"name":"cron","state":"running"},{"name":"exporter","state":"failed"}]}\n' > $W/status.json
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'redis\nexporter'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "jq の select() で条件に合う要素だけを取り出せます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq -r '.services[] | select(.state=="failed") | .name' status.json > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq -r '.services[].name' status.json > answer.txt
+  LEARNER
+hints:
+  - "jq -r で引用符なしの文字列を出せます。"
+  - "`jq -r '.services[] | select(.state==\"failed\") | .name' /workspace/status.json`"

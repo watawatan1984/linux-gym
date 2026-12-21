@@ -1,0 +1,41 @@
+id: "drill-perm-user-041"
+category: "perm_user"
+title: "UID 番号で所有者を指定する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chown"]
+prompt: |
+  `/workspace/data.img` の所有者とグループを **UID 1001・GID 1001**（このシステムに存在しない番号）にしてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo d > $W/data.img
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %u:%g $W/data.img)" = 1001:1001 ] && ok "chown 1001:1001 のように数値でも指定できます（コンテナのボリュームでよく使います）。"
+  ng "UID:GID が $(stat -c %u:%g $W/data.img) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown 1001:1001 data.img
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown 1000:1000 data.img
+  LEARNER
+hints:
+  - "chown は名前の代わりに数値も受け付けます。"
+  - "`sudo chown 1001:1001 /workspace/data.img`"

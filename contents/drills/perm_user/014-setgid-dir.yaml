@@ -1,0 +1,43 @@
+id: "drill-perm-user-014"
+category: "perm_user"
+title: "ディレクトリに setgid を付けてグループを継承させる"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-chmod", "linux-chown"]
+prompt: |
+  `/workspace/team` ディレクトリのグループを `staff` にし、**中に作ったファイルが自動的に staff グループになる** よう setgid ビットを付けてください（ディレクトリの権限は 2775）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/team; chmod 775 $W/team
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  d=$W/team; [ "$(stat -c %G $d)" = staff ] || ng "team のグループが staff ではありません。"
+  [ "$(stat -c %a $d)" = 2775 ] || ng "権限が $(stat -c %a $d) です（2775 にする）。"
+  sudo -u ubuntu touch $d/.probe; g=$(stat -c %G $d/.probe); rm -f $d/.probe; [ "$g" = staff ] || ng "新しいファイルが staff になりません。"
+  ok "setgid ディレクトリはチーム共有フォルダの定番設定です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chgrp staff team && sudo chmod 2775 team
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chgrp staff team && chmod 775 team
+  LEARNER
+hints:
+  - "ディレクトリの setgid は g+s です。"
+  - "`sudo chgrp staff /workspace/team && sudo chmod 2775 /workspace/team`"

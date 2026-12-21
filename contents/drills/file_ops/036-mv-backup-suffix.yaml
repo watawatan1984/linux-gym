@@ -1,0 +1,42 @@
+id: "drill-file-ops-036"
+category: "file_ops"
+title: "既存ファイルを退避しながら置き換える"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/new.conf` で `/workspace/app.conf` を置き換えてください。その際、**元の app.conf を `app.conf.bak` として残す** こと（new.conf は無くなってよい）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo old-setting > $W/app.conf; echo new-setting > $W/new.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(cat $W/app.conf 2>/dev/null)" = new-setting ] || ng "app.conf が新しい内容になっていません。"
+  [ "$(cat $W/app.conf.bak 2>/dev/null)" = old-setting ] || ng "app.conf.bak に元の内容が残っていません。"
+  ok "置き換え前の退避は事故防止の基本です（mv --backup=simple --suffix=.bak でも可）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp -p app.conf app.conf.bak && mv new.conf app.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mv new.conf app.conf
+  LEARNER
+hints:
+  - "先にコピーで退避してから上書きします。"
+  - "`cp -p app.conf app.conf.bak && mv new.conf app.conf`"

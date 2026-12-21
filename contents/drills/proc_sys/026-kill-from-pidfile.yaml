@@ -1,0 +1,47 @@
+id: "drill-proc-sys-026"
+category: "proc_sys"
+title: "PID ファイルを使ってプロセスを止める"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-ps-top"]
+prompt: |
+  `/workspace/run/worker.pid` に動作中のワーカーの PID が書かれています。**その PID のプロセスだけ** を停止してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk worker; mk worker2; spawn worker 86400; spawn worker2 86400; waitp worker; waitp worker2; mkdir -p $W/run; pgrep -x worker > $W/run/worker.pid
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do pgrep -x worker >/dev/null || break; sleep 0.1; done
+  pgrep -x worker >/dev/null && ng "worker がまだ動いています。"
+  pgrep -x worker2 >/dev/null || ng "関係ない worker2 まで止めました。"
+  ok "kill $(cat pidfile) はデーモン停止の定番です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  kill "$(cat run/worker.pid)"
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -x worker2
+  LEARNER
+hints:
+  - "PID ファイルの中身を kill に渡します。"
+  - "`kill $(cat /workspace/run/worker.pid)`"

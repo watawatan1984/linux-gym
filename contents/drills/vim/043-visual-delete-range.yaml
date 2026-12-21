@@ -1,0 +1,57 @@
+id: "drill-vim-043"
+category: "vim"
+title: "ビジュアルモードで複数行を削除する"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["vim-visual-split"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/report.md` の `<!-- draft start -->` から `<!-- draft end -->` まで（両端含む）を削除して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/report.md)"
+  cat > /workspace/report.md <<'DOJO_EOF'
+  # Report
+  <!-- draft start -->
+  todo: numbers
+  todo: charts
+  <!-- draft end -->
+  Final.
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/report.md ] || ng "/workspace/report.md がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  # Report
+  Final.
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/report.md; then rm -f "$exp"; ok "V で行選択して d、または :/開始/,/終了/d が使えます。"; fi
+  rm -f "$exp"
+  ng "report.md の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '/draft start/,/draft end/d' -c wq /workspace/report.md
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '/draft start/+1,/draft end/-1d' -c wq /workspace/report.md
+  LEARNER
+hints:
+  - "V で開始行を選び、終了行まで伸ばして d。"
+  - "`/draft start` → `V` → `/draft end` → `d` → `:wq`"

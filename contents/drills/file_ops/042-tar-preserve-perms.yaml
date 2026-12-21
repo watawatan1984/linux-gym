@@ -1,0 +1,43 @@
+id: "drill-file-ops-042"
+category: "file_ops"
+title: "権限を保持したまま tar で退避・復元する"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-tar", "linux-chmod"]
+prompt: |
+  `/workspace/scripts` を `/workspace/scripts.tar` にまとめた後、`/workspace/restore/` に展開してください。展開後の `restore/scripts/run.sh` は **実行権限（755）が保たれている** こと。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/scripts $W/restore; printf '#!/bin/sh\necho run\n' > $W/scripts/run.sh; chmod 755 $W/scripts/run.sh; echo c > $W/scripts/conf; chmod 600 $W/scripts/conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/scripts.tar ] || ng "scripts.tar がありません。"
+  [ "$(stat -c %a $W/restore/scripts/run.sh 2>/dev/null)" = 755 ] || ng "restore/scripts/run.sh の権限が 755 ではありません。"
+  [ "$(stat -c %a $W/restore/scripts/conf 2>/dev/null)" = 600 ] || ng "restore/scripts/conf の権限が 600 ではありません。"
+  ok "tar はパーミッションを記録します（展開時の -p で厳密に復元）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -cf scripts.tar scripts && tar -xpf scripts.tar -C restore
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -cf scripts.tar scripts && mkdir -p restore/scripts && cp scripts/* restore/scripts/ && chmod 644 restore/scripts/*
+  LEARNER
+hints:
+  - "tar は権限情報もアーカイブに含めます。"
+  - "`tar -cf scripts.tar scripts && tar -xpf scripts.tar -C restore`"

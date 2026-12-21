@@ -1,0 +1,42 @@
+id: "drill-file-ops-007"
+category: "file_ops"
+title: "複数の空ファイルを1コマンドで作る"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/conf.d/` に `a.conf` `b.conf` `c.conf` の3つの空ファイルを作成してください（ディレクトリは作成済み）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/conf.d
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for f in a b c; do [ -f $W/conf.d/$f.conf ] || ng "conf.d/$f.conf がありません。"; [ -s $W/conf.d/$f.conf ] && ng "$f.conf は空ファイルにしてください。"; done
+  n=$(find $W/conf.d -type f | wc -l); [ "$n" -eq 3 ] || ng "conf.d には3つだけ作ってください（現在 $n 個）。"
+  ok "touch は複数ファイルを一度に作れます（ブレース展開 {a,b,c}.conf も便利）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  touch conf.d/{a,b,c}.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  touch conf.d/a.conf conf.d/b.conf
+  LEARNER
+hints:
+  - "touch は引数をいくつでも受け取れます。"
+  - "`touch /workspace/conf.d/{a,b,c}.conf`"

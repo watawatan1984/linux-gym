@@ -1,0 +1,42 @@
+id: "drill-text-pipe-027"
+category: "text_pipe"
+title: "単語数を数える"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/essay.txt` の **単語数** を数字だけで `/workspace/answer.txt` に書いてください（wc の数え方で構いません）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'Linux is a family of open source\nUnix-like operating systems\nbased on the Linux kernel\n' > $W/essay.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  [ "$(tr -d " \n" < $W/answer.txt)" = "$(wc -w < $W/essay.txt | tr -d " ")" ] && ok "wc -w は単語数、-l は行数、-c はバイト数です。"
+  ng "数が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  wc -w < essay.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  wc -l < essay.txt > answer.txt
+  LEARNER
+hints:
+  - "wc のオプションで数える対象を選べます。"
+  - "`wc -w < /workspace/essay.txt`"

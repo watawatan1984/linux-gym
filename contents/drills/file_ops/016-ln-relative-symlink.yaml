@@ -1,0 +1,43 @@
+id: "drill-file-ops-016"
+category: "file_ops"
+title: "相対パスのシンボリックリンクを作る"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-ln"]
+prompt: |
+  `/workspace/bin/tool` に、`/workspace/opt/tool-1.4/tool` を指す **相対パス** のシンボリックリンクを作ってください（リンク先の文字列が `/` で始まらないこと）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin $W/opt/tool-1.4; printf '#!/bin/sh\necho tool\n' > $W/opt/tool-1.4/tool; chmod +x $W/opt/tool-1.4/tool
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -L $W/bin/tool ] || ng "bin/tool がシンボリックリンクではありません。"
+  t=$(readlink $W/bin/tool); case "$t" in /*) ng "リンク先が絶対パス（$t）です。";; esac
+  [ "$(readlink -f $W/bin/tool)" = /workspace/opt/tool-1.4/tool ] || ng "リンク先が違います: $t"
+  ok "相対リンクならディレクトリごと移動・コピーしても壊れません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ln -s ../opt/tool-1.4/tool bin/tool
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ln -s /workspace/opt/tool-1.4/tool bin/tool
+  LEARNER
+hints:
+  - "リンク先はリンク自身の場所から見た相対パスで書きます。"
+  - "`ln -s ../opt/tool-1.4/tool /workspace/bin/tool`（または ln -sr）"

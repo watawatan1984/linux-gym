@@ -1,0 +1,46 @@
+id: "drill-proc-sys-025"
+category: "proc_sys"
+title: "バックグラウンドジョブの PID を記録する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `/workspace/bin/sync-job 86400` をバックグラウンドで起動し、**その PID** を `/workspace/sync-job.pid` に書いてください（後で止めるときに使う定番の方法）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk sync-job
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  p=$(tr -d " \n" < $W/sync-job.pid 2>/dev/null || true); [ -n "$p" ] || ng "sync-job.pid がありません。"
+  [ "$(cat /proc/$p/comm 2>/dev/null)" = sync-job ] && ok "\$! は直前にバックグラウンドで起動したプロセスの PID です。"
+  ng "PID $p は sync-job ではありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./bin/sync-job 86400 >/dev/null 2>&1 & echo $! > sync-job.pid
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./bin/sync-job 86400 >/dev/null 2>&1 & echo $$ > sync-job.pid
+  LEARNER
+hints:
+  - "$! で直前のバックグラウンドジョブの PID が取れます。"
+  - "`/workspace/bin/sync-job 86400 & echo $! > /workspace/sync-job.pid`"

@@ -1,0 +1,43 @@
+id: "drill-proc-sys-050"
+category: "proc_sys"
+title: "圧縮後のサイズを一時ファイルなしで調べる"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-tar", "ts-df-du"]
+prompt: |
+  `/workspace/data` を gzip 圧縮した tar に固めたときの **サイズ（バイト）** を、アーカイブファイルを作らずに（パイプで wc -c に渡して）求め、`/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/data; seq 1 20000 > $W/data/a.txt; seq 1 5000 > $W/data/b.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  exp=$(tar -C $W -czf - data | wc -c); d=$(( ans > exp ? ans-exp : exp-ans )); [ "$d" -le 64 ] && [ -z "$(find $W -maxdepth 1 -name '*.tar*')" ] && ok "tar -czf - で標準出力に書き出し、wc -c でサイズだけを測れます。"
+  ng "値が違うか、アーカイブファイルが作られています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -czf - data | wc -c > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar -cf - data | wc -c > answer.txt
+  LEARNER
+hints:
+  - "ファイル名に - を指定すると標準出力に書き出します。"
+  - "`tar -czf - /workspace/data | wc -c`"

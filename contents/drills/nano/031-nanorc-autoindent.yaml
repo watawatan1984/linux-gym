@@ -1,0 +1,37 @@
+id: "drill-nano-031"
+category: "nano"
+title: "自動インデントを有効にする"
+difficulty: 1
+estimated_seconds: 45
+related_docs: ["nano-options"]
+prompt: |
+  **nano** の設定ファイルを編集してください。
+  `~/.nanorc` に **改行時に前の行のインデントを引き継ぐ** 設定（`set autoindent`）を追加してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  rm -f /home/ubuntu/.nanorc
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /home/ubuntu/.nanorc ] || ng "/home/ubuntu/.nanorc がありません。"
+  if grep -Eq '^[[:space:]]*set autoindent[[:space:]]*$' /home/ubuntu/.nanorc; then ok "set autoindent で改行時にインデントが引き継がれます。"; fi
+  ng "~/.nanorc に 「set autoindent」 の行が見つかりません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -c 'echo "set autoindent" >> ~/.nanorc'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -c 'echo "set smarthome" >> ~/.nanorc'
+hints:
+  - "オプション名は autoindent です。"
+  - "`set autoindent`"

@@ -1,0 +1,37 @@
+id: "ub-01-disk-full"
+category: "ubuntu"
+title: "ログ領域が満杯でWebアプリが500を返す（容量の特定と再発防止）"
+difficulty: 2
+status: "ready"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404"
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+related_docs: ["ts-df-du", "ts-ss-lsof", "ts-systemctl", "ts-journalctl"]
+description: |
+  社内向けアプリ `dojo-app.service`（`http://127.0.0.1:8081/health`）が、アクセスのたびに 500 エラーを返すようになりました。
+  アプリはアクセスログを `/var/log/dojo/` に書き込んでいます。
+
+  原因を調べて復旧し、**アプリを再起動しても同じ問題が起きない** 状態にしてください。
+  ログ領域（`/var/log/dojo`）のマウント自体を外したり、作り直したりしてはいけません。
+objectives:
+  - "`curl -s http://127.0.0.1:8081/health` が `ok` を返すこと"
+  - "`/var/log/dojo` の使用率が 50% 未満であること（削除済みでも開かれたままのファイルが残っていないこと）"
+  - "アプリを再起動しても容量を食いつぶさない設定になっていること"
+hints:
+  - level: 1
+    text: "`df -h /var/log/dojo` と `du -sh /var/log/dojo/*` で、何が容量を使っているかを確認しましょう。"
+  - level: 2
+    text: "ファイルを消しても `df` が減らないときは、プロセスがまだ開いています（`sudo lsof +L1`）。なぜ巨大なログが出るのかは `/etc/dojo/app.env` と `journalctl -u dojo-app` で分かります。"
+  - level: 3
+    text: "`LOG_LEVEL=debug` が起動時に巨大なデバッグダンプを書き出しています。`sudo sed -i 's/^LOG_LEVEL=debug/LOG_LEVEL=info/' /etc/dojo/app.env` → `sudo systemctl stop dojo-app` → `sudo rm /var/log/dojo/debug.log` → `sudo systemctl start dojo-app` で復旧します。"
+review_quiz:
+  question: "今回、debug.log を rm しただけでは空き容量が戻らなかった理由はどれですか？"
+  choices:
+    - "rm はゴミ箱に移すだけで、ディスクからは消えないから"
+    - "プロセスがファイルを開いたままだと、名前が消えても中身の領域は解放されないから"
+    - "tmpfs ではファイルを削除できないから"
+  correct_index: 1
+  explanation: "Linux ではファイルを開いているプロセスがいる間、削除しても実体（inode とデータ）は残ります。`lsof +L1` で見つけ、プロセスを再起動するか、削除ではなく `truncate` / `: > file` で中身を空にします。原因（debug 設定）も直さないと再起動で再発します。"

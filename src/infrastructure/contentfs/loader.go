@@ -75,7 +75,7 @@ func Load(fsys fs.FS) (*content.Catalog, error) {
 		cat.Paths[d.ID] = p
 	}
 
-	// Scenarios: scenarios/<id>/{scenario.yaml,setup.sh,verify.sh,solution.sh}
+	// Scenarios: scenarios/<id>/{scenario.yaml,setup.sh,verify.sh,solution.sh,wrong.sh}
 	entries, err := fs.ReadDir(fsys, "scenarios")
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
@@ -103,7 +103,7 @@ func Load(fsys fs.FS) (*content.Catalog, error) {
 			name     string
 			dst      *string
 			required bool
-		}{{"setup.sh", &s.SetupScript, true}, {"verify.sh", &s.VerifyScript, true}, {"solution.sh", &s.SolutionScript, false}} {
+		}{{"setup.sh", &s.SetupScript, true}, {"verify.sh", &s.VerifyScript, true}, {"solution.sh", &s.SolutionScript, false}, {"wrong.sh", &s.WrongScript, false}} {
 			b, err := readFile(fsys, path.Join(dir, f.name))
 			if err != nil {
 				if errors.Is(err, fs.ErrNotExist) && !f.required {

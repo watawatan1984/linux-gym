@@ -20,6 +20,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu vim -Nu NONE -es -c '2t2' -c '3s/web01 10.0.0.11/web02 10.0.0.12/' -c 'wq' /workspace/hosts.txt
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -es -c '2s/web01 10.0.0.11/web02 10.0.0.12/' -c 'wq' /workspace/hosts.txt
+  LEARNER
 hints:
   - "ノーマルモードで `yy`（行コピー）→ `p`（下に貼り付け）。"
   - "貼り付けた行で `cw` や `:s/01/02/g` を使って書き換えます。"

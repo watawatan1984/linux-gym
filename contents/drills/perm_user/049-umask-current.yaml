@@ -1,0 +1,41 @@
+id: "drill-perm-user-049"
+category: "perm_user"
+title: "現在の umask を記号表記で調べる"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-chmod"]
+prompt: |
+  このシェルの umask を `0002` に設定したとき、`umask -S` が表示する **記号表記** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d " \n" < $W/answer.txt)" = "u=rwx,g=rwx,o=rx" ] && ok "umask -S は「許可される」権限を記号で表示します。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  umask 0002 && umask -S > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  umask 0022 && umask -S > answer.txt
+  LEARNER
+hints:
+  - "umask -S で確認できます。"
+  - "`umask 0002; umask -S > /workspace/answer.txt`"

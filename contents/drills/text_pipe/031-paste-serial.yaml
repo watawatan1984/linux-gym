@@ -1,0 +1,43 @@
+id: "drill-text-pipe-031"
+category: "text_pipe"
+title: "複数行を1行のカンマ区切りにまとめる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/servers.txt`（1行1台）の内容を **カンマ区切りの1行** にして `/workspace/answer.txt` に書いてください（例: `a,b,c`）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'web01\nweb02\nweb03\ndb01\n' > $W/servers.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'web01,web02,web03,db01'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "paste -sd, で縦の一覧を横の CSV にできます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  paste -sd, servers.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tr '\n' ',' < servers.txt > answer.txt
+  LEARNER
+hints:
+  - "paste には直列（serial）に連結する -s があります。"
+  - "`paste -sd, /workspace/servers.txt`"

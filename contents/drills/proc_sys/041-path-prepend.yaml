@@ -1,0 +1,43 @@
+id: "drill-proc-sys-041"
+category: "proc_sys"
+title: "PATH に自作ツールのディレクトリを追加する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `/workspace/tools/hello` を **フルパスを書かずに** `hello` だけで実行できるよう PATH の先頭に `/workspace/tools` を追加し、`hello` の出力を `/workspace/answer.txt` に保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/tools; printf '#!/bin/sh\necho hello-from-tools\n' > $W/tools/hello; chmod +x $W/tools/hello
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$(cat $W/answer.txt)" = hello-from-tools ] && ok "PATH=\"/workspace/tools:\$PATH\" のように先頭に足すと優先されます。"
+  ng "出力が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  export PATH="/workspace/tools:$PATH" && hello > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo hello > answer.txt
+  LEARNER
+hints:
+  - "PATH はコロン区切りで、先にあるほど優先されます。"
+  - "`export PATH=\"/workspace/tools:$PATH\"; hello > /workspace/answer.txt`"

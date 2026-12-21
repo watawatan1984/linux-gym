@@ -1,0 +1,41 @@
+id: "drill-file-ops-054"
+category: "file_ops"
+title: "配下で最大のファイルのパスを調べる"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-find", "ts-df-du"]
+prompt: |
+  `/workspace/var` 配下（再帰）で **最もサイズが大きいファイル** のパスを `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/var/{log/nginx,lib/app,cache}; head -c 90000 /dev/zero > $W/var/log/nginx/access.log; head -c 120000 /dev/zero > $W/var/lib/app/data.db; head -c 40000 /dev/zero > $W/var/cache/blob; head -c 10 /dev/zero > $W/var/x
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d ' \n' < $W/answer.txt 2>/dev/null)" = /workspace/var/lib/app/data.db ] && ok "find -printf '%s %p' | sort -n | tail -1 が定番です。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/var -type f -printf '%s %p\n' | sort -n | tail -n1 | awk '{print $2}' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/var -type f -printf '%s %p\n' | sort | tail -n1 | awk '{print $2}' > answer.txt
+  LEARNER
+hints:
+  - "find -printf '%s %p\\n' でサイズとパスを並べ、数値順に並べ替えます。"
+  - "`find /workspace/var -type f -printf '%s %p\\n' | sort -n | tail -n 1`"

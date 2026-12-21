@@ -1,0 +1,47 @@
+id: "drill-proc-sys-015"
+category: "proc_sys"
+title: "ファイルを開いているプロセスを特定する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ss-lsof"]
+prompt: |
+  `/workspace/data/lock.db` を開いたままにしているプロセスがあり、ファイルを移動できません。**そのプロセスの PID** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk db-holder; mk other-job; mkdir -p $W/data; echo db > $W/data/lock.db; chown -R ubuntu:ubuntu $W/data; setsid sudo -u ubuntu bash -c 'exec 7<>/workspace/data/lock.db; exec /workspace/bin/db-holder 86400' </dev/null >/dev/null 2>&1 & spawn other-job 86400; waitp db-holder; waitp other-job
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = "$(pgrep -x db-holder)" ] && ok "lsof ファイル名 や fuser でファイルを開いているプロセスを調べられます。"
+  ng "PID が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  lsof -t /workspace/data/lock.db > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep -x other-job > answer.txt
+  LEARNER
+hints:
+  - "lsof にファイル名を渡すと、開いているプロセスが分かります。"
+  - "`lsof -t /workspace/data/lock.db`"

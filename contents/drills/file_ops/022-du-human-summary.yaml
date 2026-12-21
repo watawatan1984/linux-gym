@@ -1,0 +1,42 @@
+id: "drill-file-ops-022"
+category: "file_ops"
+title: "ディレクトリ全体の使用量を調べる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace/cache` ディレクトリ全体の使用量を **KiB 単位の数字だけ** で `/workspace/answer.txt` に書いてください（`du -sk` の値）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/cache/a; head -c 300000 /dev/zero > $W/cache/a/blob; head -c 120000 /dev/zero > $W/cache/b
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  exp=$(du -sk $W/cache | awk '{print $1}'); got=$(tr -d ' \n' < $W/answer.txt 2>/dev/null || true)
+  [ "$got" = "$exp" ] && ok "du -s で合計、-k で KiB、-h で人間向け表示です。"
+  ng "値が違います（期待 $exp、記入 ${got:-なし}）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  du -sk cache | awk '{print $1}' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  du -k cache | head -n1 | awk '{print $1}' > answer.txt
+  LEARNER
+hints:
+  - "du には合計だけを出す -s があります。"
+  - "`du -sk /workspace/cache | awk '{print $1}' > /workspace/answer.txt`"

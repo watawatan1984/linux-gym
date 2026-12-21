@@ -1,0 +1,42 @@
+id: "drill-perm-user-046"
+category: "perm_user"
+title: "ファイルを消せる権限はディレクトリ側にある"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/locked/` の中の `important.txt` は 444 ですが、**ディレクトリの権限のせいで他人に削除されてしまいます**。ユーザー nobody が削除できないよう `locked` の権限を 755 にしてください（現在 777）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/locked; echo i > $W/locked/important.txt; chmod 444 $W/locked/important.txt; chmod 777 $W/locked
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %a $W/locked)" = 755 ] || ng "locked の権限が $(stat -c %a $W/locked) です。"
+  sudo -u nobody rm -f $W/locked/important.txt 2>/dev/null || true; [ -f $W/locked/important.txt ] || ng "nobody に削除されました。"
+  ok "ファイルの削除可否はファイルではなく、親ディレクトリの w で決まります。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 755 locked
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 000 locked/important.txt
+  LEARNER
+hints:
+  - "削除はディレクトリへの書き込み操作です。"
+  - "`chmod 755 /workspace/locked`"

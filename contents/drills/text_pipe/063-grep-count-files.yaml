@@ -1,0 +1,42 @@
+id: "drill-text-pipe-063"
+category: "text_pipe"
+title: "文字列を含むファイルの数を数える"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/logs` 配下で `OutOfMemoryError` を含む **ファイルの数** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/logs; printf 'x\nOutOfMemoryError\nOutOfMemoryError\n' > $W/logs/a.log; printf 'ok\n' > $W/logs/b.log; printf 'java.lang.OutOfMemoryError: heap\n' > $W/logs/c.log; printf 'y\n' > $W/logs/d.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  [ "$(tr -d " \n" < $W/answer.txt)" = 2 ] && ok "grep -l でファイル名を出し、wc -l で数えます（-c は行数）。"
+  ng "数が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -rl OutOfMemoryError logs | wc -l > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -rh OutOfMemoryError logs | wc -l > answer.txt
+  LEARNER
+hints:
+  - "一致した行数ではなくファイル数です。"
+  - "`grep -rl OutOfMemoryError /workspace/logs | wc -l`"

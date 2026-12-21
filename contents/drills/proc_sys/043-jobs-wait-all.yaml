@@ -1,0 +1,45 @@
+id: "drill-proc-sys-043"
+category: "proc_sys"
+title: "複数のバックグラウンド処理の完了を待つ"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `/workspace/task.sh 1`〜`/workspace/task.sh 3` を **並列（バックグラウンド）で起動し、すべて終わるまで待ってから** `all done` を `/workspace/answer.txt` に書いてください。各タスクは終わると `/workspace/done.N` を作ります。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/bash\nsleep 0.$1\ntouch /workspace/done.$1\n' > $W/task.sh; chmod +x $W/task.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  for i in 1 2 3; do [ -f $W/done.$i ] || ng "done.$i がありません（待たずに書きましたか）。"; done
+  [ "$(cat $W/answer.txt)" = "all done" ] || ng "answer.txt の内容が違います。"
+  [ "$(stat -c %Y $W/answer.txt)" -ge "$(stat -c %Y $W/done.3)" ] || ng "全タスクの完了前に書き込まれています。"
+  ok "& で並列起動し、wait で全員の終了を待てます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  for i in 1 2 3; do ./task.sh $i & done; wait; echo 'all done' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  for i in 1 2; do ./task.sh $i & done; wait; echo 'all done' > answer.txt
+  LEARNER
+hints:
+  - "wait は子のバックグラウンドジョブがすべて終わるまで待ちます。"
+  - "`for i in 1 2 3; do ./task.sh $i & done; wait; echo 'all done' > answer.txt`"

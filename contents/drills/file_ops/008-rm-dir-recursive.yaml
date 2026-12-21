@@ -1,0 +1,42 @@
+id: "drill-file-ops-008"
+category: "file_ops"
+title: "中身ごとディレクトリを削除する"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/old-release` ディレクトリを中のファイルごと削除してください。`/workspace/current-release` は残してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/old-release/lib $W/current-release; echo x > $W/old-release/lib/app.so; echo y > $W/old-release/README; echo z > $W/current-release/README
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -e $W/old-release ] && ng "old-release がまだ残っています。"
+  [ -f $W/current-release/README ] || ng "current-release まで消えています。"
+  ok "rm -r で中身ごと削除できます。本番では対象パスを必ず確認してから実行しましょう。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm -r old-release
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm -f old-release/README
+  LEARNER
+hints:
+  - "ディレクトリを中身ごと消すには再帰オプションが必要です。"
+  - "`rm -r /workspace/old-release`"

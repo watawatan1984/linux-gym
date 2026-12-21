@@ -2,8 +2,7 @@ id: "nas-03-raid-degrade"
 category: "nas"
 title: "RAID1アレイのディスク片肺故障からの交換・リビルド復旧"
 difficulty: 3
-# draft: 特権コンテナ + 実 Incus での検証が済むまで公開しない（ADR-0005）
-status: "draft"
+status: "ready"
 runtime:
   type: "incus"
   base_image: "dojo-ubuntu-2404-nas"
@@ -13,7 +12,7 @@ runtime:
     memory: "512MiB"
   block_devices:
     count: 3
-    size_mb: 200
+    size_mb: 128
 related_docs: ["nas-mdadm", "nas-lsblk-blkid", "nas-mount-fstab"]
 description: |
   社内NASサーバー（マウント先: `/srv/nas`）からディスク障害アラートが発生しました。

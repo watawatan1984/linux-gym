@@ -1,0 +1,43 @@
+id: "drill-proc-sys-040"
+category: "proc_sys"
+title: "コマンドの実体の場所を調べる"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["ts-ps-top"]
+prompt: |
+  コマンド `rsync` の **実行ファイルの絶対パス** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = "$(command -v rsync)" ] && ok "command -v / which / type でコマンドの場所が分かります。"
+  ng "パスが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  command -v rsync > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo /bin/rsync > answer.txt
+  LEARNER
+hints:
+  - "PATH から探して場所を教えてくれるコマンドがあります。"
+  - "`command -v rsync`"

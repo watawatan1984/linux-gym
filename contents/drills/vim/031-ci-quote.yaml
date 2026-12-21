@@ -1,0 +1,57 @@
+id: "drill-vim-031"
+category: "vim"
+title: "引用符の中身だけを書き換える（ci\"）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/config.json` の `"host": "localhost"` の値を `db.internal` に書き換えて保存してください（引用符は残す）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/config.json)"
+  cat > /workspace/config.json <<'DOJO_EOF'
+  {
+    "host": "localhost",
+    "port": 5432
+  }
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/config.json ] || ng "/workspace/config.json がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  {
+    "host": "db.internal",
+    "port": 5432
+  }
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/config.json; then rm -f "$exp"; ok "ci\" はダブルクォートの中身だけを変更します。"; fi
+  rm -f "$exp"
+  ng "config.json の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2s/"localhost"/"db.internal"/' -c wq /workspace/config.json
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2s/"localhost"/db.internal/' -c wq /workspace/config.json
+  LEARNER
+hints:
+  - "値の上で ci\" を押します。"
+  - "`:2` → `f:w` → `ci\"` → `db.internal` → `Esc` → `:wq`"

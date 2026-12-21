@@ -1,0 +1,41 @@
+id: "drill-file-ops-033"
+category: "file_ops"
+title: "拡張子に頼らずファイルの種類を調べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/mystery/` には拡張子のないファイルが3つあります。**gzip 形式** のファイルの名前だけを `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/mystery; echo text > $W/mystery/f1; seq 1 100 | gzip > $W/mystery/f2; printf '\x89PNG\r\n\x1a\n' > $W/mystery/f3
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d ' \n' < $W/answer.txt 2>/dev/null)" = f2 ] && ok "file コマンドは中身（マジックナンバー）で種類を判定します。"
+  ng "答えが違います。file コマンドで調べてみましょう。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  file mystery/* | awk -F: '/gzip/{print $1}' | xargs -n1 basename > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo f1 > answer.txt
+  LEARNER
+hints:
+  - "file コマンドを使います。"
+  - "`file /workspace/mystery/*`"

@@ -1,0 +1,38 @@
+id: "nas-05-rsync-timer"
+category: "nas"
+title: "夜間バックアップが動いていない（rsync と systemd タイマーの修正）"
+difficulty: 2
+status: "ready"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404-nas"
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+related_docs: ["linux-rsync", "ts-systemctl", "ts-journalctl"]
+description: |
+  共有データ `/srv/share` を毎晩 2:00 に `/backup/share` へ **ミラー** する仕組み（`dojo-backup.service` と `dojo-backup.timer`）を前任者が用意しましたが、
+  監査で「バックアップが更新されていない」「フォルダ構成が元と違う」と指摘されました。
+
+  バックアップの仕組みを直してください。
+  - `/backup/share` は `/srv/share` と **同じ構成・同じ内容**（元で消したファイルはバックアップからも消える）になること
+  - 毎日 2:00 に自動で実行されること
+objectives:
+  - "`sudo systemctl start dojo-backup.service` が成功すること"
+  - "実行後、`/backup/share` が `/srv/share` と同じ内容になること（余計な入れ子フォルダや古いファイルが無いこと）"
+  - "`dojo-backup.timer` が有効（enabled かつ active）で、毎日 2:00 に実行される設定であること"
+hints:
+  - level: 1
+    text: "`systemctl list-timers --all` と `systemctl cat dojo-backup.service dojo-backup.timer` で、いまの設定と状態を確認しましょう。"
+  - level: 2
+    text: "`ls /backup/share` を見てください。rsync はコピー元の末尾に `/` があるかどうかで動きが変わります。元で消したファイルをバックアップからも消すオプションも調べましょう（`man rsync`）。"
+  - level: 3
+    text: "ExecStart を `/usr/bin/rsync -a --delete /srv/share/ /backup/share/` に直し、`sudo systemctl daemon-reload` → `sudo systemctl enable --now dojo-backup.timer` → `sudo systemctl start dojo-backup.service`。"
+review_quiz:
+  question: "`rsync -a /srv/share /backup/share` と `rsync -a /srv/share/ /backup/share/` の違いとして正しいものはどれですか？"
+  choices:
+    - "違いはない"
+    - "前者は /backup/share/share/ の下にコピーし、後者は /srv/share の中身を /backup/share/ の直下にコピーする"
+    - "後者はサブディレクトリをコピーしない"
+  correct_index: 1
+  explanation: "コピー元の末尾に / が無いと「ディレクトリそのもの」、あると「ディレクトリの中身」が対象になります。ミラーにするなら中身同士をそろえ、--delete で元から消えたファイルも消します。"

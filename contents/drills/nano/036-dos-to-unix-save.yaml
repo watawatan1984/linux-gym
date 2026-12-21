@@ -1,0 +1,54 @@
+id: "drill-nano-036"
+category: "nano"
+title: "改行コードを Unix 形式で保存する（Alt+D）"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["nano-options"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/deploy.sh` は Windows の改行（CRLF）です。nano の保存画面で **DOS 形式をオフ**（`Alt+D`）にして、LF 改行で保存し直してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/deploy.sh)"
+  cat > /workspace/deploy.sh <<'DOJO_EOF'
+  #!/bin/sh
+  echo deploy
+  DOJO_EOF
+  sed -i 's/$/\r/' /workspace/deploy.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/deploy.sh ] || ng "/workspace/deploy.sh がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  #!/bin/sh
+  echo deploy
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/deploy.sh; then rm -f "$exp"; ok "保存画面（^O）で Alt+D を押すと DOS / Unix 形式を切り替えられます。"; fi
+  rm -f "$exp"
+  ng "deploy.sh の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/\r$//' /workspace/deploy.sh
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '1s/\r$//' /workspace/deploy.sh
+  LEARNER
+hints:
+  - "`cat -A` で行末に `^M` があれば CRLF です。"
+  - "`Ctrl+O` → `Alt+D` → Enter"

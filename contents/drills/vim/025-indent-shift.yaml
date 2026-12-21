@@ -1,0 +1,59 @@
+id: "drill-vim-025"
+category: "vim"
+title: "複数行をまとめてインデントする（>>）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-visual-split"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/deploy.yml` の 3〜5行目を **スペース4つ分** インデントして保存してください（expandtab, shiftwidth=4 で）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/deploy.yml)"
+  cat > /workspace/deploy.yml <<'DOJO_EOF'
+  - hosts: web
+    tasks:
+  - name: install
+    apt: name=nginx
+    become: yes
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/deploy.yml ] || ng "/workspace/deploy.yml がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  - hosts: web
+    tasks:
+      - name: install
+        apt: name=nginx
+        become: yes
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/deploy.yml; then rm -f "$exp"; ok "V で行選択して > でシフト、. で繰り返しです。"; fi
+  rm -f "$exp"
+  ng "deploy.yml の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'set expandtab shiftwidth=4' -c '3,5>' -c wq /workspace/deploy.yml
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'set expandtab shiftwidth=2' -c '3,5>' -c wq /workspace/deploy.yml
+  LEARNER
+hints:
+  - ":set sw=4 et のあと 3,5> または V で選んで >。"
+  - "`:set et sw=4` → `:3,5>` → `:wq`"

@@ -1,0 +1,41 @@
+id: "drill-file-ops-039"
+category: "file_ops"
+title: "ファイル名の空白をアンダースコアに置き換える"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/photos` 直下のファイル名に含まれる **空白をすべて `_` に** 変えてください（例: `my trip 1.jpg` → `my_trip_1.jpg`）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/photos; for f in 'my trip 1.jpg' 'my trip 2.jpg' 'summer  beach.jpg' 'ok.jpg'; do echo p > "$W/photos/$f"; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  got=$(ls $W/photos | sort | tr '\n' ' '); [ "$got" = "my_trip_1.jpg my_trip_2.jpg ok.jpg summer__beach.jpg " ] && ok 'for f in *" "*; do mv "$f" "${f// /_}"; done が定番です（変数は必ずクォート）。'
+  ng "ファイル名が期待どおりではありません: $got"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd photos && for f in *' '*; do mv -- "$f" "${f// /_}"; done
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd photos && for f in *' '*; do mv -- "$f" "${f/ /_}"; done
+  LEARNER
+hints:
+  - "bash の ${変数// /_} で全ての空白を置換できます。"
+  - "`cd /workspace/photos && for f in *' '*; do mv -- \"$f\" \"${f// /_}\"; done`"

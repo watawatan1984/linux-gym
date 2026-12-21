@@ -1,0 +1,43 @@
+id: "drill-text-pipe-016"
+category: "text_pipe"
+title: "正規表現のグループで並べ替える"
+difficulty: 3
+estimated_seconds: 120
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/names.txt` は `姓, 名` の形式です。`sed -E` のグループを使って **`名 姓`** の形式に変換した結果を `/workspace/answer.txt` に書き出してください（例: `Yamada, Taro` → `Taro Yamada`）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'Yamada, Taro\nSato, Hanako\nSuzuki, Ichiro\n' > $W/names.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'Taro Yamada\nHanako Sato\nIchiro Suzuki'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "\\1 \\2 で後方参照できます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -E 's/^([^,]+), (.+)$/\2 \1/' names.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -E 's/, / /' names.txt > answer.txt
+  LEARNER
+hints:
+  - "( ) で囲んだ部分は \\1 \\2 で参照できます。"
+  - "`sed -E 's/^([^,]+), (.+)$/\\2 \\1/' /workspace/names.txt`"

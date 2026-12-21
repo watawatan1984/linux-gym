@@ -1,0 +1,37 @@
+id: "drill-nano-030"
+category: "nano"
+title: "タブをスペースに変換する設定"
+difficulty: 2
+estimated_seconds: 45
+related_docs: ["nano-options"]
+prompt: |
+  **nano** の設定ファイルを編集してください。
+  YAML を書くために、`~/.nanorc` に **Tab キーでスペースを入れる** 設定（`set tabstospaces`）を追加してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  rm -f /home/ubuntu/.nanorc
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /home/ubuntu/.nanorc ] || ng "/home/ubuntu/.nanorc がありません。"
+  if grep -Eq '^[[:space:]]*set tabstospaces[[:space:]]*$' /home/ubuntu/.nanorc; then ok "set tabstospaces で Tab がスペースになります（YAML ではタブ禁止）。"; fi
+  ng "~/.nanorc に 「set tabstospaces」 の行が見つかりません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -c 'echo "set tabstospaces" >> ~/.nanorc'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -c 'echo "unset tabstospaces" >> ~/.nanorc'
+hints:
+  - "YAML はタブ文字を使えません。"
+  - "`set tabstospaces`"

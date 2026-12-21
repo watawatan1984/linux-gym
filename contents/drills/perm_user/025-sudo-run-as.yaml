@@ -1,0 +1,42 @@
+id: "drill-perm-user-025"
+category: "perm_user"
+title: "別ユーザーとしてコマンドを実行する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chown"]
+prompt: |
+  ユーザー `www-data` として `/workspace/whoami.txt` に `id -un` の結果を書き出してください（ファイルの所有者も www-data になる）。`/workspace` は誰でも書けるようにしてあります。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  chmod 1777 $W
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(cat $W/whoami.txt 2>/dev/null)" = www-data ] || ng "whoami.txt の内容が www-data ではありません。"
+  [ "$(stat -c %U $W/whoami.txt)" = www-data ] || ng "ファイルの所有者が www-data ではありません。"
+  ok "sudo -u ユーザー コマンド で別ユーザーとして実行できます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo -u www-data sh -c 'id -un > /workspace/whoami.txt'
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo sh -c 'echo www-data > /workspace/whoami.txt'
+  LEARNER
+hints:
+  - "sudo には実行ユーザーを指定する -u があります。"
+  - "`sudo -u www-data sh -c 'id -un > /workspace/whoami.txt'`"

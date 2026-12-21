@@ -1,0 +1,37 @@
+id: "drill-nano-028"
+category: "nano"
+title: "行番号を常に表示する設定"
+difficulty: 1
+estimated_seconds: 45
+related_docs: ["nano-options"]
+prompt: |
+  **nano** の設定ファイルを編集してください。
+  `~/.nanorc` に **行番号を常に表示する** 設定（`set linenumbers`）を追加してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  rm -f /home/ubuntu/.nanorc
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /home/ubuntu/.nanorc ] || ng "/home/ubuntu/.nanorc がありません。"
+  if grep -Eq '^[[:space:]]*set linenumbers[[:space:]]*$' /home/ubuntu/.nanorc; then ok "~/.nanorc の set linenumbers で起動時から行番号が出ます（一時的には Alt+N）。"; fi
+  ng "~/.nanorc に 「set linenumbers」 の行が見つかりません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -c 'echo "set linenumbers" >> ~/.nanorc'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -c 'echo "set linenumber" >> ~/.nanorc'
+hints:
+  - "設定ファイルは `~/.nanorc` です。"
+  - "`nano ~/.nanorc` → `set linenumbers`"

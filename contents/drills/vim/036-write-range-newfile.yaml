@@ -1,0 +1,62 @@
+id: "drill-vim-036"
+category: "vim"
+title: "一部の行を別ファイルに保存する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-modes-save"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/all.txt` の **3〜5行目だけ** を `/workspace/part.txt` として書き出してください（all.txt は変更しない）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/all.txt)"
+  cat > /workspace/all.txt <<'DOJO_EOF'
+  one
+  two
+  three
+  four
+  five
+  six
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/all.txt ] || ng "/workspace/all.txt がありません。"
+  [ "$(cat /workspace/part.txt 2>/dev/null)" = "$(printf 'three\nfour\nfive')" ] || ng "part.txt の内容が3〜5行目と一致しません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  one
+  two
+  three
+  four
+  five
+  six
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/all.txt; then rm -f "$exp"; ok ":3,5w ファイル で範囲だけを別ファイルに保存できます。"; fi
+  rm -f "$exp"
+  ng "all.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '3,5w /workspace/part.txt' -c wq /workspace/all.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '3,4w /workspace/part.txt' -c wq /workspace/all.txt
+  LEARNER
+hints:
+  - ":範囲w ファイル名 を使います。"
+  - "`:3,5w /workspace/part.txt` → `:q`"

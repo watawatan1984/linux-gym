@@ -1,0 +1,43 @@
+id: "drill-proc-sys-039"
+category: "proc_sys"
+title: "環境変数を子プロセスに渡す"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-ps-top"]
+prompt: |
+  環境変数 `APP_ENV=staging` を **export した上で** `/workspace/show-env.sh` を実行し、出力を `/workspace/answer.txt` に保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/bash\necho "env=${APP_ENV:-unset}"\n' > $W/show-env.sh; chmod +x $W/show-env.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$(cat $W/answer.txt)" = env=staging ] && ok "export した変数（または VAR=値 cmd）だけが子プロセスに渡ります。"
+  ng "子プロセスに APP_ENV が渡っていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  export APP_ENV=staging && ./show-env.sh > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  APP_ENV=staging; ./show-env.sh > answer.txt
+  LEARNER
+hints:
+  - "シェル変数は export しないと子プロセスに見えません。"
+  - "`export APP_ENV=staging; /workspace/show-env.sh > /workspace/answer.txt`"

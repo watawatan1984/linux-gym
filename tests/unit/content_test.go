@@ -32,6 +32,10 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   true
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  false
 hints: ["h"]
 ` + extra
 }
@@ -51,7 +55,8 @@ func TestRealContentsAreValid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cat.Drills) < 30 || len(cat.Dictionary) < 30 {
+	// 「千本ノック」: at least 300 distinct drills, every category well covered.
+	if len(cat.Drills) < 300 || len(cat.Dictionary) < 30 {
 		t.Fatalf("catalog too small: %d drills, %d dictionary", len(cat.Drills), len(cat.Dictionary))
 	}
 	perCat := map[content.DrillCategory]int{}
@@ -59,8 +64,8 @@ func TestRealContentsAreValid(t *testing.T) {
 		perCat[d.Category]++
 	}
 	for _, c := range content.DrillCategories {
-		if perCat[c] == 0 {
-			t.Errorf("no drills in category %s", c)
+		if perCat[c] < 30 {
+			t.Errorf("category %s has only %d drills (want >= 30)", c, perCat[c])
 		}
 	}
 }
@@ -104,7 +109,7 @@ func TestLoaderRejectsProblems(t *testing.T) {
 func TestDrillValidation(t *testing.T) {
 	base := func() content.Drill {
 		return content.Drill{ID: "drill-x", Category: content.CatVim, Title: "t", Difficulty: 1, EstimatedSeconds: 30,
-			Prompt: "p", SetupScript: okScript, VerifyScript: okScript, SolutionScript: okScript, Hints: []string{"h"}}
+			Prompt: "p", SetupScript: okScript, VerifyScript: okScript, SolutionScript: okScript, WrongScript: okScript, Hints: []string{"h"}}
 	}
 	mutations := map[string]func(*content.Drill){
 		"bad id":          func(d *content.Drill) { d.ID = "Drill X" },
@@ -113,6 +118,7 @@ func TestDrillValidation(t *testing.T) {
 		"no shebang":      func(d *content.Drill) { d.VerifyScript = "set -euo pipefail\n" },
 		"no strict mode":  func(d *content.Drill) { d.SetupScript = "#!/bin/bash\necho hi\n" },
 		"no solution":     func(d *content.Drill) { d.SolutionScript = "" },
+		"no wrong answer": func(d *content.Drill) { d.WrongScript = "" },
 		"no hints":        func(d *content.Drill) { d.Hints = nil },
 		"nul byte":        func(d *content.Drill) { d.SetupScript = okScript + "\x00" },
 		"huge script":     func(d *content.Drill) { d.SetupScript = okScript + strings.Repeat("x", content.MaxScriptBytes) },
@@ -167,5 +173,35 @@ func TestScenarioValidation(t *testing.T) {
 	}
 	if got := (&content.Scenario{Hints: []content.Hint{{Level: 3, Text: "c"}, {Level: 1, Text: "a"}, {Level: 2, Text: "b"}}}).HintsUpTo(2); len(got) != 2 || got[0].Text != "a" || got[1].Text != "b" {
 		t.Fatalf("HintsUpTo = %+v", got)
+	}
+}
+
+// A 1000-knock set is only worth its size if the items are distinct: the
+// catalog must reject two drills with the same prompt or the same
+// setup+verify pair (copy-paste padding).
+func TestCatalogRejectsDuplicateDrills(t *testing.T) {
+	mk := func(id, prompt, verify string) *content.Drill {
+		return &content.Drill{ID: id, Category: content.CatVim, Title: id, Difficulty: 1, EstimatedSeconds: 30,
+			Prompt: prompt, SetupScript: okScript, VerifyScript: okScript + verify, SolutionScript: okScript,
+			WrongScript: okScript, Hints: []string{"h"}, Status: content.StatusReady}
+	}
+	cat := &content.Catalog{Drills: map[string]*content.Drill{
+		"drill-a": mk("drill-a", "Do  the thing", "# a\n"),
+		"drill-b": mk("drill-b", "do the THING", "# b\n"),
+		"drill-c": mk("drill-c", "other", "# c\n"),
+		"drill-d": mk("drill-d", "fourth", "# c\n"),
+	}}
+	errs := cat.CrossCheck()
+	var prompt, script bool
+	for _, e := range errs {
+		if strings.Contains(e.Error(), "same prompt") {
+			prompt = true
+		}
+		if strings.Contains(e.Error(), "same setup and verify") {
+			script = true
+		}
+	}
+	if !prompt || !script {
+		t.Fatalf("duplicates not detected: %v", errs)
 	}
 }

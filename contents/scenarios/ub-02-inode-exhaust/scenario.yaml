@@ -1,0 +1,37 @@
+id: "ub-02-inode-exhaust"
+category: "ubuntu"
+title: "空き容量はあるのにファイルが作れない（inode枯渇と掃除ジョブの修正）"
+difficulty: 3
+status: "ready"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404"
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+related_docs: ["ts-df-du", "linux-find", "ts-systemctl", "ts-journalctl"]
+description: |
+  ログインAPI `dojo-web.service`（`http://127.0.0.1:8082/login`）が 500 エラーを返し、誰もログインできません。
+  アプリはログインのたびにセッションファイルを `/var/spool/dojo-sessions/` に作ります。
+  `df -h` では空き容量が十分あるように見えます。
+
+  原因を調べて復旧し、古いセッションファイルを定期的に消す **掃除ジョブ** が今後きちんと動くようにしてください。
+objectives:
+  - "`curl -s http://127.0.0.1:8082/login` が `session created` を返すこと"
+  - "`/var/spool/dojo-sessions` の inode 使用率が 50% 未満であること"
+  - "`dojo-sess-clean.timer` が有効（enabled かつ active）で、掃除ジョブが1日より古いセッションを実際に削除できること"
+hints:
+  - level: 1
+    text: "`df -h` だけでなく `df -i` も見てみましょう。ファイルの「数」にも上限があります。"
+  - level: 2
+    text: "古いセッションは `find /var/spool/dojo-sessions -name 'sess_*' -mmin +1440` で見つかります。掃除ジョブの中身は `systemctl cat dojo-sess-clean.service`、状態は `systemctl list-timers --all` で確認できます。"
+  - level: 3
+    text: "掃除ジョブのパスが `/var/spool/dojo-session`（s が無い）になっていて、タイマーも無効です。`sudo find /var/spool/dojo-sessions -name 'sess_*' -mmin +1440 -delete` で掃除し、`/etc/systemd/system/dojo-sess-clean.service` のパスを直して `sudo systemctl daemon-reload` → `sudo systemctl enable --now dojo-sess-clean.timer`。"
+review_quiz:
+  question: "「df -h では空きがあるのに No space left on device」になるとき、まず確認すべきものはどれですか？"
+  choices:
+    - "df -i で inode の使用率を確認する"
+    - "free -h でメモリの空きを確認する"
+    - "ulimit -n でプロセスのファイル上限を確認する"
+  correct_index: 0
+  explanation: "ファイルシステムはデータ領域とは別に、作れるファイル数（inode数）にも上限があります。小さなファイルが大量にあると容量に余裕があっても inode が尽きます。原因になったファイルを生む仕組み（掃除ジョブの故障）も直すのが再発防止です。"

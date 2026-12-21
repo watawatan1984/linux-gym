@@ -21,6 +21,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu vim -Nu NONE -es -c '2,4join' -c 'wq' /workspace/cmd.sh
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -es -c '2,3join' -c 'wq' /workspace/cmd.sh
+  LEARNER
 hints:
   - "ノーマルモードの `J` は次の行を現在行に結合します。回数指定もできます。"
   - "2行目にカーソルを置いて `3J`、または `:2,4join`"

@@ -1,0 +1,43 @@
+id: "drill-text-pipe-024"
+category: "text_pipe"
+title: "小文字を大文字に変換する"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/host.txt` の内容を **すべて大文字** にして `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'web01.example.local\ndb02.example.local\n' > $W/host.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'WEB01.EXAMPLE.LOCAL\nDB02.EXAMPLE.LOCAL'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "tr a-z A-Z（または '[:lower:]' '[:upper:]'）で変換できます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tr a-z A-Z < host.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tr a-z A-Z < host.txt | head -n1 > answer.txt
+  LEARNER
+hints:
+  - "tr は文字の置き換えをします（ファイルは標準入力で渡す）。"
+  - "`tr '[:lower:]' '[:upper:]' < /workspace/host.txt`"

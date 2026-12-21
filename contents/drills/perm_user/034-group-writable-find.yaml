@@ -1,0 +1,41 @@
+id: "drill-perm-user-034"
+category: "perm_user"
+title: "グループ書き込み可能なファイルを数える"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/conf` 配下で **グループに書き込み権限がある通常ファイル** の数を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/conf/d; for f in a b c d/e d/f; do echo x > $W/conf/$f; chmod 644 $W/conf/$f; done; chmod 664 $W/conf/b $W/conf/d/f; chmod 660 $W/conf/c
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(tr -d " \n" < $W/answer.txt)" = 3 ] && ok "find -perm -g+w（または -020）で探せます。"
+  ng "数が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find conf -type f -perm -g+w | wc -l > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find conf -type f -perm 664 | wc -l > answer.txt
+  LEARNER
+hints:
+  - "-perm -g+w は「少なくとも g+w を持つ」です。"
+  - "`find /workspace/conf -type f -perm -g+w | wc -l`"

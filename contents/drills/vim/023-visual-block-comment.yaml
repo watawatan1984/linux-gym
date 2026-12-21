@@ -1,0 +1,59 @@
+id: "drill-vim-023"
+category: "vim"
+title: "複数行の先頭にまとめて # を付ける（矩形選択）"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["vim-visual-split"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/crontab` の **2〜4行目の先頭に `# `** を付けてコメントアウトし、保存してください（Ctrl-v の矩形選択 → I が便利）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/crontab)"
+  cat > /workspace/crontab <<'DOJO_EOF'
+  MAILTO=ops@example.com
+  0 1 * * * /opt/backup.sh
+  0 2 * * * /opt/rotate.sh
+  */5 * * * * /opt/ping.sh
+  0 3 * * 0 /opt/weekly.sh
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/crontab ] || ng "/workspace/crontab がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  MAILTO=ops@example.com
+  # 0 1 * * * /opt/backup.sh
+  # 0 2 * * * /opt/rotate.sh
+  # */5 * * * * /opt/ping.sh
+  0 3 * * 0 /opt/weekly.sh
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/crontab; then rm -f "$exp"; ok "Ctrl-v で縦に選んで I（挿入）→ 文字入力 → Esc で全行に入ります。"; fi
+  rm -f "$exp"
+  ng "crontab の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2,4s/^/# /' -c wq /workspace/crontab
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2,3s/^/# /' -c wq /workspace/crontab
+  LEARNER
+hints:
+  - "Ctrl-v で縦方向に選択し、I で先頭に挿入します。"
+  - "`:2` → `Ctrl-v` → `jj` → `I# ` → `Esc` → `:wq`（:2,4s/^/# / でも可）"

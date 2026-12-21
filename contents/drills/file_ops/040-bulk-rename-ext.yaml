@@ -1,0 +1,43 @@
+id: "drill-file-ops-040"
+category: "file_ops"
+title: "拡張子を一括で変更する"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/docs` 直下の `*.txt` をすべて `*.md` にリネームしてください（中身はそのまま）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/docs; for f in intro setup faq; do echo "# $f" > $W/docs/$f.txt; done; echo keep > $W/docs/image.png
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  ls $W/docs/*.txt >/dev/null 2>&1 && ng ".txt が残っています。"
+  for f in intro setup faq; do [ "$(cat $W/docs/$f.md 2>/dev/null)" = "# $f" ] || ng "$f.md がありません。"; done
+  [ -f $W/docs/image.png ] || ng "image.png まで変わっています。"
+  ok 'for f in *.txt; do mv "$f" "${f%.txt}.md"; done が定番です。'
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd docs && for f in *.txt; do mv -- "$f" "${f%.txt}.md"; done
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd docs && for f in *.txt; do mv -- "$f" "$f.md"; done
+  LEARNER
+hints:
+  - "${f%.txt} で末尾の .txt を取り除けます。"
+  - "`for f in *.txt; do mv \"$f\" \"${f%.txt}.md\"; done`"

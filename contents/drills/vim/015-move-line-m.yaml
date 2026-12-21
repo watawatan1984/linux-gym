@@ -1,0 +1,55 @@
+id: "drill-vim-015"
+category: "vim"
+title: "行を別の位置へ移動する（:m）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/steps.txt` の `3. deploy` の行を **最後の行の後ろ** に移動して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/steps.txt)"
+  cat > /workspace/steps.txt <<'DOJO_EOF'
+  1. build
+  3. deploy
+  2. test
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/steps.txt ] || ng "/workspace/steps.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  1. build
+  2. test
+  3. deploy
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/steps.txt; then rm -f "$exp"; ok ":m\$ で最後へ、:m0 で先頭へ移動できます（ddp でも可）。"; fi
+  rm -f "$exp"
+  ng "steps.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2m$' -c wq /workspace/steps.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 2m0 -c wq /workspace/steps.txt
+  LEARNER
+hints:
+  - "Ex コマンド :m（move）が使えます。"
+  - "`:2m$` → `:wq`（または 2行目で ddp）"

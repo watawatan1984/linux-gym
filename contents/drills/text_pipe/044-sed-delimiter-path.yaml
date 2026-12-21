@@ -1,0 +1,41 @@
+id: "drill-text-pipe-044"
+category: "text_pipe"
+title: "スラッシュを含むパスを sed で置換する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/app.conf` の `root /var/www/html;` を `root /srv/www/public;` に **ファイルを直接** 書き換えてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'server {\n  root /var/www/html;\n  index index.html;\n}\n' > $W/app.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(sed -n 2p $W/app.conf)" = "  root /srv/www/public;" ] && [ "$(wc -l < $W/app.conf)" = 4 ] && ok "s|旧|新| のように区切り文字を変えるとスラッシュのエスケープが不要です。"
+  ng "app.conf の2行目が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's|/var/www/html|/srv/www/public|' app.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's|/var/www|/srv/www|' app.conf
+  LEARNER
+hints:
+  - "sed の区切り文字は / 以外も使えます。"
+  - "`sed -i 's|/var/www/html|/srv/www/public|' /workspace/app.conf`"

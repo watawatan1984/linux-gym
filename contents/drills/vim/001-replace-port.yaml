@@ -22,6 +22,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu vim -Nu NONE -es -c '%s/\<8080\>/9090/g' -c 'wq' /workspace/app.conf
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -es -c '%s/8080/9090/g' -c 'wq' /workspace/app.conf
+  LEARNER
 hints:
   - "Vimのコマンドラインモードで `:%s/検索文字列/置換文字列/g` を使います。"
   - "`18080` を巻き込まないためには、単語境界 `\\<8080\\>` を使うか、`c` フラグ（`:%s/8080/9090/gc`）で確認しながら置換するのが安全です。"

@@ -26,6 +26,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu find /workspace/app -type f -perm -o+w -exec chmod o-w {} +
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/app -type f -perm -o+w -exec chmod 600 {} +
+  LEARNER
 hints:
   - "find の `-perm -o+w` で other 書き込み可能なものに一致します。"
   - "`find /workspace/app -type f -perm -o+w -exec chmod o-w {} +`"

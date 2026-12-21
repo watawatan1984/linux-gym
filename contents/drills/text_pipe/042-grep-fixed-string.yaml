@@ -1,0 +1,43 @@
+id: "drill-text-pipe-042"
+category: "text_pipe"
+title: "記号を含む文字列をそのまま検索する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/prices.txt` から文字列 `$9.99`（ドル記号やドットを正規表現として解釈しない）を含む行を `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'basic $9.99\npro $19.99\nx 9a99\nlite $9.99/mo\n' > $W/prices.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'basic $9.99\nlite $9.99/mo'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "grep -F は正規表現を使わず文字列そのものを検索します。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -F '$9.99' prices.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep '9.99' prices.txt > answer.txt
+  LEARNER
+hints:
+  - "正規表現の特殊文字を無効にするオプションがあります。"
+  - "`grep -F '$9.99' /workspace/prices.txt`"

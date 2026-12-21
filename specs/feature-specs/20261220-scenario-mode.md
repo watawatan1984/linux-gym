@@ -1,6 +1,6 @@
 # 機能仕様: シナリオケースモード（障害対応・NAS）
 
-- 版: 1.0 / 2026-12-20（実装済み・実 Incus での検証は未実施）
+- 版: 1.1 / 2026-12-21（10 本を ready 化。CI の実 Incus で品質ゲート合格）
 - 関連: docs/linux_dojo.md §3.3・§7.2、ADR-0005
 
 ## 受入基準
@@ -25,9 +25,24 @@ Feature: シナリオ
     Given 有効化されている
     Then ホストが保持中（holders あり）の loop デバイスは隔離し、割当前にメタデータ領域をゼロ化する
     And  ブロックデバイスを使うシナリオのリセットはスナップショットではなく再構築で行う
+    And  NAS ラボは同時に 1 つだけ起動できる（md デバイス名はホスト共通のため）
+    And  NAS インスタンスは md デバイス（メジャー 9）と、渡したディスク・md からの ext4 マウントだけを追加で許可される
+
+  Scenario: リセット
+    When 環境リセットする
+    Then スナップショットへ戻したあと再起動し、systemd の起動完了（running / degraded）を待ってから操作を返す
+
+  Scenario: シナリオの品質ゲート（ready の条件）
+    Given ready のシナリオ
+    Then 開始直後の verify は理由付きで不合格になる
+    And  wrong.sh（もっともらしいが不十分な対処）のあとの verify も不合格になる
+    And  リセット直後の verify は開始直後と同じ理由で不合格になる
+    And  solution.sh のあとの verify は合格し、正解番号でクイズが正解と判定され、インスタンスが破棄される
 ```
 
 ## 対応テスト
+- tests/unit/scenario_gate_test.go（品質ゲートの判定）
+- `linuxgym scenarios:test`（CI の scenarios ジョブ。実 Incus + loop デバイスで全 10 本）
 - tests/unit/app_test.go（TestScenarioFlowWithSnapshotResetAndQuiz, TestPrivilegedScenarioRefusedUnlessEnabled, TestNASScenarioLoopAllocationAndQuarantine）
 - tests/unit/incus_test.go
 - tests/unit/infra_test.go（TestLoopPoolCheckAndWipe, TestLoopAllocationIsExclusive）

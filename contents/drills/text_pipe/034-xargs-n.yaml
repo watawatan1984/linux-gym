@@ -1,0 +1,41 @@
+id: "drill-text-pipe-034"
+category: "text_pipe"
+title: "xargs で1件ずつコマンドに渡す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/dirs.txt` に1行1つディレクトリ名が書かれています。**それぞれを `/workspace/out/` の下に作成** してください（xargs を使う練習）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'alpha\nbeta\ngamma\n' > $W/dirs.txt; mkdir -p $W/out
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for d in alpha beta gamma; do [ -d $W/out/$d ] || ng "out/$d がありません。"; done
+  ok "xargs -I{} mkdir -p out/{} で1行ずつ処理できます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  xargs -I{} mkdir -p out/{} < dirs.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir -p out/alpha
+  LEARNER
+hints:
+  - "xargs -I{} を使うと {} に1行ずつ入ります。"
+  - "`xargs -I{} mkdir -p /workspace/out/{} < /workspace/dirs.txt`"

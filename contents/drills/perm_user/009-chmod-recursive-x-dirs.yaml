@@ -1,0 +1,42 @@
+id: "drill-perm-user-009"
+category: "perm_user"
+title: "ディレクトリにだけ実行ビットを付ける（X）"
+difficulty: 3
+estimated_seconds: 90
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/pub` 配下のディレクトリが開けません（実行ビットなし）。**大文字 X を使って**、ディレクトリにだけ other の rx を付け、ファイルには other の r だけを付けてください（ファイルに x を付けない）。最終的にディレクトリは 755、ファイルは 644。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/pub/a/b; echo x > $W/pub/a/f1; echo y > $W/pub/a/b/f2; chmod 750 $W/pub $W/pub/a $W/pub/a/b; chmod 640 $W/pub/a/f1 $W/pub/a/b/f2
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for d in pub pub/a pub/a/b; do [ "$(stat -c %a $W/$d)" = 755 ] || ng "$d が 755 ではありません。"; done
+  for f in pub/a/f1 pub/a/b/f2; do [ "$(stat -c %a $W/$f)" = 644 ] || ng "$f が 644 ではありません（x が付いていませんか）。"; done
+  ok "X は「ディレクトリ、または既に誰かに x があるファイル」にだけ実行権を付けます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod -R o+rX pub
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod -R o+rx pub
+  LEARNER
+hints:
+  - "小文字 x はファイルにも付きます。大文字 X はディレクトリ向けです。"
+  - "`chmod -R o+rX /workspace/pub`"

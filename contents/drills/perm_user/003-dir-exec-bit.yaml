@@ -26,6 +26,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu bash -c 'find /workspace/docs -type d -exec chmod 755 {} + && find /workspace/docs -type f -exec chmod 644 {} +'
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod -R 755 /workspace/docs
+  LEARNER
 hints:
   - "find で種類（-type d / -type f）を絞り込んでから chmod します。"
   - "`find /workspace/docs -type d -exec chmod 755 {} +` と `find /workspace/docs -type f -exec chmod 644 {} +`"

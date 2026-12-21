@@ -1,0 +1,56 @@
+id: "drill-vim-013"
+category: "vim"
+title: "誤って消した行を元に戻す（u）"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["vim-edit-undo"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/important.txt` は3行目が誤って消された状態で開かれた…という想定です。**3行目に `line3 keep me` を復元** して、元の4行に戻して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/important.txt)"
+  cat > /workspace/important.txt <<'DOJO_EOF'
+  line1
+  line2
+  line4
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/important.txt ] || ng "/workspace/important.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  line1
+  line2
+  line3 keep me
+  line4
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/important.txt; then rm -f "$exp"; ok "vim では u で取り消し、Ctrl-R でやり直しです。"; fi
+  rm -f "$exp"
+  ng "important.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '2put ='"'"'line3 keep me'"'"'' -c wq /workspace/important.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '3put ='"'"'line3 keep me'"'"'' -c wq /workspace/important.txt
+  LEARNER
+hints:
+  - "2行目で o を押して入力します。"
+  - "`:2` → `o` → `line3 keep me` → `Esc` → `:wq`"

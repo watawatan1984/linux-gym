@@ -1,0 +1,43 @@
+id: "drill-text-pipe-022"
+category: "text_pipe"
+title: "区切り文字を指定して複数列を取り出す"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/etc/passwd` 形式の `/workspace/passwd` から **ユーザー名（1列目）とホーム（6列目）** を `:` 区切りのまま `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'root:x:0:0:root:/root:/bin/bash\nubuntu:x:1000:1000:Ubuntu:/home/ubuntu:/bin/bash\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\n' > $W/passwd
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'root:/root\nubuntu:/home/ubuntu\nwww-data:/var/www'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "cut -d: -f1,6 で区切り文字と列番号を指定できます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -d: -f1,6 passwd > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -d: -f1-6 passwd > answer.txt
+  LEARNER
+hints:
+  - "-d で区切り文字、-f で列番号（カンマで複数）を指定します。"
+  - "`cut -d: -f1,6 /workspace/passwd`"

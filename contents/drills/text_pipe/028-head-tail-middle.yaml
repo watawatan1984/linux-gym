@@ -1,0 +1,43 @@
+id: "drill-text-pipe-028"
+category: "text_pipe"
+title: "ファイルの途中の1行を取り出す"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/queue.txt` の **最後から3行目** を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  seq 1 50 | sed 's/^/job-/' > $W/queue.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'job-48'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "tail -n 3 | head -n 1 のように組み合わせます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tail -n 3 queue.txt | head -n 1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tail -n 3 queue.txt | tail -n 1 > answer.txt
+  LEARNER
+hints:
+  - "末尾の3行を取ってから、その先頭を取ります。"
+  - "`tail -n 3 /workspace/queue.txt | head -n 1`"

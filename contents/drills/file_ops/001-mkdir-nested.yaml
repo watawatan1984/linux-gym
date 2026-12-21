@@ -19,6 +19,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu mkdir -p /workspace/app/releases/2026-12
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir -p /workspace/app/releases
+  LEARNER
 hints:
   - "mkdir に途中の親ディレクトリも作るオプションがあります。"
   - "`mkdir -p /workspace/app/releases/2026-12`"

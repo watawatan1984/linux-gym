@@ -1,0 +1,43 @@
+id: "nas-02-raid1-build"
+category: "nas"
+title: "新しいNASにRAID1を構築し、再起動後も使える状態にする"
+difficulty: 2
+status: "ready"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404-nas"
+  privileged: true
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+  block_devices:
+    count: 2
+    size_mb: 128
+related_docs: ["nas-mdadm", "nas-lsblk-blkid", "nas-mount-fstab"]
+description: |
+  部署用の共有領域を作るため、新しい NAS に同容量のディスクが2本（`/dev/xvda`, `/dev/xvdb`）接続されました。
+  片方のディスクが壊れてもデータが失われないよう、**RAID1（ミラー）** で共有領域を作ってください。
+
+  1. 2本のディスクで RAID1 アレイ `/dev/md0` を作る
+  2. ext4 でフォーマットし、`/srv/share` にマウントする
+  3. **再起動後も** 同じ構成で使えるよう、アレイ定義（`/etc/mdadm/mdadm.conf`）と `/etc/fstab` に登録する（データ領域なので `nofail` を付ける）
+objectives:
+  - "`/dev/md0` が `/dev/xvda` と `/dev/xvdb` からなる RAID1 であること"
+  - "`/dev/md0`（ext4）が `/srv/share` にマウントされていること"
+  - "`/etc/mdadm/mdadm.conf` に `/dev/md0` の ARRAY 行（UUID 一致）があること"
+  - "`/etc/fstab` に `/srv/share` の行があり、`nofail` が付いていること"
+hints:
+  - level: 1
+    text: "`lsblk` で空のディスクを確認し、`mdadm --create` の `--level` と `--raid-devices` を調べましょう（`man mdadm`）。"
+  - level: 2
+    text: "作成後は `cat /proc/mdstat` や `sudo mdadm --detail /dev/md0` で状態を確認できます。アレイ定義は `sudo mdadm --detail --scan` の出力を mdadm.conf に追記します。"
+  - level: 3
+    text: "`sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/xvda /dev/xvdb` → `sudo mkfs.ext4 /dev/md0` → `sudo mkdir -p /srv/share` → `sudo mount /dev/md0 /srv/share` → `sudo mdadm --detail --scan | sudo tee -a /etc/mdadm/mdadm.conf` → fstab に `/dev/md0 /srv/share ext4 defaults,nofail 0 2`。"
+review_quiz:
+  question: "RAID1 について正しい説明はどれですか？"
+  choices:
+    - "RAID1 があればバックアップは不要になる"
+    - "2本に同じデータを書くので、1本が壊れても読み書きを続けられる。ただし誤削除やランサムウェアは両方に反映されるのでバックアップは別に必要"
+    - "2本の容量を合計して使える"
+  correct_index: 1
+  explanation: "RAID1 はディスク故障に対する可用性の仕組みで、容量は1本分です。誤操作・論理障害・ランサムウェアはミラーされるため、別の場所へのバックアップ（nas-05 など）と組み合わせます。"

@@ -1,0 +1,55 @@
+id: "drill-vim-039"
+category: "vim"
+title: "検索して2番目の一致だけを直す（n）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-search-replace"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/rules.txt` の **2つ目の** `allow` だけを `deny` に変えて保存してください（1つ目と3つ目はそのまま）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/rules.txt)"
+  cat > /workspace/rules.txt <<'DOJO_EOF'
+  allow 10.0.0.0/8
+  allow 0.0.0.0/0
+  allow 192.168.0.0/16
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/rules.txt ] || ng "/workspace/rules.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  allow 10.0.0.0/8
+  deny 0.0.0.0/0
+  allow 192.168.0.0/16
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/rules.txt; then rm -f "$exp"; ok "/検索 → n で次の一致へ移動し、cw で直します。"; fi
+  rm -f "$exp"
+  ng "rules.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 2s/allow/deny/ -c wq /workspace/rules.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 3s/allow/deny/ -c wq /workspace/rules.txt
+  LEARNER
+hints:
+  - "/allow で検索し n で次へ進みます。"
+  - "`/allow` → `n` → `cw deny` → `Esc` → `:wq`"

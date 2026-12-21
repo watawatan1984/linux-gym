@@ -1,0 +1,41 @@
+id: "drill-perm-user-019"
+category: "perm_user"
+title: "付けすぎた ACL を外す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/notes.txt` には不要な ACL（`nobody` に rw）が付いています。**ACL をすべて削除** して通常の権限だけにしてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo n > $W/notes.txt; chmod 640 $W/notes.txt; setfacl -m u:nobody:rw $W/notes.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -z "$(getfacl -cp --skip-base $W/notes.txt 2>/dev/null)" ] && ok "setfacl -b で拡張 ACL をすべて削除できます（ls -l の + が消えます）。"
+  ng "まだ ACL が残っています: $(getfacl -cp $W/notes.txt | tr "\n" " ")"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  setfacl -b notes.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 600 notes.txt
+  LEARNER
+hints:
+  - "ls -l の権限の末尾に + があれば ACL 付きです。"
+  - "`setfacl -b /workspace/notes.txt`"

@@ -1,0 +1,43 @@
+id: "drill-proc-sys-037"
+category: "proc_sys"
+title: "経路表を確認する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-net-diag"]
+prompt: |
+  このコンテナは外部ネットワークに出られません。`ip route` の出力に **default（デフォルトゲートウェイ）の行があるかどうか** を調べ、あれば `yes`、なければ `no` と `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  exp=no; ip route | grep -q "^default" && exp=yes; [ "$ans" = "$exp" ] && ok "ip route で経路、default 行が外への出口です。疎通調査の第一歩です。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  if ip route | grep -q '^default'; then echo yes; else echo no; fi > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo yes > answer.txt
+  LEARNER
+hints:
+  - "`ip route` を実行して default の行を探します。"
+  - "`ip route | grep default`"

@@ -1,0 +1,43 @@
+id: "drill-text-pipe-059"
+category: "text_pipe"
+title: "長い行を指定幅で折り返す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/long.txt`（1行の長い英文）を **幅 20 文字で、単語の途中で切らずに** 折り返した結果を `/workspace/answer.txt` に書いてください（`fold -s -w 20` の出力）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo 'The quick brown fox jumps over the lazy dog near the riverbank today' > $W/long.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(fold -s -w 20 $W/long.txt); got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "fold -s は空白位置で折り返します。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  fold -s -w 20 long.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  fold -w 20 long.txt > answer.txt
+  LEARNER
+hints:
+  - "fold の -s で単語境界を守ります。"
+  - "`fold -s -w 20 /workspace/long.txt`"

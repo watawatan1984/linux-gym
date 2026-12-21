@@ -1,0 +1,36 @@
+id: "ub-03-nginx-403"
+category: "ubuntu"
+title: "社内ポータルが 403 Forbidden（パーミッションを最小権限で直す）"
+difficulty: 1
+status: "ready"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404"
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+related_docs: ["linux-chmod", "linux-chown", "ts-systemctl", "ts-journalctl"]
+description: |
+  コンテンツ担当者が新しい社内ポータルを `/srv/www/portal` に配置しましたが、`http://127.0.0.1/` を開くと **403 Forbidden** になります。
+  nginx の設定は正しいと聞いています。
+
+  ポータルが表示されるように直してください。ただし **誰でも書き換えられる状態（777 など）にしてはいけません**。
+objectives:
+  - "`curl -s http://127.0.0.1/` でポータルのトップページ（Dojo Portal）が表示されること"
+  - "`/assets/style.css` も 200 で取得できること"
+  - "`/srv/www/portal` 配下に、誰でも書き込めるファイル・ディレクトリが無いこと"
+hints:
+  - level: 1
+    text: "`sudo tail /var/log/nginx/error.log` に 403 の理由が出ています。"
+  - level: 2
+    text: "nginx は `www-data` ユーザーで動きます。`namei -l /srv/www/portal/index.html` で、途中のディレクトリまで含めた権限を確認しましょう。"
+  - level: 3
+    text: "ディレクトリは 755、ファイルは 644 が基本です。`sudo find /srv/www/portal -type d -exec chmod 755 {} +` と `sudo find /srv/www/portal -type f -exec chmod 644 {} +`。"
+review_quiz:
+  question: "Web サーバーがディレクトリ内のファイルを読むために、そのディレクトリに最低限必要な権限はどれですか？"
+  choices:
+    - "読み取り（r）だけ"
+    - "実行（x）（中に入る権限）。一覧表示もさせるなら r も"
+    - "書き込み（w）"
+  correct_index: 1
+  explanation: "ディレクトリの x はその中のファイルにたどり着く（パスをたどる）権限です。ファイル自体には r が必要です。777 は動きますが誰でも改ざんできるため、755（ディレクトリ）/ 644（ファイル）で最小限にします。"

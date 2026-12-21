@@ -50,7 +50,10 @@ Commands:
   migrate             apply database migrations
   contents:validate   validate the contents directory   [-dir DIR]
   contents:test       prove every drill is gradable in a real container
-                      [-dir DIR] [-image IMG] [-docker-socket PATH] [-filter SUBSTR]
+                      [-dir DIR] [-image IMG] [-docker-socket PATH] [-filter SUBSTR] [-workers N]
+  scenarios:test      prove every scenario end to end on Incus (start, wrong fix,
+                      reset, solution, quiz) with a throw-away database
+                      [-filter SUBSTR] [-include-drafts] [-v]
   user:create NAME    create a user (password read from stdin / prompt)
   user:passwd NAME    reset a password and revoke its login sessions
   backup              write a consistent DB backup  [-dir DIR] [-keep N]
@@ -76,6 +79,8 @@ func main() {
 		err = contentsValidate(args)
 	case "contents:test":
 		err = contentsTest(args)
+	case "scenarios:test":
+		err = scenariosTest(args)
 	case "user:create", "user:passwd":
 		err = userCmd(cmd, args)
 	case "backup":
@@ -192,14 +197,18 @@ func buildService(cfg *config.Config, st ports.Store, log *slog.Logger, m app.Me
 		},
 	}
 	if cfg.IncusEnabled {
-		rt := incusapi.New(cfg.IncusSocket, cfg.IncusProject, cfg.IncusStoragePool)
-		rt.AllowPrivileged = cfg.AllowPrivilegedScenarios
-		deps.ScenRT = rt
+		deps.ScenRT = incusRuntime(cfg)
 		if cfg.AllowPrivilegedScenarios {
 			deps.Loops = &loopdev.Pool{Pattern: cfg.LoopDevicePattern, SysfsRoot: cfg.SysfsRoot}
 		}
 	}
 	return app.New(deps)
+}
+
+func incusRuntime(cfg *config.Config) *incusapi.Runtime {
+	rt := incusapi.New(cfg.IncusSocket, cfg.IncusProject, cfg.IncusStoragePool)
+	rt.AllowPrivileged = cfg.AllowPrivilegedScenarios
+	return rt
 }
 
 func withService(fn func(*config.Config, *app.Service, *slog.Logger) error) error {
@@ -350,26 +359,36 @@ func contentsTest(args []string) error {
 	image := fs.String("image", envOr("LINUXGYM_DRILL_IMAGE", "linuxgym-drill:dev"), "drill image")
 	sock := fs.String("docker-socket", envOr("LINUXGYM_DOCKER_SOCKET", "/var/run/docker.sock"), "docker socket")
 	filter := fs.String("filter", "", "only drills whose id contains this")
+	workers := fs.Int("workers", 4, "number of sandbox instances to spread the drills over (1-16)")
 	_ = fs.Parse(args)
+	if *workers < 1 || *workers > 16 {
+		return fmt.Errorf("-workers must be 1..16")
+	}
 	cat, err := loadCatalog(*dir)
 	if err != nil {
 		return err
 	}
 	rt := dockerapi.NewRuntime(*sock)
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Minute)
 	defer cancel()
-	ref, err := rt.Create(ctx, sandbox.Spec{Name: fmt.Sprintf("lg-contenttest-%d", time.Now().UnixNano()), SessionID: "contenttest",
-		Image: *image, MemoryBytes: 256 << 20, CPUs: 1, PidsLimit: 128})
-	if err != nil {
-		return err
-	}
+	var refs []sandbox.Ref
 	defer func() {
 		dctx, dcancel := context.WithTimeout(context.Background(), time.Minute)
 		defer dcancel()
-		_ = rt.Destroy(dctx, ref)
+		for _, ref := range refs {
+			_ = rt.Destroy(dctx, ref)
+		}
 	}()
+	for i := 0; i < *workers; i++ {
+		ref, err := rt.Create(ctx, sandbox.Spec{Name: fmt.Sprintf("lg-contenttest-%d-%d", time.Now().UnixNano(), i), SessionID: "contenttest",
+			Image: *image, MemoryBytes: 256 << 20, CPUs: 1, PidsLimit: 128})
+		if err != nil {
+			return err
+		}
+		refs = append(refs, ref)
+	}
 	failed := 0
-	for _, r := range contenttest.RunDrills(ctx, rt, ref, cat, *filter) {
+	for _, r := range contenttest.RunDrillsOn(ctx, rt, refs, cat, *filter) {
 		if r.OK {
 			fmt.Printf("ok    %-28s %s\n", r.ID, r.Duration.Round(time.Millisecond))
 		} else {

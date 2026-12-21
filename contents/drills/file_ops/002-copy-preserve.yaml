@@ -25,6 +25,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu cp -p /workspace/nginx.conf /workspace/nginx.conf.bak
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp /workspace/nginx.conf /workspace/nginx.conf.bak
+  LEARNER
 hints:
   - "cp には属性（日時・権限）を保持するオプションがあります。"
   - "`cp -p 元 先` または `cp -a 元 先`"

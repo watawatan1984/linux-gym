@@ -1,0 +1,42 @@
+id: "drill-perm-user-007"
+category: "perm_user"
+title: "記号指定でグループに書き込み権限を足す"
+difficulty: 1
+estimated_seconds: 30
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/shared.txt`（現在 644）に、**他の権限は変えずに** グループの書き込み権限だけを追加してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo s > $W/shared.txt; chmod 644 $W/shared.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  mode(){ stat -c %a "$1"; }
+  [ "$(mode $W/shared.txt)" = 664 ] && ok "chmod g+w で差分だけ変更できます。"
+  ng "権限が $(mode $W/shared.txt) です（664 になるはず）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod g+w shared.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 666 shared.txt
+  LEARNER
+hints:
+  - "記号指定は u/g/o と +/- を組み合わせます。"
+  - "`chmod g+w /workspace/shared.txt`"

@@ -1,0 +1,55 @@
+id: "drill-nano-008"
+category: "nano"
+title: "別名で保存する（^O でファイル名を変更）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-save-exit"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/nginx.conf` を開き、内容はそのままで **`/workspace/nginx.conf.bak`** という名前でも保存してください（元ファイルも残すこと）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '%s\n' 'worker_processes auto;' 'events { worker_connections 1024; }' > /workspace/nginx.conf
+  mkdir -p "$(dirname /workspace/nginx.conf.bak)"
+  cat > /workspace/nginx.conf.bak <<'DOJO_EOF'
+  worker_processes 2;
+  DOJO_EOF
+  rm -f /workspace/nginx.conf.bak
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/nginx.conf.bak ] || ng "/workspace/nginx.conf.bak がありません。"
+  [ -f /workspace/nginx.conf ] || ng "元の nginx.conf が消えています。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  worker_processes auto;
+  events { worker_connections 1024; }
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/nginx.conf.bak; then rm -f "$exp"; ok "^O でファイル名を書き換えると別名保存になります。"; fi
+  rm -f "$exp"
+  ng "nginx.conf.bak の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp /workspace/nginx.conf /workspace/nginx.conf.bak
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp /workspace/nginx.conf /workspace/nginx.conf.bak2
+  LEARNER
+hints:
+  - "`Ctrl+O` のあと、表示されたファイル名を書き換えます。"
+  - "名前を `nginx.conf.bak` にして Enter"

@@ -1,0 +1,55 @@
+id: "drill-vim-024"
+category: "vim"
+title: "複数行の先頭の # をまとめて外す"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["vim-visual-split"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/sources.list` の **全行の先頭の `#`** を外して保存してください（# の後のスペースはありません）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/sources.list)"
+  cat > /workspace/sources.list <<'DOJO_EOF'
+  #deb http://archive.ubuntu.com/ubuntu noble main
+  #deb http://archive.ubuntu.com/ubuntu noble-updates main
+  #deb http://security.ubuntu.com/ubuntu noble-security main
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/sources.list ] || ng "/workspace/sources.list がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  deb http://archive.ubuntu.com/ubuntu noble main
+  deb http://archive.ubuntu.com/ubuntu noble-updates main
+  deb http://security.ubuntu.com/ubuntu noble-security main
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/sources.list; then rm -f "$exp"; ok "Ctrl-v で先頭列を縦に選んで x / d で一括削除できます。"; fi
+  rm -f "$exp"
+  ng "sources.list の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '%s/^#//' -c wq /workspace/sources.list
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1s/^#//' -c wq /workspace/sources.list
+  LEARNER
+hints:
+  - "先頭の1列だけを矩形選択して消します。"
+  - "`gg` → `Ctrl-v` → `G` → `x` → `:wq`"

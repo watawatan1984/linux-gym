@@ -1,0 +1,42 @@
+id: "drill-file-ops-026"
+category: "file_ops"
+title: "ブレース展開でディレクトリ構成を一度に作る"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/proj` 配下に `src`, `tests`, `docs` の3ディレクトリを作り、さらに **それぞれの中に** `old` と `new` を作ってください（計9ディレクトリ）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for a in src tests docs; do for b in old new; do [ -d $W/proj/$a/$b ] || ng "proj/$a/$b がありません。"; done; done
+  n=$(find $W/proj -mindepth 1 -type d | wc -l); [ "$n" -eq 9 ] || ng "ディレクトリ数が $n です（9 にしてください）。"
+  ok "mkdir -p proj/{src,tests,docs}/{old,new} で組み合わせを一度に作れます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir -p proj/{src,tests,docs}/{old,new}
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir -p proj/{src,tests,docs}
+  LEARNER
+hints:
+  - "ブレース展開 {a,b} は組み合わせて使えます。"
+  - "`mkdir -p /workspace/proj/{src,tests,docs}/{old,new}`"

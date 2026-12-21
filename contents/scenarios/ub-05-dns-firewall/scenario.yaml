@@ -1,0 +1,38 @@
+id: "ub-05-dns-firewall"
+category: "ubuntu"
+title: "社内サイトに名前でつながらない（DNS設定とファイアウォールの切り分け）"
+difficulty: 3
+status: "ready"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404"
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+related_docs: ["ts-net-diag", "ts-ufw", "ts-ss-lsof", "ts-systemctl"]
+description: |
+  このサーバーから社内サイト `http://intranet.dojo.lan/` に `curl` するとエラーになります。
+  社内 DNS サーバーは **127.0.0.53** で動いており、社内サイトは同じセグメントの Web サーバーで公開されています（どちらもこのサーバー上で再現しています）。
+  先週、セキュリティ強化のためにファイアウォール（ufw）の設定が変更されました。
+
+  名前で社内サイトにつながるように直してください。
+  **ファイアウォールを無効化したり、受信の既定ポリシーを allow にしたりしてはいけません。** また `/etc/hosts` への直書きではなく DNS で名前を引けるようにしてください。
+objectives:
+  - "`getent hosts intranet.dojo.lan` が社内 DNS の答え（127.0.10.10）を返すこと"
+  - "`curl -s http://intranet.dojo.lan/` が社内サイトの内容を返すこと"
+  - "ufw が有効なまま、受信の既定ポリシーが deny のままであること"
+hints:
+  - level: 1
+    text: "名前解決と通信を分けて確かめます。`dig intranet.dojo.lan` と `dig @127.0.0.53 intranet.dojo.lan` の結果の違いに注目しましょう。"
+  - level: 2
+    text: "どの DNS サーバーに問い合わせるかは `/etc/resolv.conf` で決まります。名前が引けたら、次は `curl -v` と `sudo ufw status verbose` で通信が止められていないかを確認します。"
+  - level: 3
+    text: "`/etc/resolv.conf` を `nameserver 127.0.0.53` に直し、`sudo ufw allow 80/tcp` で HTTP の受信を許可します（ufw 自体は有効のまま）。"
+review_quiz:
+  question: "今回のように「名前でつながらない」とき、切り分けの順番として適切なものはどれですか？"
+  choices:
+    - "まずファイアウォールを無効化して、つながるか試す"
+    - "名前解決（dig / getent）→ 疎通・ポート（curl -v / ss）→ ファイアウォール設定、の順に一つずつ確かめる"
+    - "/etc/hosts に IP を書いて、とりあえずつながるようにする"
+  correct_index: 1
+  explanation: "名前解決・経路・ポート・フィルタは別々に壊れます。一つずつ確かめれば原因が特定でき、ファイアウォールの無効化や hosts の直書きのような、別の問題を生む「とりあえず」の対処を避けられます。"

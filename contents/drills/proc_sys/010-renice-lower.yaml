@@ -1,0 +1,45 @@
+id: "drill-proc-sys-010"
+category: "proc_sys"
+title: "バッチ処理の優先度を下げる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `batch-report` の CPU 優先度を下げて他の処理に譲りたい。**nice 値を 10** にしてください（動いたままで変更する）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk batch-report; spawn batch-report 86400; waitp batch-report
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  n=$(ps -o ni= -p "$(pgrep -x batch-report)" | tr -d " "); [ "$n" = 10 ] && ok "renice -n 10 -p PID で実行中のプロセスの優先度を下げられます。"
+  ng "nice 値が $n です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  renice -n 10 -p "$(pgrep -x batch-report)" >/dev/null
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  renice -n 5 -p "$(pgrep -x batch-report)" >/dev/null
+  LEARNER
+hints:
+  - "nice 値が大きいほど優先度は低くなります。"
+  - "`renice -n 10 -p $(pgrep -x batch-report)`"

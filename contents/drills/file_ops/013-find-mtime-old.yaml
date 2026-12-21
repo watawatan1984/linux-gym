@@ -1,0 +1,42 @@
+id: "drill-file-ops-013"
+category: "file_ops"
+title: "7日より古いログを探す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/logs` 配下で **最終更新が7日より前** のファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/logs; for f in new1 new2 old1 old2 old3; do echo l > $W/logs/$f.log; done; touch -d '10 days ago' $W/logs/old1.log $W/logs/old2.log; touch -d '30 days ago' $W/logs/old3.log; touch -d '2 days ago' $W/logs/new2.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  got=$(xargs -n1 basename < $W/answer.txt | sort | tr '\n' ' '); [ "$got" = "old1.log old2.log old3.log " ] && ok "-mtime +7 は「7日を超えて前」の意味です。"
+  ng "一覧が違います: $got"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/logs -type f -mtime +7 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/logs -type f -mtime -7 > answer.txt
+  LEARNER
+hints:
+  - "更新日時の条件は -mtime です。+N と -N で意味が逆になります。"
+  - "`find /workspace/logs -type f -mtime +7 > /workspace/answer.txt`"

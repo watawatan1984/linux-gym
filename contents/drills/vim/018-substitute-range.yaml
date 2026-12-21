@@ -1,0 +1,65 @@
+id: "drill-vim-018"
+category: "vim"
+title: "範囲を指定して置換する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["vim-search-replace"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/app.ini` の **[staging] セクション（4〜6行目）だけ** で `debug=true` を `debug=false` に置換して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/app.ini)"
+  cat > /workspace/app.ini <<'DOJO_EOF'
+  [dev]
+  debug=true
+
+  [staging]
+  debug=true
+
+  [prod]
+  debug=true
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/app.ini ] || ng "/workspace/app.ini がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  [dev]
+  debug=true
+
+  [staging]
+  debug=false
+
+  [prod]
+  debug=true
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/app.ini; then rm -f "$exp"; ok ":4,6s/... のように行範囲を付けて置換範囲を絞れます。"; fi
+  rm -f "$exp"
+  ng "app.ini の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 4,6s/debug=true/debug=false/ -c wq /workspace/app.ini
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c %s/debug=true/debug=false/ -c wq /workspace/app.ini
+  LEARNER
+hints:
+  - "置換の前に範囲を書けます。"
+  - "`:4,6s/debug=true/debug=false/` → `:wq`"

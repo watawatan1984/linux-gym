@@ -1,0 +1,52 @@
+id: "drill-nano-021"
+category: "nano"
+title: "2行を1行につなげる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-cut-copy-undo"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/cmdline.txt` の2行を **スペース1つ** でつないで1行にし、保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/cmdline.txt)"
+  cat > /workspace/cmdline.txt <<'DOJO_EOF'
+  console=tty1 root=/dev/sda1
+  rootwait quiet
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/cmdline.txt ] || ng "/workspace/cmdline.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  console=tty1 root=/dev/sda1 rootwait quiet
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/cmdline.txt; then rm -f "$exp"; ok "1行目の末尾で Delete を押すと次の行と結合されます（Alt+J は段落整形です）。"; fi
+  rm -f "$exp"
+  ng "cmdline.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf '%s\n' 'console=tty1 root=/dev/sda1 rootwait quiet' > /workspace/cmdline.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf '%s\n' 'console=tty1 root=/dev/sda1rootwait quiet' > /workspace/cmdline.txt
+  LEARNER
+hints:
+  - "1行目の行末に移動します（`Ctrl+E`）。"
+  - "`Ctrl+E` → `Delete` → スペース入力"

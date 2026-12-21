@@ -1,0 +1,43 @@
+id: "drill-text-pipe-023"
+category: "text_pipe"
+title: "固定位置の文字を切り出す"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/codes.txt` の各行の **先頭から4文字** だけを `/workspace/answer.txt` に書き出してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'JP13-tokyo\nJP27-osaka\nJP01-hokkaido\n' > $W/codes.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$'JP13\nJP27\nJP01'; got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "cut -c1-4 で文字位置で切り出せます。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -c1-4 codes.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -c1-5 codes.txt > answer.txt
+  LEARNER
+hints:
+  - "cut には文字位置で切り出す -c があります。"
+  - "`cut -c1-4 /workspace/codes.txt`"

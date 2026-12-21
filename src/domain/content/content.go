@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -79,9 +80,12 @@ type Drill struct {
 	VerifyScript     string        `yaml:"verify_script" json:"-"`
 	// SolutionScript is never shown to learners nor sent to a learner's
 	// container. CI runs it to prove that verify_script can pass.
-	SolutionScript string   `yaml:"solution_script" json:"-"`
-	Hints          []string `yaml:"hints" json:"-"`
-	Status         Status   `yaml:"status" json:"status"`
+	SolutionScript string `yaml:"solution_script" json:"-"`
+	// WrongScript is a plausible mistaken answer (also never shown). CI
+	// runs it to prove verify_script rejects wrong work, not only no work.
+	WrongScript string   `yaml:"wrong_script" json:"-"`
+	Hints       []string `yaml:"hints" json:"-"`
+	Status      Status   `yaml:"status" json:"status"`
 }
 
 // HintLevel is a scenario hint level (1..3).
@@ -139,10 +143,13 @@ type Scenario struct {
 	ReviewQuiz  Quiz             `yaml:"review_quiz" json:"-"`
 	Status      Status           `yaml:"status" json:"status"`
 
-	// Loaded from sibling files (setup.sh / verify.sh / solution.sh).
+	// Loaded from sibling files (setup.sh / verify.sh / solution.sh /
+	// wrong.sh). WrongScript is a plausible but incomplete fix; the quality
+	// gate requires verify.sh to reject it (no false pass).
 	SetupScript    string `yaml:"-" json:"-"`
 	VerifyScript   string `yaml:"-" json:"-"`
 	SolutionScript string `yaml:"-" json:"-"`
+	WrongScript    string `yaml:"-" json:"-"`
 }
 
 // DictionaryOption is a frequently used flag.
@@ -252,6 +259,7 @@ func (d *Drill) Validate() error {
 	checkScript(&p, "setup_script", d.SetupScript, true)
 	checkScript(&p, "verify_script", d.VerifyScript, true)
 	checkScript(&p, "solution_script", d.SolutionScript, d.Status == StatusReady)
+	checkScript(&p, "wrong_script", d.WrongScript, d.Status == StatusReady)
 	if len(d.Hints) == 0 {
 		p.addf("at least one hint is required")
 	}
@@ -333,6 +341,7 @@ func (s *Scenario) Validate() error {
 	checkScript(&p, "setup.sh", s.SetupScript, true)
 	checkScript(&p, "verify.sh", s.VerifyScript, true)
 	checkScript(&p, "solution.sh", s.SolutionScript, s.Status == StatusReady)
+	checkScript(&p, "wrong.sh", s.WrongScript, s.Status == StatusReady)
 	return p.err("scenario " + s.ID)
 }
 
@@ -425,6 +434,7 @@ func (c *Catalog) CrossCheck() []error {
 		dict[e.ID] = true
 	}
 	var errs []error
+	errs = append(errs, c.duplicateDrills()...)
 	for _, d := range c.Drills {
 		for _, r := range d.RelatedDocs {
 			if !dict[r] {
@@ -437,6 +447,36 @@ func (c *Catalog) CrossCheck() []error {
 			if !dict[r] {
 				errs = append(errs, fmt.Errorf("scenario %s: related_docs %q does not exist", s.ID, r))
 			}
+		}
+	}
+	return errs
+}
+
+// duplicateDrills reports drills that repeat another drill's prompt
+// (whitespace and case folded) or its exact setup+verify pair: padding a
+// drill set with copies would inflate its size without adding practice.
+func (c *Catalog) duplicateDrills() []error {
+	ids := make([]string, 0, len(c.Drills))
+	for id := range c.Drills {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	byPrompt := map[string]string{}
+	byScript := map[string]string{}
+	var errs []error
+	for _, id := range ids {
+		d := c.Drills[id]
+		p := strings.ToLower(strings.Join(strings.Fields(d.Prompt), " "))
+		if other, ok := byPrompt[p]; ok {
+			errs = append(errs, fmt.Errorf("drill %s: same prompt as %s", id, other))
+		} else {
+			byPrompt[p] = id
+		}
+		k := d.SetupScript + "\x00" + d.VerifyScript
+		if other, ok := byScript[k]; ok {
+			errs = append(errs, fmt.Errorf("drill %s: same setup and verify scripts as %s", id, other))
+		} else {
+			byScript[k] = id
 		}
 	}
 	return errs

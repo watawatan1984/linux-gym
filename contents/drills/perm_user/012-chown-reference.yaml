@@ -1,0 +1,39 @@
+id: "drill-perm-user-012"
+category: "perm_user"
+title: "別ファイルと同じ所有者・グループにそろえる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-chown"]
+prompt: |
+  `/workspace/new.conf` の所有者とグループを、`/workspace/ref.conf` と **同じ** にしてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  echo r > $W/ref.conf; echo n > $W/new.conf; chown ubuntu:ubuntu $W/new.conf; chown www-data:adm $W/ref.conf
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %U:%G $W/new.conf)" = "$(stat -c %U:%G $W/ref.conf)" ] && ok "chown --reference=参照ファイル で同じ所有者にそろえられます。"
+  ng "new.conf が $(stat -c %U:%G $W/new.conf)、ref.conf は $(stat -c %U:%G $W/ref.conf) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown --reference=ref.conf new.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown root:root new.conf
+  LEARNER
+hints:
+  - "chown には他のファイルを手本にするオプションがあります。"
+  - "`sudo chown --reference=/workspace/ref.conf /workspace/new.conf`"

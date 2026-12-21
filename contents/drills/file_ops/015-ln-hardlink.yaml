@@ -1,0 +1,43 @@
+id: "drill-file-ops-015"
+category: "file_ops"
+title: "ハードリンクを作る"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-ln"]
+prompt: |
+  `/workspace/data/master.db` の **ハードリンク** を `/workspace/backup/master.db` として作成してください（シンボリックリンクやコピーは不正解）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/data $W/backup; echo db > $W/data/master.db
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/backup/master.db ] || ng "backup/master.db がありません。"
+  [ -L $W/backup/master.db ] && ng "シンボリックリンクではなくハードリンクにしてください。"
+  [ "$(stat -c %i $W/data/master.db)" = "$(stat -c %i $W/backup/master.db)" ] || ng "inode 番号が元ファイルと違います（コピーになっています）。"
+  ok "ハードリンクは同じ inode を指す別名です（ls -li で確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ln data/master.db backup/master.db
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp data/master.db backup/master.db
+  LEARNER
+hints:
+  - "ln はオプションなしだとハードリンクを作ります。"
+  - "`ln /workspace/data/master.db /workspace/backup/master.db`"

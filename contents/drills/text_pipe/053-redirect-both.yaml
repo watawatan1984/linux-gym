@@ -1,0 +1,41 @@
+id: "drill-text-pipe-053"
+category: "text_pipe"
+title: "標準出力とエラー出力を同じファイルにまとめる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/job.sh` を実行し、**標準出力と標準エラー出力の両方** を出力順のまま `/workspace/job.log` に保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/sh\necho step1\necho warn1 >&2\necho step2\n' > $W/job.sh; chmod +x $W/job.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(cat $W/job.log 2>/dev/null)" = $'step1\nwarn1\nstep2' ] && ok "> file 2>&1 の順序が大事です（2>&1 > file では端末に出ます）。"
+  ng "job.log の内容が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ./job.sh > job.log 2>&1
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ./job.sh 2>&1 > job.log
+  LEARNER
+hints:
+  - "2>&1 は「今の標準出力と同じ先へ」の意味なので順序が重要です。"
+  - "`/workspace/job.sh > /workspace/job.log 2>&1`"

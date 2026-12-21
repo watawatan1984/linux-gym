@@ -1,0 +1,41 @@
+id: "drill-file-ops-030"
+category: "file_ops"
+title: "2つのディレクトリの差分ファイルを洗い出す"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["linux-rsync"]
+prompt: |
+  `/workspace/a` と `/workspace/b` を比べ、**中身が異なる、または片方にしか無い** ファイル名（パスではなく名前）を1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/a $W/b; for f in same1 same2; do echo s > $W/a/$f; echo s > $W/b/$f; done; echo 1 > $W/a/changed; echo 2 > $W/b/changed; echo x > $W/a/only_a; echo y > $W/b/only_b
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  got=$(sort -u $W/answer.txt 2>/dev/null | tr '\n' ' '); [ "$got" = "changed only_a only_b " ] && ok "diff -rq で差分のあるファイルを一覧できます。"
+  ng "一覧が違います: ${got:-なし}"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  { diff -rq a b || true; } | sed -E 's#^Files a/([^ ]+) and .*#\1#; s#^Only in [ab]: ##' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  { diff -rq a b || true; } | grep '^Files' | sed -E 's#^Files a/([^ ]+) and .*#\1#' > answer.txt
+  LEARNER
+hints:
+  - "diff -rq はディレクトリを再帰比較し、違いだけを短く報告します。"
+  - "`diff -rq /workspace/a /workspace/b` の出力からファイル名を取り出します。"

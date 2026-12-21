@@ -1,0 +1,43 @@
+id: "drill-proc-sys-036"
+category: "proc_sys"
+title: "ループバックの IP アドレスを調べる"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["ts-net-diag"]
+prompt: |
+  `ip` コマンドで **lo インターフェースの IPv4 アドレス**（`/8` などのプレフィックスは除く）を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = 127.0.0.1 ] && ok "ip -4 addr show dev lo でインターフェースのアドレスを確認できます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ip -4 -o addr show dev lo | awk '{print $4}' | cut -d/ -f1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ip -4 -o addr show dev lo | awk '{print $4}' > answer.txt
+  LEARNER
+hints:
+  - "ip -4 addr show dev lo を見ます。"
+  - "`ip -4 -o addr show dev lo | awk '{print $4}'`"

@@ -1,0 +1,55 @@
+id: "drill-nano-026"
+category: "nano"
+title: "保存せずに終了する（^X → N）"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["nano-save-exit"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/prod.conf` は **変更してはいけません**。`/workspace/prod.conf` の `debug=false` を手で変えたあと、保存せずに終了する練習をし、最後に `/workspace/checked` という空ファイルを作ってください（`touch`）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/prod.conf)"
+  cat > /workspace/prod.conf <<'DOJO_EOF'
+  debug=false
+  workers=8
+  DOJO_EOF
+  rm -f /workspace/checked
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/prod.conf ] || ng "/workspace/prod.conf がありません。"
+  [ -f /workspace/checked ] || ng "/workspace/checked がまだありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  debug=false
+  workers=8
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/prod.conf; then rm -f "$exp"; ok "^X で終了するとき「保存しますか？」に N と答えると変更は捨てられます。"; fi
+  rm -f "$exp"
+  ng "prod.conf の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  touch /workspace/checked
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/debug=false/debug=true/' /workspace/prod.conf; touch /workspace/checked
+  LEARNER
+hints:
+  - "終了時の確認で `N` を押します。"
+  - "`Ctrl+X` → `N`"

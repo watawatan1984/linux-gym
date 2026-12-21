@@ -1,0 +1,47 @@
+id: "drill-proc-sys-014"
+category: "proc_sys"
+title: "プロセスのカレントディレクトリを調べる"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `report-gen` プロセスが **どのディレクトリで動いているか**（カレントディレクトリの絶対パス）を `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk report-gen; mkdir -p $W/jobs/2026-12/monthly; chown -R ubuntu:ubuntu $W/jobs; setsid sudo -u ubuntu bash -c 'cd /workspace/jobs/2026-12/monthly && exec /workspace/bin/report-gen 86400' </dev/null >/dev/null 2>&1 & waitp report-gen
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  [ "$ans" = /workspace/jobs/2026-12/monthly ] && ok "readlink /proc/PID/cwd や pwdx PID で確認できます。"
+  ng "パスが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  readlink /proc/$(pgrep -x report-gen)/cwd > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pwd > answer.txt
+  LEARNER
+hints:
+  - "/proc/PID/cwd はシンボリックリンクです。"
+  - "`readlink /proc/$(pgrep -x report-gen)/cwd`"

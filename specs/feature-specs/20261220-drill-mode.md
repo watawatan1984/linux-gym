@@ -31,12 +31,19 @@ Feature: ドリルセット
   Scenario: 教材品質ゲート
     Given ready のドリル
     Then 未回答の状態で verify が「不合格」かつ理由を出力する（誤合格の防止）
+    And  誤答（wrong_script: もっともらしい間違い）のあとも verify が理由付きで「不合格」になる
     And  模範解答のあと verify が「合格」する（誤不合格の防止）
     And  環境リセット後は再び「不合格」に戻る
+
+  Scenario: 千本ノックの問題数
+    Then ready のドリルは 300 問以上あり、6 分野それぞれ 30 問以上ある
+    And  同じ問題文、または同じ setup と verify の組み合わせのドリルは登録できない
 ```
 
 ## 対応テスト
 - tests/unit/srs_test.go
 - tests/unit/app_test.go（TestDrillSetLifecycle）
-- tests/integration/content_drills_test.go（全ドリルの品質ゲート）
+- tests/integration/content_drills_test.go（全ドリルの品質ゲート。4 コンテナで並列）
+- tests/unit/content_test.go（TestCatalogLoads の 300 問・各分野 30 問、TestCatalogRejectsDuplicateDrills）
+- tests/browser/linuxgym.spec.ts（実ブラウザで端末に解答を入力して採点）
 - tests/e2e/e2e_test.go（ブラウザと同じプロトコルでの通し）

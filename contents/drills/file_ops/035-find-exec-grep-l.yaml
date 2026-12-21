@@ -1,0 +1,42 @@
+id: "drill-file-ops-035"
+category: "file_ops"
+title: "特定の文字列を含むファイルを探す"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find", "linux-grep"]
+prompt: |
+  `/workspace/etc` 配下（再帰）から `PasswordAuthentication yes` を含むファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/etc/ssh/sshd_config.d $W/etc/other; echo 'PasswordAuthentication yes' > $W/etc/ssh/sshd_config.d/50-cloud.conf; echo 'PasswordAuthentication no' > $W/etc/ssh/sshd_config; printf 'x\nPasswordAuthentication yes\n' > $W/etc/other/legacy.conf; echo none > $W/etc/other/a
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  got=$(sort $W/answer.txt 2>/dev/null | tr '\n' ' '); exp="/workspace/etc/other/legacy.conf /workspace/etc/ssh/sshd_config.d/50-cloud.conf "
+  [ "$got" = "$exp" ] && ok "grep -rl で一致したファイル名だけを再帰的に出せます。"
+  ng "一覧が違います: ${got:-なし}"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -rl 'PasswordAuthentication yes' /workspace/etc > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -rl 'PasswordAuthentication' /workspace/etc > answer.txt
+  LEARNER
+hints:
+  - "grep には一致したファイル名だけを出すオプションがあります。"
+  - "`grep -rl 'PasswordAuthentication yes' /workspace/etc > /workspace/answer.txt`"

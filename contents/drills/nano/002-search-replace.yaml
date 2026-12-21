@@ -20,6 +20,13 @@ solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu sed -i 's/read only = yes/read only = no/' /workspace/smb.conf
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '0,/read only = yes/s//read only = no/' /workspace/smb.conf
+  LEARNER
 hints:
   - "置換は `Ctrl+\\`（環境によっては `Alt+R`）です。"
   - "検索語と置換語を入力したあと、`A` で全件置換できます。"

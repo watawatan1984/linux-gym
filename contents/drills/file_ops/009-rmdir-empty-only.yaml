@@ -1,0 +1,43 @@
+id: "drill-file-ops-009"
+category: "file_ops"
+title: "空ディレクトリだけを削除する"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/tree` 配下には空のディレクトリと中身のあるディレクトリが混在しています。**空のディレクトリだけ** をすべて削除してください（ファイルは1つも消さないこと）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/tree/{a/empty1,b,c/d/empty2,e}; echo keep > $W/tree/b/file; echo keep > $W/tree/e/x.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/tree/b/file ] && [ -f $W/tree/e/x.txt ] || ng "ファイルが消えています。"
+  left=$(find $W/tree -mindepth 1 -type d -empty | wc -l); [ "$left" -eq 0 ] || ng "空ディレクトリがまだ $left 個残っています。"
+  [ -d $W/tree/b ] && [ -d $W/tree/e ] || ng "中身のあるディレクトリまで消えています。"
+  ok "find -type d -empty -delete は深い階層から順に消してくれます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find tree -mindepth 1 -type d -empty -delete
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rmdir tree/a/empty1
+  LEARNER
+hints:
+  - "find には空のものを探す条件があります。"
+  - "`find /workspace/tree -mindepth 1 -type d -empty -delete`"

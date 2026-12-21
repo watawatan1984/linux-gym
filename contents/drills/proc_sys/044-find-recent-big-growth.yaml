@@ -1,0 +1,43 @@
+id: "drill-proc-sys-044"
+category: "proc_sys"
+title: "ここ1分で書き込まれたファイルを探す"
+difficulty: 2
+estimated_seconds: 90
+related_docs: ["ts-df-du", "linux-find"]
+prompt: |
+  ディスクが急に減っています。`/workspace/var` 配下で **直近1分以内に更新された** ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/var/log $W/var/tmp; for f in log/old.log log/app.log tmp/cache.bin tmp/x; do echo d > $W/var/$f; touch -d '1 hour ago' $W/var/$f; done; head -c 100000 /dev/zero > $W/var/log/app.log; head -c 100 /dev/zero > $W/var/tmp/x
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  ans=$(tr -d " \n" < $W/answer.txt)
+  got=$(sort $W/answer.txt | tr "\n" " "); [ "$got" = "/workspace/var/log/app.log /workspace/var/tmp/x " ] && ok "find -mmin -1 で直近1分の更新を探せます（-mtime は日単位）。"
+  ng "一覧が違います: $got"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/var -type f -mmin -1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find /workspace/var -type f -mtime -1 > answer.txt
+  LEARNER
+hints:
+  - "分単位の条件は -mmin です。"
+  - "`find /workspace/var -type f -mmin -1`"

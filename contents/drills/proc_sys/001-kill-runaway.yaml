@@ -30,6 +30,13 @@ solution_script: |
   sudo -u ubuntu pkill -x runaway-worker
   for _ in $(seq 1 50); do pgrep -x runaway-worker >/dev/null || exit 0; sleep 0.1; done
   exit 1
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -x healthy-worker || true
+  LEARNER
 hints:
   - "`ps aux | grep worker` や `pgrep -a worker` で PID を確認しましょう。"
   - "`kill <PID>` または名前の完全一致で `pkill -x runaway-worker`"

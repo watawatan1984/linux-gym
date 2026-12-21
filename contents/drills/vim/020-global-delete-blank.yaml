@@ -1,0 +1,58 @@
+id: "drill-vim-020"
+category: "vim"
+title: "空行をすべて削除する（:g）"
+difficulty: 1
+estimated_seconds: 40
+related_docs: ["vim-search-replace"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/notes.txt` から **空行をすべて削除** して保存してください。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/notes.txt)"
+  cat > /workspace/notes.txt <<'DOJO_EOF'
+  alpha
+
+  beta
+
+
+  gamma
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/notes.txt ] || ng "/workspace/notes.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  alpha
+  beta
+  gamma
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/notes.txt; then rm -f "$exp"; ok ":g/^\$/d は空行削除の定番です。"; fi
+  rm -f "$exp"
+  ng "notes.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'g/^$/d' -c wq /workspace/notes.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c 'g/^\s$/d' -c wq /workspace/notes.txt
+  LEARNER
+hints:
+  - ":g/パターン/d で一致行を削除します。"
+  - "`:g/^$/d` → `:wq`"

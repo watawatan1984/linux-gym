@@ -1,0 +1,43 @@
+id: "drill-text-pipe-057"
+category: "text_pipe"
+title: "空行を除いて行番号を付ける"
+difficulty: 2
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/poem.txt` に **空行以外の行にだけ** 番号を付けた結果を `/workspace/answer.txt` に書いてください（`nl` の既定の書式で構いません）。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'first\n\nsecond\nthird\n\nfourth\n' > $W/poem.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(nl $W/poem.txt); got=$(cat $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "nl は既定で空行に番号を付けません（-ba で全行）。"
+  ng "answer.txt の内容が期待と違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nl poem.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nl -ba poem.txt > answer.txt
+  LEARNER
+hints:
+  - "nl は行番号を付けるコマンドです。"
+  - "`nl /workspace/poem.txt`"
