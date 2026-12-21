@@ -7,6 +7,14 @@ related_docs: ["vim-search-replace"]
 prompt: |
   **vim** で編集してください。
   `/workspace/auth.log` から **`Failed` を含まない行をすべて削除** して保存してください。
+answer: |
+  端末で実行します。
+
+      vim auth.log
+
+  1. `:v/Failed/d` と入力して `Enter` を押します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,16 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/report.log` の `--- debug dump ---` の行 **以降をすべて** 削除して保存してください（`Alt+A` でマーク → `Alt+/` → `^K`）。
+answer: |
+  端末で実行します。
+
+      nano report.log
+
+  1. `Alt+G`、`3`、`Enter` の順に押して見出しの行頭へ移動します。
+
+  2. `Alt+A` で選択を開始し、`Alt+/` で末尾まで範囲を広げ、`Ctrl+K` で切り取ります。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

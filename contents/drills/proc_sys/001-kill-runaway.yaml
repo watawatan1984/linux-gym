@@ -7,6 +7,10 @@ related_docs: ["ts-ps-top"]
 prompt: |
   `runaway-worker` という名前のプロセスが動き続けています。`ps` などで PID を特定し、**そのプロセスだけを** 停止してください。
   同時に動いている `healthy-worker` は止めないでください。
+answer: |
+  端末で実行します。
+
+      kill "$(pgrep -x runaway-worker)"
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["ts-df-du"]
 prompt: |
   `/workspace/cache` ディレクトリ全体の使用量を **KiB 単位の数字だけ** で `/workspace/answer.txt` に書いてください（`du -sk` の値）。
+answer: |
+  端末で実行します。
+
+      du -sk cache | awk '{print $1}' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

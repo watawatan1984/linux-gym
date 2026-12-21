@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chown"]
 prompt: |
   `/workspace/hosts`（root 所有・644）の末尾に `10.0.0.50 nas.local` を **1行追記** してください。`sudo echo ... >> file` ではリダイレクトに権限が効かない点に注意。
+answer: |
+  端末で実行します。
+
+      echo '10.0.0.50 nas.local' | sudo tee -a hosts > /dev/null
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

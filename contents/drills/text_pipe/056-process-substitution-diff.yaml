@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-rsync"]
 prompt: |
   `/workspace/a.txt` と `/workspace/b.txt` を **それぞれソートした結果どうし** で比較し、差分（diff の出力）を `/workspace/answer.txt` に保存してください。プロセス置換 `<( )` を使う練習です。
+answer: |
+  端末で実行します。
+
+      diff <(sort a.txt) <(sort b.txt) > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

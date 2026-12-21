@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/visitors.txt` に1行1ユーザー名が書かれています。**重複を除いたユーザー数** を数字だけで `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      sort -u visitors.txt | wc -l > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

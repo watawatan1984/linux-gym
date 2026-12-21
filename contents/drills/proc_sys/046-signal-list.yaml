@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["ts-ps-top"]
 prompt: |
   シグナル `SIGTERM` の **番号** を `/workspace/answer.txt` に書いてください（`kill -l` で調べられます）。
+answer: |
+  端末で実行します。
+
+      kill -l TERM > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

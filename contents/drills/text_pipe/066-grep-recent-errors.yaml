@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-grep", "linux-awk-sed"]
 prompt: |
   `/workspace/app.log` の中から **10:00:05 以降（10:00:05 を含む）の ERROR 行** だけを `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      awk '$2>="10:00:05" && $3=="ERROR"' app.log > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

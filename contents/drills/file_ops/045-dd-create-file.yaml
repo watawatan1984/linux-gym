@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-df-du"]
 prompt: |
   `/workspace/disk.img` を **ちょうど 10MiB（10485760 バイト）** の大きさで作成してください（中身はゼロで構いません）。
+answer: |
+  端末で実行します。
+
+      dd if=/dev/zero of=disk.img bs=1M count=10 status=none
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

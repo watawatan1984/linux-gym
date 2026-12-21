@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-ss-lsof"]
 prompt: |
   `/workspace/data/lock.db` を開いたままにしているプロセスがあり、ファイルを移動できません。**そのプロセスの PID** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      lsof -t /workspace/data/lock.db > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

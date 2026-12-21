@@ -11,14 +11,26 @@ def as_learner(body):
     # run the body as the learner, exactly as a learner would type it
     return HDR + "sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'\ncd /workspace\n" + _d(body) + "LEARNER\n"
 
-def drill(cat, num, slug, title, diff, secs, docs, prompt, setup, verify, solution, wrong, hints, root_solution=False, chown=True):
+def shell_answer(commands, intro="端末で実行します。"):
+    return intro + "\n\n" + textwrap.indent(_d(commands), "    ")
+
+def editor_answer(command, steps):
+    return shell_answer(command) + "\n" + "\n\n".join(
+        f"{index}. {step}" for index, step in enumerate(steps, start=1)
+    ) + "\n"
+
+def drill(cat, num, slug, title, diff, secs, docs, prompt, setup, verify, solution, wrong, hints, root_solution=False, chown=True, *, answer=None):
+    if answer is None:
+        if root_solution or cat in {"vim", "nano"}:
+            raise ValueError(f"{cat}/{num:03d} needs a learner-facing answer")
+        answer = shell_answer(solution)
     d = dict(cat=cat, num=num, slug=slug, title=title, diff=diff, secs=secs, docs=docs,
              prompt=_d(prompt),
              setup=HDR + "W=/workspace\n" + ("chown -R ubuntu:ubuntu /workspace\n" if chown else "") + _d(setup) + ("chown -R ubuntu:ubuntu /workspace\n" if chown else ""),
              verify=HDR + VERIFY_PRELUDE + _d(verify),
              solution=(HDR + _d(solution)) if root_solution else as_learner(solution),
              wrong=(HDR + _d(wrong)) if root_solution else as_learner(wrong),
-             hints=hints)
+             hints=hints, answer=answer)
     DRILLS.append(d)
 
 def block(s, ind="  "):
@@ -42,11 +54,12 @@ def write_all():
         out.append(f'estimated_seconds: {d["secs"]}')
         out.append('related_docs: ' + json.dumps(d["docs"]))
         out.append('prompt: ' + block(d["prompt"]).rstrip("\n"))
+        out.append('answer: ' + block(d["answer"]).rstrip("\n"))
         for k, name in (("setup", "setup_script"), ("verify", "verify_script"), ("solution", "solution_script"), ("wrong", "wrong_script")):
             out.append(f'{name}: ' + block(d[k]).rstrip("\n"))
         out.append('hints:')
         for h in d["hints"]:
             out.append('  - ' + json.dumps(h, ensure_ascii=False))
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(out) + "\n")
     return len(DRILLS)

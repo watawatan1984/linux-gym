@@ -7,6 +7,16 @@ related_docs: ["vim-search-replace"]
 prompt: |
   **vim** で編集してください。
   `/workspace/rules.txt` の **2つ目の** `allow` だけを `deny` に変えて保存してください（1つ目と3つ目はそのまま）。
+answer: |
+  端末で実行します。
+
+      vim rules.txt
+
+  1. `G$` で最終行の末尾へ移動し、`/allow` と入力して `Enter` を押します。検索が先頭へ戻り、1つ目の一致に移動します。
+
+  2. `n` で2つ目の一致に移動し、`cw` を押します。`deny` と入力して `Esc` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

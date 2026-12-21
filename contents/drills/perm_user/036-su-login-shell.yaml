@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/etc/passwd` で、シェルが `/usr/sbin/nologin` になっているユーザーの **人数** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      awk -F: '$7=="/usr/sbin/nologin"' /etc/passwd | wc -l > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

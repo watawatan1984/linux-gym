@@ -7,6 +7,18 @@ related_docs: ["vim-visual-split"]
 prompt: |
   **vim** で編集してください。
   `/workspace/a.conf` に、`/workspace/ref.conf` の `secret_key = ...` の行と **同じ行** を最終行として追加して保存してください（:split ref.conf で開いて yy → Ctrl-w で戻って p など）。
+answer: |
+  端末で実行します。
+
+      vim a.conf
+
+  1. `:split ref.conf` と入力して `Enter` を押し、別ウィンドウで開きます。
+
+  2. `/secret_key` と入力して `Enter` を押し、`yy` で行をコピーします。
+
+  3. `Ctrl+W`、`w` の順に押して `a.conf` に戻り、`G`、`p` の順に押して最終行の下に貼り付けます。
+
+  4. `:wqa` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

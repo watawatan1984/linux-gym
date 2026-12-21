@@ -7,6 +7,14 @@ related_docs: ["vim-navigation"]
 prompt: |
   **vim** で編集してください。
   `/workspace/list.txt`（30行）の **22行目** の `value22` を `VALUE22` に変えて保存してください。
+answer: |
+  端末で実行します。
+
+      vim list.txt
+
+  1. `22G` で22行目へ移動し、`gUU` で行を大文字にします。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

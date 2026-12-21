@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/src` 直下の `*.py` ファイルの **合計行数** を数字だけで `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      cat src/*.py | wc -l > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

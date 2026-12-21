@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["ts-net-diag"]
 prompt: |
   `ip` コマンドで **lo インターフェースの IPv4 アドレス**（`/8` などのプレフィックスは除く）を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      ip -4 -o addr show dev lo | awk '{print $4}' | cut -d/ -f1 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,14 @@ related_docs: ["nano-options"]
 prompt: |
   **nano** で編集してください。
   `nano -B /workspace/resolv.conf` で開き、`nameserver 8.8.8.8` を `nameserver 1.1.1.1` に変えて保存してください。`-B` により元の内容が `/workspace/resolv.conf~` に残ります。
+answer: |
+  端末で実行します。
+
+      nano -B resolv.conf
+
+  1. `Ctrl+\`、`8.8.8.8`、`Enter`、`1.1.1.1`、`Enter` の順に入力し、確認で `Y` を押します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

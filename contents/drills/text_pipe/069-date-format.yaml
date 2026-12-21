@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `date` コマンドで **2026-12-24 の曜日を英語の3文字（例: Mon）** で求め、`/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      LC_ALL=C date -d 2026-12-24 +%a > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["ts-ps-top"]
 prompt: |
   `worker-a`〜`worker-c` のうち、**最も長く動いている** プロセスの名前を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      ps -o comm=,etimes= -C worker-a,worker-b,worker-c | sort -k2,2n | tail -n1 | awk '{print $1}' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

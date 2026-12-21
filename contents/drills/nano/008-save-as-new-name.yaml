@@ -7,6 +7,14 @@ related_docs: ["nano-save-exit"]
 prompt: |
   **nano** で編集してください。
   `/workspace/nginx.conf` を開き、内容はそのままで **`/workspace/nginx.conf.bak`** という名前でも保存してください（元ファイルも残すこと）。
+answer: |
+  端末で実行します。
+
+      nano nginx.conf
+
+  1. `Ctrl+O` を押し、表示された保存先のファイル名を `nginx.conf.bak` に書き換えます。
+
+  2. `Enter` を押して別名で保存し、別名保存の確認が出たら `Y` を押します。`Ctrl+X` で終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

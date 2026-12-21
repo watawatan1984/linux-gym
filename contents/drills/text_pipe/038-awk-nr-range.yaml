@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/todo.txt` の各行の先頭に **行番号とコロン** を付けて（例: `1:buy milk`）`/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      awk '{print NR":"$0}' todo.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

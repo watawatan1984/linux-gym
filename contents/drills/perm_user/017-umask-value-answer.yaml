@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |
   umask が `0026` のとき、`mkdir` で新しく作られる **ディレクトリの権限**（3桁の数字）を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      umask 0026 && mkdir probe && stat -c %a probe > answer.txt && rmdir probe
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

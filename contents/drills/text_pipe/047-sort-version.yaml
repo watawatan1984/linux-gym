@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/versions.txt` を **バージョン番号として** 昇順に並べて `/workspace/answer.txt` に書いてください（`1.2.10` は `1.2.9` より後）。
+answer: |
+  端末で実行します。
+
+      sort -V versions.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

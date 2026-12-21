@@ -213,6 +213,8 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 @keyframes grow { from { transform: scaleX(0); } }
 .hero .sub { color: var(--fg-2); margin: 0; font-size: var(--fs-sm); }
 .hero .cta { display: flex; flex-direction: column; gap: var(--s2); align-items: stretch; min-width: 240px; }
+.practice-entry { align-items: center; }
+.practice-entry h2 { margin-bottom: var(--s1); }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); margin: 0 0 var(--s4); }
 .stat { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r3); padding: var(--s4) var(--s5); box-shadow: var(--shadow); }
 .stat dt { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; color: var(--muted); }
@@ -249,6 +251,9 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 .hints details { width: 100%; background: var(--surface-2); border-radius: var(--r1); padding: var(--s2) var(--s4); }
 .hints summary { cursor: pointer; font-weight: 650; font-size: var(--fs-sm); padding: var(--s1) 0; }
 .hints details[open] summary { margin-bottom: var(--s2); }
+.drill-answer { margin-top: var(--s3); }
+.drill-answer > div { margin-top: var(--s2); padding: var(--s3) var(--s4); background: var(--surface-2); border-radius: var(--r1); }
+.drill-answer .md > :last-child { margin-bottom: 0; }
 .result { margin-top: var(--s4); padding: var(--s4); border-radius: var(--r2); border: 1px solid; }
 .result strong { display: block; font-size: var(--fs-md); margin-bottom: var(--s2); }
 .result pre { margin: 0; background: var(--surface); max-height: 40vh; }
@@ -335,20 +340,26 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
   .login-brand h1 { font-size: var(--fs-2xl); }
   .login-brand ul, .prompt-demo { display: none; }
 }
-@media (max-width: 720px) {
-  :root { --header-h: 52px; --tabbar-h: calc(60px + env(safe-area-inset-bottom)); }
+@media (max-width: 960px) {
+  :root { --tabbar-h: calc(60px + env(safe-area-inset-bottom)); }
   .nav { padding: 0 var(--s4); gap: var(--s2); }
   .who .name { max-width: 10ch; }
   .who .role { display: none; }
   .tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    display: grid; grid-template-columns: minmax(80px, 1fr) repeat(4, minmax(0, 1fr)); gap: 0;
     height: var(--tabbar-h); padding: 4px 4px env(safe-area-inset-bottom);
     background: var(--surface); border-top: 1px solid var(--line);
   }
   .tabs a { flex-direction: column; justify-content: center; gap: 2px; height: 52px; padding: 0; border-radius: var(--r2); font-size: 11px; }
   .tabs a[aria-current="page"] { background: transparent; color: var(--accent); }
   .tabs svg { display: block; }
+  /* Give terminal screens the full height. */
+  .focus .tabs { display: none; }
+  body:has(.focus) { --tabbar-h: 0px; }
+}
+@media (max-width: 720px) {
+  :root { --header-h: 52px; }
   .page { padding: var(--s5) var(--s4) var(--s7); }
   .page-head h1 { font-size: var(--fs-xl); }
   .hero { grid-template-columns: 1fr; padding: var(--s5); }
@@ -358,9 +369,6 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
   .stat dd { font-size: var(--fs-lg); }
   .panel { padding: var(--s4); border-radius: var(--r2); }
   .search { grid-template-columns: 1fr; }
-  /* Drill screens give the terminal the room: no tab bar there. */
-  .focus .tabs { display: none; }
-  body:has(.focus) { --tabbar-h: 0px; }
   .workspace { grid-template-columns: 100%; grid-template-rows: minmax(0, auto) 1fr; }
   .left { max-height: 42dvh; border-right: none; border-bottom: 1px solid var(--line); padding: var(--s4); }
   .left h1 { font-size: var(--fs-lg); }

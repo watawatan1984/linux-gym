@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/list.txt` の **最後の行だけ** 末尾にある `,` を削除した結果を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      sed '$ s/,$//' list.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

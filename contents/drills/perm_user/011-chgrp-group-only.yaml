@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-chown"]
 prompt: |
   `/workspace/logs` ディレクトリとその中身すべての **グループを `adm`** に変更してください（所有者は変えない）。
+answer: |
+  端末で実行します。
+
+      sudo chgrp -R adm logs
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

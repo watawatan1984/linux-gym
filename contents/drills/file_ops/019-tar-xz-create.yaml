@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-tar"]
 prompt: |
   `/workspace/reports` ディレクトリを **xz 圧縮** の `/workspace/reports.tar.xz` にまとめてください。アーカイブ内のパスは `reports/...` で始めます。
+answer: |
+  端末で実行します。
+
+      tar -cJf reports.tar.xz reports
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

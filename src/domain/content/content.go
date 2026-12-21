@@ -76,8 +76,10 @@ type Drill struct {
 	EstimatedSeconds int           `yaml:"estimated_seconds" json:"estimated_seconds"`
 	RelatedDocs      []string      `yaml:"related_docs" json:"related_docs"`
 	Prompt           string        `yaml:"prompt" json:"prompt"`
-	SetupScript      string        `yaml:"setup_script" json:"-"`
-	VerifyScript     string        `yaml:"verify_script" json:"-"`
+	// Answer is the learner-facing Markdown, shown only on request.
+	Answer       string `yaml:"answer" json:"-"`
+	SetupScript  string `yaml:"setup_script" json:"-"`
+	VerifyScript string `yaml:"verify_script" json:"-"`
 	// SolutionScript is never shown to learners nor sent to a learner's
 	// container. CI runs it to prove that verify_script can pass.
 	SolutionScript string `yaml:"solution_script" json:"-"`
@@ -87,6 +89,9 @@ type Drill struct {
 	Hints       []string `yaml:"hints" json:"-"`
 	Status      Status   `yaml:"status" json:"status"`
 }
+
+// HasAnswer reports whether this drill can reveal a learner-facing answer.
+func (d *Drill) HasAnswer() bool { return strings.TrimSpace(d.Answer) != "" }
 
 // HintLevel is a scenario hint level (1..3).
 type Hint struct {

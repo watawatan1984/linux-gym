@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-df-du"]
 prompt: |
   `/workspace/backup-src` 配下の **`*.log` を除いた** ファイルの合計サイズを `du -c --exclude` で求め、合計の **KiB 数** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      du -ck --exclude='*.log' backup-src | awk 'END {print $1}' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

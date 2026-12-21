@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-tar"]
 prompt: |
   `/workspace/upload.zip` を `/workspace/upload/` ディレクトリに展開してください。
+answer: |
+  端末で実行します。
+
+      unzip -q upload.zip -d upload
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

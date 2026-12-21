@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["ts-ps-top"]
 prompt: |
   `limited-svc` プロセスの **Max open files のソフトリミット** を `/proc/PID/limits` から調べて `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      awk '/^Max open files/{print $4}' /proc/$(pgrep -x limited-svc)/limits > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

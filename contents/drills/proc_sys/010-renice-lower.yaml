@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   `batch-report` の CPU 優先度を下げて他の処理に譲りたい。**nice 値を 10** にしてください（動いたままで変更する）。
+answer: |
+  端末で実行します。
+
+      renice -n 10 -p "$(pgrep -x batch-report)" >/dev/null
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

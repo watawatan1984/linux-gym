@@ -66,6 +66,9 @@ export function DrillPlay({ id }: { id: string }) {
           {it.hints.map((h, i) => <details key={i} open><summary>ヒント {i + 1}</summary><Markdown text={h} /></details>)}
           {it.hints.length < it.hints_available && <button type="button" className="small" onClick={hint} disabled={!!busy}>ヒントを見る（{it.hints.length + 1}/{it.hints_available}）</button>}
         </div>
+        {v.status === "running" && it.answer_available && (
+          <DrillAnswer key={`${id}:${v.position}:${it.id}`} sessionID={id} contentID={it.id} busy={!!busy} run={run} />
+        )}
         {result && (
           <div className={result.passed ? "result ok" : "result ng"} role="status">
             <strong>{result.passed ? "合格" : result.timed_out ? "タイムアウト" : "不合格"}</strong>
@@ -89,5 +92,40 @@ export function DrillPlay({ id }: { id: string }) {
       </section>
       <DictionaryDrawer open={drawer} onClose={() => setDrawer(false)} initial={it.related_docs[0]?.split("-").slice(-1)[0] ?? ""} />
     </main>
+  );
+}
+
+function DrillAnswer({ sessionID, contentID, busy, run }: {
+  sessionID: string;
+  contentID: string;
+  busy: boolean;
+  run: (label: string, action: () => Promise<void>) => Promise<void>;
+}) {
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const toggle = () => {
+    if (answer !== null) {
+      setOpen((show) => !show);
+      return;
+    }
+    void run("模範解答を取得中…", async () => {
+      const response = await api.drillAnswer(sessionID, contentID);
+      if (response.content_id === contentID) {
+        setAnswer(response.answer);
+        setOpen(true);
+      }
+    });
+  };
+
+  return (
+    <div className="drill-answer">
+      <button type="button" aria-expanded={open} aria-controls="drill-answer" onClick={toggle} disabled={busy}>
+        {open ? "模範解答を閉じる" : "模範解答を見る"}
+      </button>
+      <div id="drill-answer" hidden={!open}>
+        {open && answer !== null && <Markdown text={answer} />}
+      </div>
+    </div>
   );
 }

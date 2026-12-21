@@ -7,6 +7,16 @@ related_docs: ["nano-search-replace"]
 prompt: |
   **nano** で編集してください。
   `/workspace/notes.md` の **大文字の `TODO` だけ** を `DONE` に置き換えて保存してください（小文字の `todo` は残します）。
+answer: |
+  端末で実行します。
+
+      nano notes.md
+
+  1. `Ctrl+\`、`Alt+C` の順に押し、大文字と小文字を区別するようにします。
+
+  2. `TODO`、`Enter`、`DONE`、`Enter` の順に入力し、確認で `A` を押します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

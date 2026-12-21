@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/codes.txt` の各行の **先頭から4文字** だけを `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      cut -c1-4 codes.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

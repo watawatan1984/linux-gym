@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-tar"]
 prompt: |
   `/workspace/big.log`（3000行）を **1000行ずつ** に分割し、`/workspace/parts/part_aa`, `part_ab`, `part_ac` を作ってください。
+answer: |
+  端末で実行します。
+
+      split -l 1000 big.log parts/part_
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

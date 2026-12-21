@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/logs` 配下で **最終更新が7日より前** のファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      find /workspace/logs -type f -mtime +7 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |
   `/workspace/run/worker.pid` に動作中のワーカーの PID が書かれています。**その PID のプロセスだけ** を停止してください。
+answer: |
+  端末で実行します。
+
+      kill "$(cat run/worker.pid)"
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

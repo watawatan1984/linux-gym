@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/question.txt` に `ls -l` 形式の権限表記が1行書かれています。それを **4桁の数値**（例: 0644）に直して `/workspace/answer.txt` に書いてください。
+answer: |
+  `-rwxr-s--x` は、所有者が `7`、グループが `5`、その他が `1` です。グループの `s` は setgid も表すため、先頭に `2` を付けます。
+
+      printf '%s\n' 2751 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

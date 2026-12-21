@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/docs` 直下の `*.txt` をすべて `*.md` にリネームしてください（中身はそのまま）。
+answer: |
+  端末で実行します。
+
+      cd docs && for f in *.txt; do mv -- "$f" "${f%.txt}.md"; done
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

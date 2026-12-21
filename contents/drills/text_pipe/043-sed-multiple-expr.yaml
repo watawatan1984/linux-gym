@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/env.tmpl` の `{{HOST}}` を `db.local`、`{{PORT}}` を `5432` に置換した結果を `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      sed -e 's/{{HOST}}/db.local/g' -e 's/{{PORT}}/5432/g' env.tmpl > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

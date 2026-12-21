@@ -20,11 +20,13 @@ interface Props {
   /** Bumped by the parent whenever the server replaces the shell (next item / reset). */
   generation: number;
   onState?: (s: ConnState) => void;
+  /** A displayed shell command the learner can insert and submit separately. */
+  practiceCommand?: string;
 }
 
 // xterm.js bound to the server PTY over WebSocket, with automatic
 // reconnect (the server kills learner shells between drill items).
-export function TerminalPane({ sessionId, generation, onState }: Props) {
+export function TerminalPane({ sessionId, generation, onState, practiceCommand }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const ws = useRef<WebSocket | null>(null);
@@ -94,9 +96,20 @@ export function TerminalPane({ sessionId, generation, onState }: Props) {
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(encode({ type: "input", data: seq }));
     term.current?.focus();
   };
+  const canInsert = state === "connected" && !!practiceCommand && !/[^\x20-\x7e]/.test(practiceCommand);
 
   return (
     <div className="terminal-pane">
+      {practiceCommand !== undefined && (
+        <div className="toolbar practice-terminal-actions">
+          <button type="button" className="primary" onClick={() => sendKey(practiceCommand)} disabled={!canInsert}>
+            端末に入力
+          </button>
+          <button type="button" onClick={() => sendKey("\r")} disabled={state !== "connected"}>
+            Enter
+          </button>
+        </div>
+      )}
       <div className="terminal-host" ref={host} onClick={() => term.current?.focus()} aria-label="ターミナル（クリックして入力）" role="application" />
       <VirtualKeyBar onKey={sendKey} />
     </div>

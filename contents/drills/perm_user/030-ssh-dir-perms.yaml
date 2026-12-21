@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/home/.ssh` の権限がおかしく SSH ログインできません。**ディレクトリは 700、`authorized_keys` は 600、公開鍵 `id_ed25519.pub` は 644** にしてください。
+answer: |
+  端末で実行します。
+
+      chmod 700 home/.ssh && chmod 600 home/.ssh/authorized_keys && chmod 644 home/.ssh/id_ed25519.pub
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,14 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/mail.txt` の先頭から、**`Subject:` で始まる行の直前まで** を削除して保存してください（Subject 行以降は残す）。
+answer: |
+  端末で実行します。
+
+      vim mail.txt
+
+  1. `:1,/^Subject:/-1d` と入力して `Enter` を押します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

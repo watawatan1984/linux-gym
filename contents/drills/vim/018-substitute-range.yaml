@@ -7,6 +7,14 @@ related_docs: ["vim-search-replace"]
 prompt: |
   **vim** で編集してください。
   `/workspace/app.ini` の **[staging] セクション（4〜6行目）だけ** で `debug=true` を `debug=false` に置換して保存してください。
+answer: |
+  端末で実行します。
+
+      vim app.ini
+
+  1. `:4,6s/debug=true/debug=false/` と入力して `Enter` を押します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

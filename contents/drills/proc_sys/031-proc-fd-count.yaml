@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["ts-ss-lsof"]
 prompt: |
   `fd-leaker` プロセスが **開いているファイルディスクリプタの数** を `/workspace/answer.txt` に書いてください（/proc/PID/fd のエントリ数）。
+answer: |
+  端末で実行します。
+
+      ls /proc/$(pgrep -x fd-leaker)/fd | wc -l > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/media` 配下から拡張子が `.png`（`.PNG` や `.Png` も含む）のファイルを探し、パスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      find /workspace/media -type f -iname '*.png' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

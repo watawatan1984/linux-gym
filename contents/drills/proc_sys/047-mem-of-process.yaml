@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   `cache-svc` プロセスの **RSS（KiB の数字だけ）** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      ps -o rss= -p "$(pgrep -x cache-svc)" | tr -d ' ' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -57,7 +57,8 @@ export function Dashboard() {
   const heat = heatDays(d.heatmap, new Date());
   const resume = d.active_session
     ? d.active_session.mode === "drill" ? `/drills/${d.active_session.id}`
-      : d.active_session.mode === "scenario" ? `/scenarios/play/${d.active_session.id}` : `/sandbox/${d.active_session.id}`
+      : d.active_session.mode === "scenario" ? `/scenarios/play/${d.active_session.id}`
+        : d.active_session.practice_lesson ? `/practice/${d.active_session.practice_lesson}/${d.active_session.id}` : `/sandbox/${d.active_session.id}`
     : "";
   return (
     <main className="page">
@@ -78,6 +79,13 @@ export function Dashboard() {
         </div>
       </section>
       {err && <p className="msg error" role="alert">{err}</p>}
+      <section className="hero practice-entry" aria-labelledby="practice-entry-title">
+        <div>
+          <h2 id="practice-entry-title">基礎コマンド練習</h2>
+          <p className="sub">基本操作から、コマンドを組み合わせる実務練習まで。見本を見ながら端末で試せます。</p>
+        </div>
+        <button type="button" className="primary" onClick={() => navigate("/practice")}>基礎練習を始める</button>
+      </section>
       <dl className="stats">
         <div className="stat"><dt>連続学習</dt><dd className="num">{d.streak_days}<small>日</small></dd></div>
         <div className="stat"><dt>復習待ち</dt><dd className="num">{d.due_reviews}<small>問</small></dd></div>

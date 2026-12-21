@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-rsync"]
 prompt: |
   `/workspace/project` 配下の `*.conf` だけを、**ディレクトリ構造を保ったまま** `/workspace/confs/` にコピーしてください（例: `project/a/x.conf` → `confs/project/a/x.conf` か `confs/a/x.conf` のどちらでも可）。
+answer: |
+  端末で実行します。
+
+      find project -name '*.conf' -exec cp --parents {} confs/ \;
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

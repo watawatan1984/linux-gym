@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/marker` の更新日時を **2026-01-01 00:00:00** に設定してください（ファイルの中身は変えないこと）。
+answer: |
+  端末で実行します。
+
+      touch -d '2026-01-01 00:00:00' marker
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

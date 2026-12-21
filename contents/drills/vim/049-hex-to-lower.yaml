@@ -7,6 +7,14 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/mac.txt` の MAC アドレス `AA:BB:CC:DD:EE:FF` を **小文字** にして保存してください。
+answer: |
+  端末で実行します。
+
+      vim mac.txt
+
+  1. `guu` を押して行を小文字にします。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/notes.txt` から単語 `error`（`Error` `ERROR` も含む。ただし `errors` や `terror` は含めない）を含む行を `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      grep -iw error notes.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

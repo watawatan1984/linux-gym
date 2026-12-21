@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/config.json` の `.server.port` を **8443** に、`.server.tls` を **true** に変更し、結果を `/workspace/config.new.json` に保存してください（他の値はそのまま）。
+answer: |
+  端末で実行します。
+
+      jq '.server.port=8443 | .server.tls=true' config.json > config.new.json
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

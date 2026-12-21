@@ -7,6 +7,14 @@ related_docs: ["nano-save-exit"]
 prompt: |
   **nano** で編集してください。
   `/workspace/allowed_ips` の最後に `192.168.10.0/24` を追加して保存してください。
+answer: |
+  端末で実行します。
+
+      nano allowed_ips
+
+  1. `Alt+/` で末尾の空行へ移動し、`192.168.10.0/24` と入力します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

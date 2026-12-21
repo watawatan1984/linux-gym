@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-chown", "linux-ln"]
 prompt: |
   `/workspace/app` 配下をすべて `www-data:www-data` にしてください。ただし `app/shared` は **外部の `/workspace/outside/data` へのシンボリックリンク** です。リンク先（outside 配下）の所有者は変えないこと。
+answer: |
+  端末で実行します。
+
+      sudo chown -R www-data:www-data app
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

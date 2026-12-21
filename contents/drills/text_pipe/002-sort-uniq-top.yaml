@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/access.log`（1列目がクライアントIP）から、アクセス数が多い順に **上位3つのIPアドレスだけ** を1行ずつ `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      awk '{print $1}' /workspace/access.log | sort | uniq -c | sort -rn | head -n 3 | awk '{print $2}' > /workspace/answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

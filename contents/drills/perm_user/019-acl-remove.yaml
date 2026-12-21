@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/notes.txt` には不要な ACL（`nobody` に rw）が付いています。**ACL をすべて削除** して通常の権限だけにしてください。
+answer: |
+  端末で実行します。
+
+      setfacl -b notes.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

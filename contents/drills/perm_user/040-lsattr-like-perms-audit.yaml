@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-find", "linux-chmod"]
 prompt: |
   `/workspace/app` 配下の **権限がちょうど 777 のファイル** をすべて 755 に直してください。他の権限のファイルは変えないこと。
+answer: |
+  端末で実行します。
+
+      find app -type f -perm 777 -exec chmod 755 {} +
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

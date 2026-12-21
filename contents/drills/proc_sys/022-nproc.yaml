@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["ts-ps-top"]
 prompt: |
   このコンテナで使える **CPU 数** を `/workspace/answer.txt` に書いてください（`nproc` の値）。
+answer: |
+  端末で実行します。
+
+      nproc > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

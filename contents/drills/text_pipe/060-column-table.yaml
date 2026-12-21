@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/svc.csv`（カンマ区切り）を **列をそろえた表形式** にして `/workspace/answer.txt` に書いてください（`column -t -s,` の出力）。
+answer: |
+  端末で実行します。
+
+      column -t -s, svc.csv > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

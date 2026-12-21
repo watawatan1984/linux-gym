@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-find", "linux-awk-sed"]
 prompt: |
   `/workspace/in` 配下の `*.txt`（名前に空白や改行を含むものもある）の **合計行数** を `/workspace/answer.txt` に書いてください。find -print0 と xargs -0 を使う練習です。
+answer: |
+  端末で実行します。
+
+      find in -name '*.txt' -print0 | xargs -0 cat | wc -l > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

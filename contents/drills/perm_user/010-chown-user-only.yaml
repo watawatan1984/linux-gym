@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-chown"]
 prompt: |
   `/workspace/report.txt` の **所有者を `www-data`** に変更してください（グループは ubuntu のまま）。sudo が使えます。
+answer: |
+  端末で実行します。
+
+      sudo chown www-data report.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

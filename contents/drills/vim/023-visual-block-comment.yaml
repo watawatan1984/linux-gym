@@ -7,6 +7,16 @@ related_docs: ["vim-visual-split"]
 prompt: |
   **vim** で編集してください。
   `/workspace/crontab` の **2〜4行目の先頭に `# `** を付けてコメントアウトし、保存してください（Ctrl-v の矩形選択 → I が便利）。
+answer: |
+  端末で実行します。
+
+      vim crontab
+
+  1. `2G0` で2行目の先頭に移動し、`Ctrl+V` を押して矩形選択を開始します。
+
+  2. `jj` で4行目まで広げ、`I` を押して `#` とスペース1つを入力します。`Esc` を押すと、選んだ各行の先頭に入ります。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

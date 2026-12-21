@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/scripts` 配下で、**所有者・グループ・その他の誰か一人でも実行権限を持つ** ファイルの名前を1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      find scripts -type f -perm /111 -printf '%f\n' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -11,6 +11,14 @@ prompt: |
   #!/bin/bash
   echo hello
   ```
+answer: |
+  端末で実行します。
+
+      nano hello.sh
+
+  1. `#!/bin/bash` と入力し、`Enter` を押して次の行に `echo hello` と入力します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find", "linux-chown"]
 prompt: |
   `/workspace/site` 配下で **所有者が ubuntu ではない** ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      find /workspace/site -type f ! -user ubuntu > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,14 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/firewall.rules` を開き、`-A INPUT -p tcp --dport 22 -j ACCEPT` の行だけを削除して保存してください。誤って他の行を消したら `Alt+U` で戻せます。
+answer: |
+  端末で実行します。
+
+      nano firewall.rules
+
+  1. `Alt+G`、`2`、`Enter` の順に押して22番ポートの行へ移動し、`Ctrl+K` でその行を切り取ります。誤って別の行を切り取った場合は、`Alt+U` で元に戻せます。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

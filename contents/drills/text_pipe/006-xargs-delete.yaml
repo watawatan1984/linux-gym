@@ -7,6 +7,10 @@ related_docs: ["linux-find"]
 prompt: |
   `/workspace/tmp` 配下の `*.tmp` ファイルをすべて削除してください。ファイル名に **空白が含まれるもの** もあります。
   `*.keep` ファイルは残してください。find と xargs の組み合わせで安全に処理する練習です。
+answer: |
+  端末で実行します。
+
+      find /workspace/tmp -type f -name '*.tmp' -print0 | xargs -0r rm -f
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

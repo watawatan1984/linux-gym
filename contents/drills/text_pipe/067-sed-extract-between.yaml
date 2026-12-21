@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/cert.pem` から `-----BEGIN CERTIFICATE-----` と `-----END CERTIFICATE-----` の **行も含めて** その間を `/workspace/answer.txt` に書き出してください（前後の説明文は除く）。
+answer: |
+  端末で実行します。
+
+      sed -n '/-----BEGIN CERTIFICATE-----/,/-----END CERTIFICATE-----/p' cert.pem > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

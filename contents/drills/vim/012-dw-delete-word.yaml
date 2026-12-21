@@ -7,6 +7,14 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/cmd.txt` の `rm -rf --verbose /tmp/cache` から `--verbose ` を削除し、`rm -rf /tmp/cache` にして保存してください。
+answer: |
+  端末で実行します。
+
+      vim cmd.txt
+
+  1. `2f-` で `--verbose` の最初のハイフンに移動し、`dW` で引数と後ろのスペースを削除します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

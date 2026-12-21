@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/photos` 直下のファイル名に含まれる **空白をすべて `_` に** 変えてください（例: `my trip 1.jpg` → `my_trip_1.jpg`）。
+answer: |
+  端末で実行します。
+
+      cd photos && for f in *' '*; do mv -- "$f" "${f// /_}"; done
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

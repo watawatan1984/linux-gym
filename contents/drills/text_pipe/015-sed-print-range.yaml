@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/big.txt` の **101〜105行目だけ** を `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      sed -n '101,105p' big.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

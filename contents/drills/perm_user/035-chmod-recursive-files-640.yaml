@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chmod", "linux-find"]
 prompt: |
   `/workspace/secrets` 配下の **通常ファイルだけ** を 640 にしてください。ディレクトリの権限（750）は変えないこと。
+answer: |
+  端末で実行します。
+
+      find secrets -type f -exec chmod 640 {} +
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

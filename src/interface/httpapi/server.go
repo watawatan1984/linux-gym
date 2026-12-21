@@ -112,6 +112,7 @@ func (s *Server) table() []routeDef {
 		usr("GET /api/drills/sessions/{id}", s.drillState),
 		usr("POST /api/drills/sessions/{id}/verify", s.drillVerify),
 		usr("POST /api/drills/sessions/{id}/hint", s.drillHint),
+		usr("POST /api/drills/sessions/{id}/answer", s.drillAnswer),
 		usr("POST /api/drills/sessions/{id}/skip", s.drillSkip),
 		usr("POST /api/drills/sessions/{id}/reset", s.drillReset),
 
@@ -126,6 +127,7 @@ func (s *Server) table() []routeDef {
 		usr("GET /api/dictionary", s.dictionaryList),
 		usr("GET /api/dictionary/{id}", s.dictionaryGet),
 		usr("POST /api/sandbox", s.startSandbox),
+		usr("POST /api/practice/{lesson}/start", s.startPractice),
 
 		{Route{"GET /ws/terminal/{id}", AccessTerminal}, http.HandlerFunc(s.terminal), nil},
 

@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["ts-ps-top"]
 prompt: |
   ゾンビ（状態 Z）プロセスが残っています。ゾンビは kill できないので **親プロセスの PID** を調べて `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      ps -eo stat=,ppid= | awk '$1 ~ /^Z/ {print $2; exit}' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

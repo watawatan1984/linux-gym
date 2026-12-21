@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chown"]
 prompt: |
   ユーザー `www-data` として `/workspace/whoami.txt` に `id -un` の結果を書き出してください（ファイルの所有者も www-data になる）。`/workspace` は誰でも書けるようにしてあります。
+answer: |
+  端末で実行します。
+
+      sudo -u www-data sh -c 'id -un > /workspace/whoami.txt'
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

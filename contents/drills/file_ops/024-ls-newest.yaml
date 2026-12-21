@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/logs` 直下で **最後に更新されたファイル** の名前だけを `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      ls -t logs | head -n1 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

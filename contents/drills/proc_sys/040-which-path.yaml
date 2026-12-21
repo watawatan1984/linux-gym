@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["ts-ps-top"]
 prompt: |
   コマンド `rsync` の **実行ファイルの絶対パス** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      command -v rsync > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

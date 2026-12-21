@@ -7,6 +7,14 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/opts.conf` の `GRUB_CMDLINE_LINUX="quiet` の行末に `splash"` を追記して `GRUB_CMDLINE_LINUX="quiet splash"` にしてください。
+answer: |
+  端末で実行します。
+
+      vim opts.conf
+
+  1. `A` を押し、スペース1つと `splash"` を入力して `Esc` を押します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail
