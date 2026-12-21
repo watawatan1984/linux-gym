@@ -23,7 +23,15 @@ export function DictionaryDrawer({ open, onClose, initial }: { open: boolean; on
   return (
     <>
       <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label="実戦辞書" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <aside className="drawer" role="dialog" aria-modal="true" aria-label="実戦辞書" onKeyDown={(e) => {
+        if (e.key === "Escape") { onClose(); return; }
+        if (e.key !== "Tab") return;
+        // Keep Tab inside the open dialog.
+        const f = e.currentTarget.querySelectorAll<HTMLElement>("input, button, [href], [tabindex]:not([tabindex='-1'])");
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+      }}>
         <div className="drawer-head">
           <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="コマンド・オプションを検索 (例: find, mdadm)" aria-label="辞書を検索" />
           <button type="button" onClick={onClose}>閉じる</button>
