@@ -54,6 +54,9 @@ Commands:
   scenarios:test      prove every scenario end to end on Incus (start, wrong fix,
                       reset, solution, quiz) with a throw-away database
                       [-filter SUBSTR] [-include-drafts] [-v]
+  bench               measure what learners wait for (start, next item, grading,
+                      reset, terminal echo) on this host, or a running service
+                      with -http URL; reports min/p50/p95/max, fails on leaks
   user:create NAME    create a user (password read from stdin / prompt)
   user:passwd NAME    reset a password and revoke its login sessions
   backup              write a consistent DB backup  [-dir DIR] [-keep N]
@@ -81,6 +84,8 @@ func main() {
 		err = contentsTest(args)
 	case "scenarios:test":
 		err = scenariosTest(args)
+	case "bench":
+		err = benchCmd(args)
 	case "user:create", "user:passwd":
 		err = userCmd(cmd, args)
 	case "backup":
@@ -229,6 +234,7 @@ func describeMetrics(m *metrics.Registry) {
 	m.Describe("linuxgym_session_failures_total", "counter", "Lab sessions that failed during provisioning or operation.")
 	m.Describe("linuxgym_active_sessions", "gauge", "Active lab sessions by mode (updated by the reaper).")
 	m.Describe("linuxgym_sandbox_create_seconds", "histogram", "Time to create and start a sandbox instance.")
+	m.Describe("linuxgym_drill_prepare_seconds", "histogram", "Time to reset the workspace and run a drill's setup script.")
 	m.Describe("linuxgym_verify_total", "counter", "Grading runs by mode and result.")
 	m.Describe("linuxgym_login_total", "counter", "Login attempts by outcome.")
 	m.Describe("linuxgym_capacity_rejections_total", "counter", "Session starts refused because of the capacity limit.")

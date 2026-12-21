@@ -268,7 +268,7 @@ func (r *Runtime) waitReady(ctx context.Context, ref sandbox.Ref) error {
 		if time.Now().After(deadline) || ctx.Err() != nil {
 			return fmt.Errorf("instance did not become ready (last exit %d): %v", res.ExitCode, err)
 		}
-		time.Sleep(time.Second)
+		time.Sleep(250 * time.Millisecond) // learners wait for this: poll often
 	}
 }
 

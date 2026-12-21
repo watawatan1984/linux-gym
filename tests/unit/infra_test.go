@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -233,6 +235,19 @@ func TestMetricsExposition(t *testing.T) {
 	_, _ = r.WriteTo(&b)
 	out := b.String()
 	for _, want := range []string{"# HELP x_total help text", `x_total{mode="drill"} 2`, `lat_seconds_bucket{le="0.5"} 1`, `lat_seconds_bucket{le="0.25"} 0`, `lat_seconds_count 1`, `g{a="q\"uote"} 2.5`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+}
+
+func TestMetricsExposeProcessHealth(t *testing.T) {
+	r := metrics.New()
+	rec := httptest.NewRecorder()
+	r.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	out := rec.Body.String()
+	// Long-running operation: leaks must be visible without a debugger.
+	for _, want := range []string{"# TYPE go_goroutines gauge", "go_goroutines ", "go_memstats_heap_alloc_bytes ", "process_open_fds "} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in\n%s", want, out)
 		}

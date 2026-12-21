@@ -159,7 +159,10 @@ func (s *Service) prepareDrillItem(ctx context.Context, l session.Session, it *p
 	s.shells.closeAll(l.ID) // learner shells are killed by the cleanup anyway
 	pctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), labops.CleanupTimeout+labops.SetupTimeout+10*time.Second)
 	defer cancel()
-	if err := labops.Prepare(pctx, s.drillRT, refOf(l), d.SetupScript); err != nil {
+	start := s.clock.Now()
+	err = labops.Prepare(pctx, s.drillRT, refOf(l), d.SetupScript)
+	s.metrics.Observe("linuxgym_drill_prepare_seconds", s.clock.Now().Sub(start).Seconds())
+	if err != nil {
 		return fmt.Errorf("%w: %v", ErrSandboxFailed, err)
 	}
 	if it.StartedAt == nil {
