@@ -5,6 +5,14 @@ import "@xterm/xterm/css/xterm.css";
 import { backoff, encode, isTerminalClose, parseStatus, wsURL } from "../terminal/protocol";
 import { VirtualKeyBar } from "./VirtualKeyBar";
 
+/** Dark terminal palette, readable on --term-bg (#0d0e12) in both page themes. */
+export const terminalTheme = {
+  background: "#0d0e12", foreground: "#e6e6e9", cursor: "#93acff", cursorAccent: "#0d0e12",
+  selectionBackground: "#2c3a66",
+  black: "#1d1e24", red: "#ff7b7b", green: "#5ee08f", yellow: "#ffc95a", blue: "#8ab0ff", magenta: "#d6a2ff", cyan: "#6fd8e6", white: "#d6d6db",
+  brightBlack: "#6a6a74", brightRed: "#ffa1a1", brightGreen: "#8ff0b1", brightYellow: "#ffdc8f", brightBlue: "#b3cbff", brightMagenta: "#e6c4ff", brightCyan: "#9fe8f1", brightWhite: "#f3f3f4",
+};
+
 export type ConnState = "connecting" | "connected" | "reconnecting" | "closed";
 
 interface Props {
@@ -26,8 +34,8 @@ export function TerminalPane({ sessionId, generation, onState }: Props) {
 
   useEffect(() => {
     if (!host.current) return;
-    const t = new Terminal({ cursorBlink: true, fontSize: 14, scrollback: 5000, convertEol: false,
-      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", theme: { background: "#0b1120" } });
+    const t = new Terminal({ cursorBlink: true, fontSize: window.innerWidth < 720 ? 13 : 14, lineHeight: 1.2, scrollback: 5000, convertEol: false,
+      fontFamily: "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Noto Sans Mono CJK JP', monospace", theme: terminalTheme });
     const fit = new FitAddon();
     t.loadAddon(fit);
     t.open(host.current);
@@ -89,7 +97,7 @@ export function TerminalPane({ sessionId, generation, onState }: Props) {
 
   return (
     <div className="terminal-pane">
-      <div className="terminal-host" ref={host} onClick={() => term.current?.focus()} />
+      <div className="terminal-host" ref={host} onClick={() => term.current?.focus()} aria-label="ターミナル（クリックして入力）" role="application" />
       <VirtualKeyBar onKey={sendKey} />
     </div>
   );

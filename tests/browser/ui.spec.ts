@@ -4,7 +4,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 // Screens and web-vitals for the UI review. Runs only when
 // LINUXGYM_UI_DIR is set (the ui workflow); the normal browser suite skips
 // it. Screenshots go to $LINUXGYM_UI_DIR/shots, measurements to
-// $LINUXGYM_UI_DIR/vitals-<project>.json.
+// $LINUXGYM_UI_DIR/vitals-<project>.json, and every screen is compared with
+// its committed baseline in __screenshots__/<project>/ (toHaveScreenshot).
+// Parts that change from run to run are masked: the terminal, the drill
+// text (the set is drawn per user) and the calendar heatmap.
 const dir = process.env.LINUXGYM_UI_DIR ?? "";
 const user = process.env.LINUXGYM_UI_USER ?? "";
 const password = process.env.LINUXGYM_E2E_PASSWORD ?? "";
@@ -25,10 +28,12 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-async function shot(page: Page, name: string) {
+async function shot(page: Page, name: string, baseline: string) {
   await settle(page);
   mkdirSync(`${dir}/shots`, { recursive: true });
   await page.screenshot({ path: `${dir}/shots/${name}.png`, fullPage: false, animations: "disabled" });
+  const mask = [".terminal-host", ".heatmap", ".left h1", ".left .md", ".left .chips", ".progress-head"].map((s) => page.locator(s));
+  await expect.soft(page).toHaveScreenshot(`${baseline}.png`, { animations: "disabled", caret: "hide", mask, maxDiffPixelRatio: 0.02 });
 }
 
 for (const scheme of ["dark", "light"] as const) {
@@ -36,25 +41,26 @@ for (const scheme of ["dark", "light"] as const) {
     test.skip(info.project.name === "mobile" && scheme === "light", "mobile is captured in dark only");
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     const n = (s: string) => `${info.project.name}-${scheme}-${s}`;
+    const b = (s: string) => `${scheme}-${s}`;
     await page.goto("/");
     await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
-    await shot(page, n("1-login"));
+    await shot(page, n("1-login"), b("1-login"));
     await signIn(page);
-    await shot(page, n("2-dashboard"));
+    await shot(page, n("2-dashboard"), b("2-dashboard"));
     await page.getByRole("link", { name: "シナリオ" }).click();
-    await shot(page, n("4-scenarios"));
+    await shot(page, n("4-scenarios"), b("4-scenarios"));
     await page.getByRole("link", { name: "辞書" }).click();
-    await shot(page, n("5-dictionary"));
+    await shot(page, n("5-dictionary"), b("5-dictionary"));
     await page.getByRole("link", { name: "マイページ" }).click();
     await expect(page.getByRole("heading", { name: "マイページ" })).toBeVisible();
-    await shot(page, n("6-mypage"));
+    await shot(page, n("6-mypage"), b("6-mypage"));
     await page.getByRole("link", { name: "ダッシュボード" }).click();
     const resume = page.getByRole("button", { name: "進行中のセッションを再開" });
     if (await resume.isVisible()) await resume.click();
     else await page.getByRole("button", { name: "次の10問を始める" }).click();
     await expect(page.getByText("● 接続中")).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(800);
-    await shot(page, n("3-drill"));
+    await shot(page, n("3-drill"), b("3-drill"));
     await page.getByRole("button", { name: "終了" }).click();
     await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible({ timeout: 60_000 });
   });

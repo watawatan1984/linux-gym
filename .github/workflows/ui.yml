@@ -51,8 +51,8 @@ jobs:
           {
             echo "| file | bytes | gzip bytes |"
             echo "|---|---:|---:|"
-            for f in web/dist/index.html web/dist/assets/*; do
-              printf '| %s | %s | %s |\n' "${f#web/dist/}" "$(stat -c %s "$f")" "$(gzip -9 -c "$f" | wc -c)"
+            for f in web/static/app/index.html web/static/app/assets/*; do
+              printf '| %s | %s | %s |\n' "${f#web/static/app/}" "$(stat -c %s "$f")" "$(gzip -9 -c "$f" | wc -c)"
             done
           } | tee ui-out/bundle.md | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install as a systemd service
@@ -79,10 +79,11 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
           sync
-      - name: Screens and lab web vitals (desktop Chromium, mobile)
+      - name: Screens (compared with the baselines) and lab web vitals (desktop Chromium, mobile)
         working-directory: tests/browser
         run: npx playwright test ui.spec.ts --project chromium --project mobile
       - name: Lighthouse (login page and dashboard, mobile and desktop)
+        if: ${{ !cancelled() }}
         working-directory: tests/browser
         run: |
           export CHROME_PATH="$(node -e "console.log(require('playwright-core').chromium.executablePath())")"
@@ -112,9 +113,13 @@ jobs:
             jq -r '.categories.accessibility.auditRefs[] | .id' "$f" | while read -r id; do
               jq -r --arg id "$id" '.audits[$id] | select(.score != null and .score < 1) | "- \(.id): \(.title)"' "$f"
             done
+            echo "== $(basename "$f") best-practices failures"
+            jq -r '.categories["best-practices"].auditRefs[] | .id' "$f" | while read -r id; do
+              jq -r --arg id "$id" '.audits[$id] | select(.score != null and .score < 1) | "- \(.id): \(.title)"' "$f"
+            done
           done
       - name: Web vitals summary
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           {
             echo "| project | login LCP ms | login CLS | dashboard LCP ms | dashboard CLS | slowest interaction ms | interactions >16ms |"
@@ -125,8 +130,13 @@ jobs:
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Screens into the log (base64)
-        if: always()
-        run: scripts/ci/print-files.sh "$LINUXGYM_UI_DIR"/shots/*.png
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          scripts/ci/print-files.sh "$LINUXGYM_UI_DIR"/shots/*.png
+          # Baselines written by this run (missing ones) and the diffs of failed comparisons.
+          git status --porcelain --untracked-files=all tests/browser/__screenshots__ | awk '{ print $2 }' | xargs -r scripts/ci/print-files.sh
+          scripts/ci/print-files.sh tests/browser/test-results/*/*-diff.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -1,51 +1,83 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, setCsrf, shownName, type User } from "./api";
 import { match, navigate, usePath } from "./router";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
-import { DrillPlay } from "./pages/DrillPlay";
 import { Scenarios } from "./pages/Scenarios";
-import { ScenarioPlay } from "./pages/ScenarioPlay";
-import { Dictionary, Sandbox } from "./pages/Dictionary";
-import { TerminalPane } from "./components/TerminalPane";
+import { Dictionary } from "./pages/Dictionary";
 import { Account, ForcePasswordChange } from "./pages/Account";
+import { IconBook, IconCase, IconHome, IconTheme, IconUser, Logo } from "./icons";
+import { applyTheme, nextTheme, readTheme, themeLabel, type Theme } from "./theme";
+
+// The terminal (xterm.js) is most of the JavaScript: load it only on the
+// screens that have one, so sign-in and the dashboard stay light.
+const DrillPlay = lazy(() => import("./pages/DrillPlay").then((m) => ({ default: m.DrillPlay })));
+const ScenarioPlay = lazy(() => import("./pages/ScenarioPlay").then((m) => ({ default: m.ScenarioPlay })));
+const Sandbox = lazy(() => import("./pages/Sandbox").then((m) => ({ default: m.Sandbox })));
+
+const tabs: [string, string, () => ReactNode][] = [
+  ["/", "ダッシュボード", IconHome],
+  ["/scenarios", "シナリオ", IconCase],
+  ["/dictionary", "辞書", IconBook],
+  ["/me", "マイページ", IconUser],
+];
+
+function ThemeButton() {
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  const label = `表示テーマ: ${themeLabel[theme]}`;
+  return (
+    <button type="button" className="ghost icon-btn" aria-label={label} title={`${label}（押すと切り替え）`}
+      onClick={() => { const t = nextTheme(theme); applyTheme(t); setTheme(t); }}>
+      <IconTheme />
+    </button>
+  );
+}
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const path = usePath();
   useEffect(() => {
     api.me().then((r) => { setCsrf(r.csrf_token); setUser(r.user); })
-      .catch((e) => { if (e instanceof ApiError && e.status === 401) setUser(null); else setUser(null); });
+      .catch((e) => { if (!(e instanceof ApiError) || e.status !== 401) console.warn(e); setUser(null); });
   }, []);
-  if (user === undefined) return <p className="page">読み込み中…</p>;
+  if (user === undefined) return <p className="app-loading" role="status">読み込み中…</p>;
   if (user === null) return <Login onLogin={setUser} />;
   const logout = async () => { await api.logout().catch(() => undefined); setUser(null); navigate("/"); };
   if (user.must_change_password) return <ForcePasswordChange user={user} onChanged={setUser} onLogout={logout} />;
   let page: React.JSX.Element;
+  let focus = true; // a terminal screen
   let m: Record<string, string> | null;
   if ((m = match("/drills/:id", path))) page = <DrillPlay key={m.id} id={m.id!} />;
   else if ((m = match("/scenarios/play/:id", path))) page = <ScenarioPlay key={m.id} id={m.id!} />;
-  else if (match("/scenarios", path)) page = <Scenarios />;
-  else if (match("/dictionary", path)) page = <Dictionary />;
-  else if (match("/me", path)) page = <Account user={user} onChanged={setUser} />;
-  else if ((m = match("/sandbox/:id", path))) page = <Sandbox id={m.id!} Terminal={(p) => <TerminalPane {...p} />} />;
-  else page = <Dashboard />;
-  const link = (to: string, label: string) => (
-    <a href={to} className={path === to ? "active" : ""} onClick={(e) => { e.preventDefault(); navigate(to); }}>{label}</a>
-  );
+  else if ((m = match("/sandbox/:id", path))) page = <Sandbox id={m.id!} />;
+  else {
+    focus = false;
+    if (match("/scenarios", path)) page = <Scenarios />;
+    else if (match("/dictionary", path)) page = <Dictionary />;
+    else if (match("/me", path)) page = <Account user={user} onChanged={setUser} />;
+    else page = <Dashboard />;
+  }
+  const name = shownName(user);
   return (
-    <>
+    <div className={focus ? "shell focus" : "shell"}>
       <header className="nav">
-        <strong>Linux Gym</strong>
-        {link("/", "ダッシュボード")}
-        {link("/scenarios", "シナリオ")}
-        {link("/dictionary", "辞書")}
+        <a href="/" className="brand" onClick={(e) => { e.preventDefault(); navigate("/"); }}><Logo />Linux Gym</a>
+        <nav className="tabs" aria-label="メイン">
+          {tabs.map(([to, label, Icon]) => (
+            <a key={to} href={to} aria-current={path === to ? "page" : undefined}
+              onClick={(e) => { e.preventDefault(); navigate(to); }}><Icon />{label}</a>
+          ))}
+        </nav>
         <span className="spacer" />
-        {link("/me", "マイページ")}
-        <span className="muted" title={user.username}>{shownName(user)}{user.role === "admin" ? "（管理者）" : ""}</span>
+        <div className="who" title={user.username}>
+          <span className="avatar" aria-hidden="true">{[...name][0]?.toUpperCase()}</span>
+          <span className="name">{name}</span>
+          {user.role === "admin" && <span className="role">（管理者）</span>}
+        </div>
+        <ThemeButton />
         <button type="button" className="small" onClick={logout}>ログアウト</button>
       </header>
-      {page}
-    </>
+      <Suspense fallback={<p className="app-loading" role="status">読み込み中…</p>}>{page}</Suspense>
+    </div>
   );
 }

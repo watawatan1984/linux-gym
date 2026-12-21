@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type ScenarioSummary } from "../api";
+import { Level } from "../components/Level";
 import { navigate } from "../router";
 import { errorText } from "../util";
 
@@ -17,18 +18,29 @@ export function Scenarios() {
   };
   return (
     <main className="page">
-      <h2>シナリオケース（障害対応・NAS構築）</h2>
-      {!enabled && <p className="notice">このサーバーでは Incus が無効のため、シナリオは起動できません（運用手順書 §シナリオ有効化を参照）。</p>}
-      {err && <p className="error" role="alert">{err}</p>}
+      <div className="page-head">
+        <div>
+          <h1>シナリオ</h1>
+          <p>障害対応と NAS 構築を、壊れた実機で最初から最後まで。</p>
+        </div>
+      </div>
+      {!enabled && <p className="notice" role="note">このサーバーでは Incus が無効のため、シナリオは起動できません（運用手順書 §シナリオ有効化を参照）。</p>}
+      {err && <p className="msg error" role="alert">{err}</p>}
+      {list === null && !err && <p className="app-loading" role="status">読み込み中…</p>}
       {list && list.length === 0 && <p className="muted">公開中のシナリオはまだありません。</p>}
-      <div className="cards">
+      <div className="cards" style={{ marginTop: "var(--s4)" }}>
         {list?.map((s) => (
-          <div className="card" key={s.id}>
-            <h3>{s.title}</h3>
-            <p className="muted">{s.category} ・ 難易度 {"★".repeat(s.difficulty)} ・ クリア {s.clear_count} 回</p>
-            {!s.available && <p className="muted">{s.reason}</p>}
-            <button type="button" disabled={!s.available || !!busy} onClick={() => start(s.id)}>{busy === s.id ? "環境を構築中…" : "開始"}</button>
-          </div>
+          <article className="card" key={s.id}>
+            <span className="tag">{s.category}</span>
+            <h2>{s.title}</h2>
+            <div className="meta"><Level value={s.difficulty} /><span>クリア {s.clear_count} 回</span></div>
+            {!s.available && s.reason && <p className="reason">{s.reason}</p>}
+            <div className="foot">
+              <span />
+              <button type="button" className={s.available ? "primary" : ""} disabled={!s.available || !!busy} onClick={() => start(s.id)}
+                aria-label={`${s.title} を開始`}>{busy === s.id ? "環境を構築中…" : "開始"}</button>
+            </div>
+          </article>
         ))}
       </div>
     </main>

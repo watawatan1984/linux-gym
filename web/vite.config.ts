@@ -11,6 +11,12 @@ export default defineConfig({
     assetsDir: "assets",
     // xterm.js alone is ~400 kB; the app is served from the LAN/tailnet.
     chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        // One named chunk for the terminal, loaded only on terminal screens.
+        manualChunks: (id: string) => (/node_modules\/@xterm\/(xterm|addon-fit)\//.test(id) ? "terminal" : undefined),
+      },
+    },
   },
   server: {
     proxy: {

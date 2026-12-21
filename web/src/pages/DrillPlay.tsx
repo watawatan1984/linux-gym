@@ -3,6 +3,8 @@ import { api, type DrillView, type VerifyResult } from "../api";
 import { Markdown } from "../markdown";
 import { TerminalPane, type ConnState } from "../components/TerminalPane";
 import { DictionaryDrawer, useDictionaryHotkey } from "../components/DictionaryDrawer";
+import { ConnBadge } from "../components/ConnBadge";
+import { Level } from "../components/Level";
 import { navigate } from "../router";
 import { errorText } from "../util";
 
@@ -35,47 +37,53 @@ export function DrillPlay({ id }: { id: string }) {
   const reset = () => run("リセット中…", async () => { setResult(null); setV(await api.drillReset(id)); setGen((g) => g + 1); });
   const quit = () => run("終了中…", async () => { await api.endSession(id); navigate("/"); });
 
-  if (!v) return <main className="page">{err ? <p className="error">{err}</p> : <p>読み込み中…</p>}</main>;
+  if (!v) return <main className="page">{err ? <p className="msg error" role="alert">{err}</p> : <p className="app-loading" role="status">読み込み中…</p>}</main>;
   if (v.completed || v.status === "terminated") {
     const passed = v.results.filter((r) => r === "passed").length;
     return (
-      <main className="page">
-        <h2>セット完了</h2>
-        <p className="big">{passed} / {v.total} 問 正解</p>
-        <p className="muted">今日の合計 {v.today_solved} / {v.daily_goal}</p>
-        <button type="button" className="primary" onClick={() => navigate("/")}>ダッシュボードへ</button>
+      <main className="page done">
+        <h1>セット完了</h1>
+        <p className="display num"><span className="n">{passed}</span><span className="of">/ {v.total} 問 正解</span></p>
+        <p className="sub">今日の合計 {v.today_solved} / {v.daily_goal} 問</p>
+        <button type="button" className="primary lg" onClick={() => navigate("/")}>ダッシュボードへ</button>
       </main>
     );
   }
   const it = v.item!;
   return (
     <main className="workspace">
-      <section className="left">
-        <div className="steps">{v.results.map((r, i) => <span key={i} className={`step ${r || (i === v.position ? "current" : "")}`} />)}</div>
-        <h2>{v.position + 1}. {it.title}</h2>
-        <p className="muted">難易度 {"★".repeat(it.difficulty)} ・ 目安 {it.estimated_seconds} 秒 ・ 試行 {it.attempts} 回</p>
+      <section className="left" aria-label="問題">
+        <div className="progress-head"><span>問題 {v.position + 1} / {v.total}</span><span>正解 {v.results.filter((r) => r === "passed").length}</span></div>
+        <div className="steps" aria-hidden="true">{v.results.map((r, i) => <span key={i} className={`step ${r || (i === v.position ? "current" : "")}`} />)}</div>
+        <h1>{it.title}</h1>
+        <ul className="chips">
+          <li className="chip"><Level value={it.difficulty} /></li>
+          <li className="chip">目安 {it.estimated_seconds} 秒</li>
+          <li className="chip">試行 {it.attempts} 回</li>
+        </ul>
         <Markdown text={it.prompt} />
         <div className="hints">
           {it.hints.map((h, i) => <details key={i} open><summary>ヒント {i + 1}</summary><Markdown text={h} /></details>)}
-          {it.hints.length < it.hints_available && <button type="button" onClick={hint} disabled={!!busy}>ヒントを見る（{it.hints.length + 1}/{it.hints_available}）</button>}
+          {it.hints.length < it.hints_available && <button type="button" className="small" onClick={hint} disabled={!!busy}>ヒントを見る（{it.hints.length + 1}/{it.hints_available}）</button>}
         </div>
         {result && (
           <div className={result.passed ? "result ok" : "result ng"} role="status">
             <strong>{result.passed ? "合格" : result.timed_out ? "タイムアウト" : "不合格"}</strong>
-            <pre>{result.output}</pre>
+            {result.output && <pre>{result.output}</pre>}
           </div>
         )}
-        {err && <p className="error" role="alert">{err}</p>}
+        {err && <p className="msg error" role="alert">{err}</p>}
       </section>
-      <section className="right">
+      <section className="right" aria-label="ターミナル">
         <div className="toolbar">
           <button type="button" className="primary" onClick={verify} disabled={!!busy}>{busy === "採点中…" ? busy : "採点する"}</button>
           <button type="button" onClick={reset} disabled={!!busy}>環境リセット</button>
           <button type="button" onClick={skip} disabled={!!busy}>スキップ</button>
-          <button type="button" onClick={toggle}>辞書 (Ctrl+K)</button>
-          <button type="button" onClick={quit} disabled={!!busy}>終了</button>
-          <span className={`conn ${conn}`}>{conn === "connected" ? "● 接続中" : conn === "closed" ? "● 切断" : "● 接続待ち"}</span>
-          {busy && busy !== "採点中…" && <span className="muted">{busy}</span>}
+          <span className="sep hide-sm" />
+          <button type="button" className="ghost" onClick={toggle} aria-keyshortcuts="Control+K">辞書 <kbd className="hide-sm">Ctrl K</kbd></button>
+          <button type="button" className="ghost" onClick={quit} disabled={!!busy}>終了</button>
+          {busy && busy !== "採点中…" && <span className="busy" role="status">{busy}</span>}
+          <ConnBadge state={conn} />
         </div>
         <TerminalPane sessionId={id} generation={gen} onState={setConn} />
       </section>
