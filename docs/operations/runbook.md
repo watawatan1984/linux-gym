@@ -151,6 +151,16 @@ sudo linuxgym-admin doctor
 | 隔離中の loop | `linuxgym_loop_quarantined_total` | 0 より大きい（§10.4） |
 | バックアップ | `systemctl status linuxgym-backup.service` | 失敗状態 |
 
+### 9.1 性能と長時間運用の計測
+
+`linuxgym bench` で、ドリルとシナリオの起動・採点・リセット・終了の時間、端末の応答、HTTP の応答時間、繰り返し後の goroutine とファイル数を測れます。使い捨ての DB を使うので利用者データには触れませんが、コンテナを実際に起動するので利用者がいない時間に実行します。手順と CI での計測結果は docs/operations/performance.md にあります。
+
+| 見るもの | 方法 | 異常の目安 |
+|---|---|---|
+| goroutine 数 | `go_goroutines` | 利用がないのに増え続ける |
+| 開いているファイル | `process_open_fds` | 利用がないのに増え続ける |
+| ヒープ | `go_memstats_heap_alloc_bytes` | 利用がないのに増え続ける |
+
 ## 10. 障害対応
 
 ### 10.1 サービスが起動しない
