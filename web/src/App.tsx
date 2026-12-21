@@ -61,7 +61,7 @@ export function App() {
   return (
     <div className={focus ? "shell focus" : "shell"}>
       <header className="nav">
-        <a href="/" className="brand" onClick={(e) => { e.preventDefault(); navigate("/"); }}><Logo />Linux Gym</a>
+        <a href="/" className="brand" onClick={(e) => { e.preventDefault(); navigate("/"); }}><Logo /><span className="brand-name">Linux Gym</span></a>
         <nav className="tabs" aria-label="メイン">
           {tabs.map(([to, label, Icon]) => (
             <a key={to} href={to} aria-current={path === to ? "page" : undefined}

@@ -4,6 +4,8 @@ import { Level } from "../components/Level";
 import { navigate } from "../router";
 import { errorText } from "../util";
 
+const catLabel: Record<string, string> = { nas: "NAS 構築・運用", ubuntu: "Ubuntu 障害対応" };
+
 export function Scenarios() {
   const [list, setList] = useState<ScenarioSummary[] | null>(null);
   const [enabled, setEnabled] = useState(true);
@@ -31,7 +33,7 @@ export function Scenarios() {
       <div className="cards" style={{ marginTop: "var(--s4)" }}>
         {list?.map((s) => (
           <article className="card" key={s.id}>
-            <span className="tag">{s.category}</span>
+            <span className="tag">{catLabel[s.category] ?? s.category}</span>
             <h2>{s.title}</h2>
             <div className="meta"><Level value={s.difficulty} /><span>クリア {s.clear_count} 回</span></div>
             {!s.available && s.reason && <p className="reason">{s.reason}</p>}

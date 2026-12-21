@@ -374,3 +374,8 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 .objectives .md p { margin: 0 0 var(--s1); }
 .ok-text { color: var(--ok); }
 .cell.pad { visibility: hidden; }
+/* Grid and flex children may shrink below their content (long commands). */
+.dict-list > *, .cards > *, .grid-2 > *, .left, .right { min-width: 0; }
+pre, code { overflow-wrap: anywhere; }
+.brand { white-space: nowrap; }
+@media (max-width: 720px) { .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }

@@ -45,6 +45,8 @@ jobs:
           make web-install
           make release
           make image-drill
+      - name: First-load budget and build checks (TestBuiltUI)
+        run: go test -count=1 -run TestBuiltUI -v ./tests/unit
       - name: Bundle size
         run: |
           mkdir -p ui-out
