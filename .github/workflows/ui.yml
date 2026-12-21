@@ -1,0 +1,138 @@
+name: UI
+
+# Screens, lab web-vitals, Lighthouse and bundle size of the built UI,
+# served by the real installed service. Results go to the job summary and,
+# as base64 lines (scripts/ci/print-files.sh), to the job log.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: screens, web vitals, Lighthouse, bundle size
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LINUXGYM_E2E_BASE_URL: http://localhost:8080
+      LINUXGYM_CONTENTS_DIR: ${{ github.workspace }}/contents
+      LINUXGYM_UI_DIR: ${{ github.workspace }}/ui-out
+      LINUXGYM_UI_USER: ui-admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            tests/browser/package-lock.json
+      - name: Japanese fonts for screenshots
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk >/dev/null
+      - name: Build release binary and drill image
+        run: |
+          make web-install
+          make release
+          make image-drill
+      - name: Bundle size
+        run: |
+          mkdir -p ui-out
+          {
+            echo "| file | bytes | gzip bytes |"
+            echo "|---|---:|---:|"
+            for f in web/dist/index.html web/dist/assets/*; do
+              printf '| %s | %s | %s |\n' "${f#web/dist/}" "$(stat -c %s "$f")" "$(gzip -9 -c "$f" | wc -c)"
+            done
+          } | tee ui-out/bundle.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Install as a systemd service
+        run: |
+          sudo deploy/install.sh --binary dist/linuxgym-linux-amd64 </dev/null || true
+          sudo sed -i \
+            -e 's#^LINUXGYM_PUBLIC_ORIGIN=.*#LINUXGYM_PUBLIC_ORIGIN=http://localhost:8080#' \
+            -e 's#^LINUXGYM_DRILL_IMAGE=.*#LINUXGYM_DRILL_IMAGE=linuxgym-drill:dev#' \
+            -e 's#^LINUXGYM_TRUST_PROXY_HEADERS=.*#LINUXGYM_TRUST_PROXY_HEADERS=false#' \
+            -e 's#^LINUXGYM_MAX_ACTIVE_SESSIONS=.*#LINUXGYM_MAX_ACTIVE_SESSIONS=6#' \
+            /etc/linuxgym/linuxgym.env
+          echo 'LINUXGYM_INSECURE_DEV=true' | sudo tee -a /etc/linuxgym/linuxgym.env >/dev/null
+          sudo deploy/install.sh --binary dist/linuxgym-linux-amd64 </dev/null
+          for _ in $(seq 30); do curl -fsS http://localhost:8080/readyz >/dev/null && break; sleep 1; done
+      - name: Create the UI user (an administrator, so the My page shows everything)
+        run: |
+          pw="$(openssl rand -hex 16)"
+          echo "::add-mask::$pw"
+          echo "LINUXGYM_E2E_PASSWORD=$pw" >> "$GITHUB_ENV"
+          printf '%s\n' "$pw" | sudo linuxgym-admin user:create -admin ui-admin
+      - name: Install browsers
+        working-directory: tests/browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          sync
+      - name: Screens and lab web vitals (desktop Chromium, mobile)
+        working-directory: tests/browser
+        run: npx playwright test ui.spec.ts --project chromium --project mobile
+      - name: Lighthouse (login page and dashboard, mobile and desktop)
+        working-directory: tests/browser
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('playwright-core').chromium.executablePath())")"
+          tok="$(curl -fsS -c - -H 'Origin: http://localhost:8080' -H 'Content-Type: application/json' \
+            -d "{\"username\":\"ui-admin\",\"password\":\"$LINUXGYM_E2E_PASSWORD\"}" http://localhost:8080/api/auth/login \
+            -o /dev/null | awk '$6 == "lg_session" { print $7 }')"
+          echo "::add-mask::$tok"
+          run() { # name, extra args...
+            local name="$1"; shift
+            npx -y lighthouse@13.9.1 http://localhost:8080/ --quiet --output=json --output-path="$LINUXGYM_UI_DIR/lh-$name.json" \
+              --only-categories=performance,accessibility,best-practices --chrome-flags="--headless=new --no-sandbox" "$@"
+          }
+          run login-mobile
+          run login-desktop --preset=desktop
+          run dashboard-mobile --extra-headers="{\"Cookie\":\"lg_session=$tok\"}"
+          run dashboard-desktop --preset=desktop --extra-headers="{\"Cookie\":\"lg_session=$tok\"}"
+          {
+            echo "| page | perf | a11y | best practices | FCP ms | LCP ms | TBT ms | CLS | SI ms |"
+            echo "|---|---:|---:|---:|---:|---:|---:|---:|---:|"
+            for f in "$LINUXGYM_UI_DIR"/lh-*.json; do
+              jq -r --arg n "$(basename "$f" .json)" '"| \($n) | \(.categories.performance.score*100|round) | \(.categories.accessibility.score*100|round) | \(.categories["best-practices"].score*100|round) | \(.audits["first-contentful-paint"].numericValue|round) | \(.audits["largest-contentful-paint"].numericValue|round) | \(.audits["total-blocking-time"].numericValue|round) | \(.audits["cumulative-layout-shift"].numericValue*1000|round/1000) | \(.audits["speed-index"].numericValue|round) |"' "$f"
+            done
+          } | tee "$LINUXGYM_UI_DIR/lighthouse.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Failed accessibility audits, for the review.
+          for f in "$LINUXGYM_UI_DIR"/lh-*.json; do
+            echo "== $(basename "$f") accessibility failures"
+            jq -r '.categories.accessibility.auditRefs[] | .id' "$f" | while read -r id; do
+              jq -r --arg id "$id" '.audits[$id] | select(.score != null and .score < 1) | "- \(.id): \(.title)"' "$f"
+            done
+          done
+      - name: Web vitals summary
+        if: always()
+        run: |
+          {
+            echo "| project | login LCP ms | login CLS | dashboard LCP ms | dashboard CLS | slowest interaction ms | interactions >16ms |"
+            echo "|---|---:|---:|---:|---:|---:|---:|"
+            for f in "$LINUXGYM_UI_DIR"/vitals-*.json; do
+              [ -f "$f" ] || continue
+              jq -r '"| \(.project) | \(.login_lcp_ms) | \(.login_cls) | \(.dashboard_lcp_ms) | \(.dashboard_cls) | \(.slowest_interaction_ms) | \(.interactions_over_16ms) |"' "$f"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Screens into the log (base64)
+        if: always()
+        run: scripts/ci/print-files.sh "$LINUXGYM_UI_DIR"/shots/*.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ui-${{ github.sha }}
+          path: ui-out/
+          retention-days: 14
+      - name: Service journal
+        if: failure()
+        run: sudo journalctl -u linuxgym.service --no-pager -n 200 || true
