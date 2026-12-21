@@ -147,11 +147,15 @@ test("measure page load and terminal keystroke echo", async ({ page }, info) => 
     return { domContentLoaded: n.domContentLoadedEventEnd - n.startTime, load: n.loadEventEnd - n.startTime };
   });
   const t0 = Date.now();
+  let apiMs = -1;
+  const started = page.waitForResponse((r) => r.url().endsWith("/api/drills/sets") && r.request().method() === "POST", { timeout: 60_000 })
+    .then(() => { apiMs = Date.now() - t0; }, () => undefined);
   const resume = page.getByRole("button", { name: "進行中のセッションを再開" });
   if (await resume.isVisible()) await resume.click();
   else await page.getByRole("button", { name: "次の10問を始める" }).click();
   await expect(page.getByText("● 接続中")).toBeVisible({ timeout: 60_000 });
   const startToTerminal = Date.now() - t0;
+  await started;
   const echoes: number[] = [];
   await page.locator(".terminal-host").click();
   for (let i = 0; i < 20; i++) {
@@ -170,6 +174,7 @@ test("measure page load and terminal keystroke echo", async ({ page }, info) => 
     page_dom_content_loaded_ms: Math.round(nav.domContentLoaded),
     page_load_ms: Math.round(nav.load),
     start_set_to_terminal_ms: startToTerminal,
+    start_api_ms: apiMs,
     echo_p50_ms: Math.round(pct(0.5)),
     echo_p95_ms: Math.round(pct(0.95)),
     echo_max_ms: Math.round(echoes[echoes.length - 1]!),

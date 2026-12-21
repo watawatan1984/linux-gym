@@ -152,18 +152,20 @@ jobs:
           LINUXGYM_CONTENTS_DIR: ${{ github.workspace }}/contents
         run: npx playwright test --project chromium --grep "typed in the browser terminal" --repeat-each 20
       - name: No leaks in the long-running service
-        run: scripts/ci/service-health.sh check
+        run: |
+          scripts/ci/service-health.sh check
+          sudo journalctl -u linuxgym --no-pager -o cat | grep -E '"msg":"(warmed up|reconciled|listening)' || true
       - name: Browser timings summary
         if: always()
         run: |
           {
             echo "### Browser on ${{ matrix.runner }}"
             echo
-            echo "| ブラウザ（回） | DOMContentLoaded ms | load ms | セット開始→端末接続 ms | キー入力→表示 p50 ms | p95 ms | 最大 ms |"
-            echo "|---|---:|---:|---:|---:|---:|---:|"
+            echo "| ブラウザ（回） | DOMContentLoaded ms | load ms | セット開始→端末接続 ms | うち開始APIの応答 ms | キー入力→表示 p50 ms | p95 ms | 最大 ms |"
+            echo "|---|---:|---:|---:|---:|---:|---:|---:|"
             for f in bench-browser/*.json; do
               [ -f "$f" ] || continue
-              jq -r '"| \(.project)（\(.run)） | \(.page_dom_content_loaded_ms) | \(.page_load_ms) | \(.start_set_to_terminal_ms) | \(.echo_p50_ms) | \(.echo_p95_ms) | \(.echo_max_ms) |"' "$f"
+              jq -r '"| \(.project)（\(.run)） | \(.page_dom_content_loaded_ms) | \(.page_load_ms) | \(.start_set_to_terminal_ms) | \(.start_api_ms) | \(.echo_p50_ms) | \(.echo_p95_ms) | \(.echo_max_ms) |"' "$f"
             done
             echo
           } | tee -a "$GITHUB_STEP_SUMMARY"
