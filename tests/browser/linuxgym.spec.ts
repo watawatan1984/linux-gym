@@ -237,7 +237,7 @@ test("admin: forced first password change, then adds a user who must change too"
   await p2.getByRole("button", { name: "パスワードを変更" }).click();
   await expect(p2.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible();
   await p2.getByRole("link", { name: "マイページ" }).click();
-  await p2.getByLabel(/表示名/).fill("テスト太郎");
+  await p2.getByRole("textbox", { name: /^表示名（32 文字まで/ }).fill("テスト太郎");
   await p2.getByRole("button", { name: "表示名を保存" }).click();
   await expect(p2.getByRole("status")).toContainText("保存しました");
   await expect(p2.locator(".nav")).toContainText("テスト太郎");
