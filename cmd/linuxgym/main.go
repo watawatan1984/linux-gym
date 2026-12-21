@@ -234,6 +234,7 @@ func describeMetrics(m *metrics.Registry) {
 	m.Describe("linuxgym_session_failures_total", "counter", "Lab sessions that failed during provisioning or operation.")
 	m.Describe("linuxgym_active_sessions", "gauge", "Active lab sessions by mode (updated by the reaper).")
 	m.Describe("linuxgym_sandbox_create_seconds", "histogram", "Time to create and start a sandbox instance.")
+	m.Describe("linuxgym_drill_prepare_seconds", "histogram", "Time to reset the workspace and run a drill's setup script.")
 	m.Describe("linuxgym_verify_total", "counter", "Grading runs by mode and result.")
 	m.Describe("linuxgym_login_total", "counter", "Login attempts by outcome.")
 	m.Describe("linuxgym_capacity_rejections_total", "counter", "Session starts refused because of the capacity limit.")
