@@ -169,7 +169,8 @@ func testCatalog() *content.Catalog {
 		s := &content.Scenario{ID: id, Category: content.ScnUbuntu, Title: id, Difficulty: 2, Description: "d", Objectives: []string{"o"},
 			Hints:       []content.Hint{{Level: 1, Text: "l1"}, {Level: 2, Text: "l2"}, {Level: 3, Text: "l3"}},
 			ReviewQuiz:  content.Quiz{Question: "q", Choices: []string{"a", "b", "c"}, CorrectIndex: 1, Explanation: "because"},
-			SetupScript: script + "# SETUP\n", VerifyScript: script + "# VERIFY\n", Status: content.StatusReady}
+			SetupScript: script + "# SETUP\n", VerifyScript: script + "# VERIFY\n", SolutionScript: script + "# SOLVE\n",
+			WrongScript: script + "# WRONG\n", Status: content.StatusReady}
 		s.Runtime.Type, s.Runtime.BaseImage, s.Runtime.Privileged = content.RuntimeIncus, "dojo-ubuntu-2404", privileged
 		s.Runtime.BlockDevices.Count, s.Runtime.BlockDevices.SizeMB = disks, 200
 		s.Runtime.Limits.Memory, s.Runtime.Limits.CPU = "512MiB", "2"

@@ -2,8 +2,7 @@ id: "ub-04-port-conflict"
 category: "ubuntu"
 title: "サービスが起動直後に落ちる（ポート競合の特定と恒久対策）"
 difficulty: 2
-# draft: 実 Incus 環境での setup/verify/solution 検証が済むまで公開しない
-status: "draft"
+status: "ready"
 runtime:
   type: "incus"
   base_image: "dojo-ubuntu-2404"

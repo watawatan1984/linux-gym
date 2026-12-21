@@ -50,7 +50,10 @@ Commands:
   migrate             apply database migrations
   contents:validate   validate the contents directory   [-dir DIR]
   contents:test       prove every drill is gradable in a real container
-                      [-dir DIR] [-image IMG] [-docker-socket PATH] [-filter SUBSTR]
+                      [-dir DIR] [-image IMG] [-docker-socket PATH] [-filter SUBSTR] [-workers N]
+  scenarios:test      prove every scenario end to end on Incus (start, wrong fix,
+                      reset, solution, quiz) with a throw-away database
+                      [-filter SUBSTR] [-include-drafts] [-v]
   user:create NAME    create a user (password read from stdin / prompt)
   user:passwd NAME    reset a password and revoke its login sessions
   backup              write a consistent DB backup  [-dir DIR] [-keep N]
@@ -76,6 +79,8 @@ func main() {
 		err = contentsValidate(args)
 	case "contents:test":
 		err = contentsTest(args)
+	case "scenarios:test":
+		err = scenariosTest(args)
 	case "user:create", "user:passwd":
 		err = userCmd(cmd, args)
 	case "backup":
@@ -192,14 +197,18 @@ func buildService(cfg *config.Config, st ports.Store, log *slog.Logger, m app.Me
 		},
 	}
 	if cfg.IncusEnabled {
-		rt := incusapi.New(cfg.IncusSocket, cfg.IncusProject, cfg.IncusStoragePool)
-		rt.AllowPrivileged = cfg.AllowPrivilegedScenarios
-		deps.ScenRT = rt
+		deps.ScenRT = incusRuntime(cfg)
 		if cfg.AllowPrivilegedScenarios {
 			deps.Loops = &loopdev.Pool{Pattern: cfg.LoopDevicePattern, SysfsRoot: cfg.SysfsRoot}
 		}
 	}
 	return app.New(deps)
+}
+
+func incusRuntime(cfg *config.Config) *incusapi.Runtime {
+	rt := incusapi.New(cfg.IncusSocket, cfg.IncusProject, cfg.IncusStoragePool)
+	rt.AllowPrivileged = cfg.AllowPrivilegedScenarios
+	return rt
 }
 
 func withService(fn func(*config.Config, *app.Service, *slog.Logger) error) error {

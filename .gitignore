@@ -61,3 +61,7 @@ web/static/app/
 coverage.*.out
 # deploy/bin holds admin scripts that must be committed (overrides bin/ above)
 !deploy/bin/
+
+# Playwright (tests/browser)
+playwright-report/
+test-results/

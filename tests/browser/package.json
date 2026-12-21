@@ -1,0 +1,17 @@
+{
+  "name": "linuxgym-browser-tests",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Real-browser E2E tests (Chromium / Firefox / WebKit / mobile) against a running Linux Gym.",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2",
+    "yaml": "2.9.1"
+  }
+}

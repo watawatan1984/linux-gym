@@ -36,7 +36,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            tests/browser/package-lock.json
 
       - name: Go module integrity
         run: |
@@ -63,7 +65,13 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}
           "$(go env GOPATH)/bin/govulncheck" ./...
       - name: shellcheck
-        run: shellcheck scripts/*.sh deploy/install.sh deploy/bin/* images/incus/build-base.sh contents/scenarios/*/*.sh
+        run: shellcheck scripts/*.sh scripts/ci/*.sh deploy/install.sh deploy/bin/* images/incus/build-images.sh contents/scenarios/*/*.sh
+
+      - name: Browser test typecheck
+        working-directory: tests/browser
+        run: |
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund
+          npm run typecheck
 
       - name: Build
         run: make build && ./bin/linuxgym version
@@ -94,6 +102,128 @@ jobs:
           left="$(docker ps -aq --filter label=io.linuxgym.app=linuxgym)"
           if [ -n "$left" ]; then docker ps -a --filter label=io.linuxgym.app=linuxgym; exit 1; fi
 
+  scenarios:
+    name: scenarios (real Incus + NAS on loop devices)
+    runs-on: ubuntu-24.04
+    needs: test
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: make build
+      - name: Prepare the Incus lab (Incus, btrfs pool, loop pool, base images)
+        run: sudo scripts/ci/incus-lab-setup.sh
+      - name: Scenario gate (start, wrong fix, reset, solution, quiz) for all 10 scenarios
+        run: |
+          sudo env LINUXGYM_PUBLIC_ORIGIN=http://localhost:8080 LINUXGYM_INSECURE_DEV=true \
+            LINUXGYM_DRILL_IMAGE=linuxgym-drill:dev LINUXGYM_CONTENTS_DIR=contents \
+            LINUXGYM_INCUS_ENABLED=true LINUXGYM_INCUS_PROJECT=linuxgym LINUXGYM_INCUS_STORAGE_POOL=default \
+            LINUXGYM_ALLOW_PRIVILEGED_SCENARIOS=true LINUXGYM_LOG_LEVEL=warn \
+            ./bin/linuxgym scenarios:test -v
+      - name: Nothing leaked (instances, md arrays, loop holders)
+        run: |
+          left="$(sudo incus --project linuxgym list -f csv -c n)"
+          if [ -n "$left" ]; then echo "leaked instances: $left"; exit 1; fi
+          if grep -q '^md' /proc/mdstat; then cat /proc/mdstat; exit 1; fi
+          for i in $(seq 10 19); do
+            if [ -n "$(ls /sys/block/loop$i/holders 2>/dev/null)" ]; then echo "loop$i still held"; exit 1; fi
+          done
+      - name: Diagnostics
+        if: failure()
+        run: |
+          sudo incus --project linuxgym list || true
+          cat /proc/mdstat || true
+          sudo dmesg | tail -n 80 || true
+          sudo journalctl -u incus --no-pager -n 120 || true
+
+  deploy:
+    name: systemd deploy + real browsers (Chromium / Firefox / WebKit / mobile)
+    runs-on: ubuntu-24.04
+    needs: test
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            tests/browser/package-lock.json
+      - name: Build release binary and drill image
+        run: |
+          make web-install
+          make release
+          make image-drill
+      - name: Install with deploy/install.sh (first run stops at the unedited env file)
+        run: |
+          if sudo deploy/install.sh --binary dist/linuxgym-linux-amd64; then
+            echo "install.sh must refuse to start with the placeholder drill image"; exit 1
+          fi
+          sudo sed -i \
+            -e 's#^LINUXGYM_PUBLIC_ORIGIN=.*#LINUXGYM_PUBLIC_ORIGIN=http://localhost:8080#' \
+            -e 's#^LINUXGYM_DRILL_IMAGE=.*#LINUXGYM_DRILL_IMAGE=linuxgym-drill:dev#' \
+            -e 's#^LINUXGYM_TRUST_PROXY_HEADERS=.*#LINUXGYM_TRUST_PROXY_HEADERS=false#' \
+            -e 's#^LINUXGYM_MAX_ACTIVE_SESSIONS=.*#LINUXGYM_MAX_ACTIVE_SESSIONS=6#' \
+            /etc/linuxgym/linuxgym.env
+          echo 'LINUXGYM_INSECURE_DEV=true' | sudo tee -a /etc/linuxgym/linuxgym.env >/dev/null
+          sudo deploy/install.sh --binary dist/linuxgym-linux-amd64
+      - name: systemd lifecycle (restart, SIGKILL recovery, stop/start, docker restart, backup, sandboxing)
+        run: sudo scripts/ci/verify-systemd.sh
+      - name: Create browser test users
+        run: |
+          pw="$(openssl rand -hex 16)"
+          echo "::add-mask::$pw"
+          echo "LINUXGYM_E2E_PASSWORD=$pw" >> "$GITHUB_ENV"
+          for u in chromium firefox webkit mobile; do
+            printf '%s\n' "$pw" | sudo bash -c 'set -a; . /etc/linuxgym/linuxgym.env; set +a; exec runuser -u linuxgym -- /usr/local/bin/linuxgym user:create "$0"' "e2e-$u"
+          done
+      - name: Install browsers
+        working-directory: tests/browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Browser E2E (all projects)
+        working-directory: tests/browser
+        env:
+          LINUXGYM_E2E_BASE_URL: http://localhost:8080
+          LINUXGYM_CONTENTS_DIR: ${{ github.workspace }}/contents
+        run: npx playwright test
+      - name: After a restart the data is still there (login again)
+        working-directory: tests/browser
+        env:
+          LINUXGYM_E2E_BASE_URL: http://localhost:8080
+          LINUXGYM_CONTENTS_DIR: ${{ github.workspace }}/contents
+        run: |
+          sudo systemctl restart linuxgym.service
+          for _ in $(seq 30); do curl -fsS http://localhost:8080/readyz >/dev/null && break; sleep 1; done
+          npx playwright test --project chromium --grep "login rejects"
+      - name: No sandbox containers leaked
+        run: |
+          left="$(docker ps -aq --filter label=io.linuxgym.app=linuxgym)"
+          if [ -n "$left" ]; then docker ps -a --filter label=io.linuxgym.app=linuxgym; exit 1; fi
+      - name: Service journal
+        if: always()
+        run: sudo journalctl -u linuxgym.service --no-pager -n 200 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report-${{ github.sha }}
+          path: |
+            tests/browser/playwright-report/
+            tests/browser/test-results/
+          retention-days: 7
+
   release-build:
     name: release artifacts
     runs-on: ubuntu-24.04
@@ -123,7 +253,7 @@ jobs:
   notify:
     name: Slack (on failure)
     runs-on: ubuntu-24.04
-    needs: [test, sandbox, release-build]
+    needs: [test, sandbox, scenarios, deploy, release-build]
     if: failure() && github.event_name == 'push'
     steps:
       - name: Notify

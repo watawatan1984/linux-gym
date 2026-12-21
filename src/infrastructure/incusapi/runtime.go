@@ -208,6 +208,12 @@ func (r *Runtime) InstanceRequest(spec sandbox.Spec) (map[string]any, error) {
 		}
 		devices[fmt.Sprintf("disk%d", i)] = map[string]string{"type": "unix-block", "source": d.HostPath, "path": d.GuestPath}
 	}
+	if len(spec.BlockDevices) > 0 {
+		// Software RAID labs: let the (privileged, ADR-0005) container open
+		// md block devices (major 9), which mdadm creates on demand. Only
+		// the md major is allowed, not arbitrary host block devices.
+		cfg["raw.lxc"] = "lxc.cgroup2.devices.allow = b 9:* rwm"
+	}
 	return map[string]any{
 		"name": spec.Name, "type": "container",
 		"source": map[string]string{"type": "image", "alias": spec.Image},
@@ -234,18 +240,26 @@ func (r *Runtime) Create(ctx context.Context, spec sandbox.Spec) (sandbox.Ref, e
 		_ = r.Destroy(cctx, ref)
 		return sandbox.Ref{}, fmt.Errorf("start instance: %w", err)
 	}
-	// Wait until the init system accepts exec (systemd boot).
-	deadline := time.Now().Add(60 * time.Second)
+	if err := r.waitReady(ctx, ref); err != nil {
+		cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+		defer cancel()
+		_ = r.Destroy(cctx, ref)
+		return sandbox.Ref{}, err
+	}
+	return ref, nil
+}
+
+// waitReady waits until systemd inside the instance has finished booting
+// (is-system-running returns running or degraded) and exec works.
+func (r *Runtime) waitReady(ctx context.Context, ref sandbox.Ref) error {
+	deadline := time.Now().Add(90 * time.Second)
 	for {
 		res, err := r.Exec(ctx, ref, sandbox.ExecRequest{Cmd: []string{"/bin/sh", "-c", "systemctl is-system-running --wait >/dev/null 2>&1 || true"}, Timeout: 30 * time.Second})
 		if err == nil && res.ExitCode == 0 {
-			return ref, nil
+			return nil
 		}
 		if time.Now().After(deadline) || ctx.Err() != nil {
-			cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
-			defer cancel()
-			_ = r.Destroy(cctx, ref)
-			return sandbox.Ref{}, fmt.Errorf("instance did not become ready (last exit %d): %v", res.ExitCode, err)
+			return fmt.Errorf("instance did not become ready (last exit %d): %v", res.ExitCode, err)
 		}
 		time.Sleep(time.Second)
 	}
@@ -481,10 +495,21 @@ func (r *Runtime) Snapshot(ctx context.Context, ref sandbox.Ref, name string) er
 	return err
 }
 
-// Restore implements sandbox.Runtime.
+// Restore implements sandbox.Runtime. The instance is stopped, rolled back
+// to the snapshot and booted again, so runtime state (processes, tmpfs) is
+// rebuilt by the scenario's own systemd units exactly as after setup.
 func (r *Runtime) Restore(ctx context.Context, ref sandbox.Ref, name string) error {
-	_, err := r.async(ctx, http.MethodPut, "/1.0/instances/"+url.PathEscape(ref.Name), map[string]any{"restore": name})
-	return err
+	p := "/1.0/instances/" + url.PathEscape(ref.Name)
+	if _, err := r.async(ctx, http.MethodPut, p+"/state", map[string]any{"action": "stop", "force": true, "timeout": 30}); err != nil && !isNotFound(err) {
+		_ = err // already stopped
+	}
+	if _, err := r.async(ctx, http.MethodPut, p, map[string]any{"restore": name}); err != nil {
+		return fmt.Errorf("restore snapshot: %w", err)
+	}
+	if _, err := r.async(ctx, http.MethodPut, p+"/state", map[string]any{"action": "start", "timeout": 60}); err != nil {
+		return fmt.Errorf("start after restore: %w", err)
+	}
+	return r.waitReady(ctx, ref)
 }
 
 // Destroy implements sandbox.Runtime.

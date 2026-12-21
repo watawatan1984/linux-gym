@@ -505,6 +505,11 @@ func (s *Store) PruneAudit(ctx context.Context, before time.Time) (int64, error)
 // ErrPoolExhausted means not enough free loop devices.
 var ErrPoolExhausted = errors.New("loop device pool exhausted")
 
+// ErrNASBusy means another session already holds loop devices. md array
+// names (/dev/md0 ...) live in the host kernel, not in the container, so two
+// NAS labs at once would see each other's arrays; they are serialised.
+var ErrNASBusy = errors.New("another NAS lab is running on this host (md devices are host-global); try again when it ends")
+
 func (s *Store) AllocateLoops(ctx context.Context, sid string, candidates []int, n int, now time.Time) ([]int, error) {
 	var got []int
 	err := s.WithTx(ctx, func(txs ports.Store) error {
@@ -512,6 +517,11 @@ func (s *Store) AllocateLoops(ctx context.Context, sid string, candidates []int,
 		taken, err := tx.AllocatedLoops(ctx)
 		if err != nil {
 			return err
+		}
+		for _, owner := range taken {
+			if owner != sid {
+				return ErrNASBusy
+			}
 		}
 		for _, c := range candidates {
 			if len(got) == n {

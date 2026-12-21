@@ -143,10 +143,13 @@ type Scenario struct {
 	ReviewQuiz  Quiz             `yaml:"review_quiz" json:"-"`
 	Status      Status           `yaml:"status" json:"status"`
 
-	// Loaded from sibling files (setup.sh / verify.sh / solution.sh).
+	// Loaded from sibling files (setup.sh / verify.sh / solution.sh /
+	// wrong.sh). WrongScript is a plausible but incomplete fix; the quality
+	// gate requires verify.sh to reject it (no false pass).
 	SetupScript    string `yaml:"-" json:"-"`
 	VerifyScript   string `yaml:"-" json:"-"`
 	SolutionScript string `yaml:"-" json:"-"`
+	WrongScript    string `yaml:"-" json:"-"`
 }
 
 // DictionaryOption is a frequently used flag.
@@ -338,6 +341,7 @@ func (s *Scenario) Validate() error {
 	checkScript(&p, "setup.sh", s.SetupScript, true)
 	checkScript(&p, "verify.sh", s.VerifyScript, true)
 	checkScript(&p, "solution.sh", s.SolutionScript, s.Status == StatusReady)
+	checkScript(&p, "wrong.sh", s.WrongScript, s.Status == StatusReady)
 	return p.err("scenario " + s.ID)
 }
 

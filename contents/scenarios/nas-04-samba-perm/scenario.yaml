@@ -1,0 +1,41 @@
+id: "nas-04-samba-perm"
+category: "nas"
+title: "Samba共有に書き込めない（共有設定とディレクトリ権限の両面から直す）"
+difficulty: 2
+status: "ready"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404-nas"
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+related_docs: ["nas-samba-conf", "nas-samba-user", "nas-smbclient", "linux-chmod", "linux-chown"]
+description: |
+  営業チーム（Linux グループ `staff`）用の共有フォルダ `\\nas\team`（サーバー上は `/srv/team`）に、メンバーの `alice` がファイルを保存できないと連絡がありました。
+  `staff` に所属しない `bob` は、これまでどおりアクセスできない必要があります。
+
+  - alice のパスワード: `Alice-2026!`　bob のパスワード: `Bob-2026!`（演習用）
+  - 動作確認: `smbclient //127.0.0.1/team -U alice`
+
+  alice が保存したファイルを **チームの他のメンバーも編集できる**（グループが `staff` になる）ようにしてください。
+  **誰でも書き込める権限（777 など）にしてはいけません。**
+objectives:
+  - "alice が smbclient で `team` 共有にファイルを保存できること"
+  - "保存したファイルのグループが `staff` になること"
+  - "bob は `team` 共有に書き込めないこと"
+  - "`/srv/team` が誰でも書き込める状態になっていないこと"
+hints:
+  - level: 1
+    text: "Samba では「共有の設定（smb.conf）」と「Linux のファイル権限」の両方が許可しないと書き込めません。`testparm -s` で team の設定を確認しましょう。"
+  - level: 2
+    text: "`read only = yes` になっていないか、`ls -ld /srv/team` の所有者・グループ・権限はどうかを確認します。グループを引き継がせるにはディレクトリの setgid ビット（`chmod g+s`）を使います。"
+  - level: 3
+    text: "smb.conf の `[team]` を `read only = no` にし、`sudo chgrp staff /srv/team` → `sudo chmod 2770 /srv/team` → `sudo systemctl restart smbd`。"
+review_quiz:
+  question: "共有フォルダでチーム全員がファイルを編集できるようにする、Linux 側の設定として適切なものはどれですか？"
+  choices:
+    - "chmod -R 777 で全員に書き込み権限を与える"
+    - "ディレクトリのグループをチームのグループにして 2770（setgid）にし、作られたファイルがチームのグループになるようにする"
+    - "共有を guest ok = yes にして誰でも入れるようにする"
+  correct_index: 1
+  explanation: "setgid 付きディレクトリの中に作られたファイルは、ディレクトリのグループを引き継ぎます。グループに rw、その他に権限なし（2770）にすれば、チームだけが共同編集でき、無関係なユーザーや改ざんから守れます。"

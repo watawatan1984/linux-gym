@@ -102,7 +102,10 @@ func TestLoopAllocationIsExclusive(t *testing.T) {
 	if err != nil || len(a) != 2 {
 		t.Fatal(a, err)
 	}
-	if _, err := e.store.AllocateLoops(ctx, "s2", []int{10, 11, 12}, 2, now); !errors.Is(err, sqlite.ErrPoolExhausted) {
+	if _, err := e.store.AllocateLoops(ctx, "s2", []int{10, 11, 12}, 1, now); !errors.Is(err, sqlite.ErrNASBusy) {
+		t.Fatalf("a second NAS lab must be refused while one holds devices, got %v", err)
+	}
+	if _, err := e.store.AllocateLoops(ctx, "s1", []int{10, 11, 12}, 2, now); !errors.Is(err, sqlite.ErrPoolExhausted) {
 		t.Fatalf("over-allocation must fail, got %v", err)
 	}
 	if got, _ := e.store.AllocatedLoops(ctx); len(got) != 2 {

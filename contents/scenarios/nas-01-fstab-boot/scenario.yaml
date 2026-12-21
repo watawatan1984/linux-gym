@@ -1,0 +1,41 @@
+id: "nas-01-fstab-boot"
+category: "nas"
+title: "ディスク交換後に /data がマウントされない（fstab の修正と起動時の安全策）"
+difficulty: 2
+status: "ready"
+runtime:
+  type: "incus"
+  base_image: "dojo-ubuntu-2404-nas"
+  privileged: true
+  limits:
+    cpu: "2"
+    memory: "512MiB"
+  block_devices:
+    count: 1
+    size_mb: 128
+related_docs: ["nas-lsblk-blkid", "nas-mount-fstab"]
+description: |
+  NAS のデータ用ディスクを交換したあと、前回の再起動でサーバーが emergency mode で止まってしまいました。
+  いまはなんとか起動していますが、データ領域 `/data` がマウントされていません。
+
+  データ用ディスクは `/dev/xvda` として接続されており、**中のデータはそのまま残っています**（作り直してはいけません）。
+  `/etc/fstab` を直して `/data` をマウントし、**ディスクが見つからなくても起動が止まらない** 設定にしてください。
+objectives:
+  - "`/dev/xvda` が `/data` にマウントされ、既存のデータ（`/data/README-dojo.txt`）が読めること"
+  - "`/etc/fstab` の `/data` の行が正しく、`sudo mount -a` でマウントできること"
+  - "`/data` の行に `nofail` が付いていること"
+hints:
+  - level: 1
+    text: "`lsblk -f` と `sudo blkid /dev/xvda` で、接続されているディスクとファイルシステムを確認しましょう。"
+  - level: 2
+    text: "`/etc/fstab` の `/data` の行が、いまは存在しないデバイスを指しています。`sudo mount -a` のエラーメッセージも手がかりです。"
+  - level: 3
+    text: "`/etc/fstab` の `/data` の行を `/dev/xvda /data ext4 defaults,nofail 0 2` に直し、`sudo systemctl daemon-reload` → `sudo mount -a`。**mkfs は実行しないこと**（データが消えます）。"
+review_quiz:
+  question: "fstab の nofail オプションの効果として正しいものはどれですか？"
+  choices:
+    - "マウントに失敗したら自動でファイルシステムを修復する"
+    - "そのデバイスが無い・マウントできない場合でも、起動処理を止めずに続行する"
+    - "読み取り専用でマウントする"
+  correct_index: 1
+  explanation: "nofail が無いと、起動時にデバイスが見つからない／マウントできないだけでシステム全体が emergency mode で止まります。データ用ディスクには nofail を付け、OS の起動とデータ領域の障害を切り離すのが定石です。"

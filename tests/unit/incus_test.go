@@ -155,6 +155,9 @@ func TestIncusInstanceRequest(t *testing.T) {
 	if p := req["profiles"].([]string); len(p) != 0 {
 		t.Fatal("profiles must be empty (no NIC)")
 	}
+	if _, ok := cfg["raw.lxc"]; ok {
+		t.Fatal("raw.lxc must not be set for ordinary scenarios")
+	}
 	devs := req["devices"].(map[string]map[string]string)
 	if devs["root"]["size"] != "4096MiB" || len(devs) != 1 {
 		t.Fatalf("devices: %v", devs)
@@ -171,6 +174,9 @@ func TestIncusInstanceRequest(t *testing.T) {
 	}
 	if d := req["devices"].(map[string]map[string]string)["disk0"]; d["type"] != "unix-block" || d["source"] != "/dev/loop10" {
 		t.Fatalf("block device: %v", d)
+	}
+	if raw := req["config"].(map[string]string)["raw.lxc"]; raw != "lxc.cgroup2.devices.allow = b 9:* rwm" {
+		t.Fatalf("NAS instances may open md devices (major 9) only: %q", raw)
 	}
 	spec.BlockDevices[0].HostPath = "../etc/shadow"
 	if _, err := rt.InstanceRequest(spec); err == nil {
@@ -217,6 +223,20 @@ func TestIncusLifecycleAgainstProtocolFake(t *testing.T) {
 	f.mu.Lock()
 	if f.bodies["PUT /1.0/instances/lg-b"]["restore"] != "broken-init" {
 		t.Fatalf("restore body: %v", f.bodies["PUT /1.0/instances/lg-b"])
+	}
+	// Restore must boot the instance again after rolling back (stop ->
+	// restore -> start) so the scenario's units rebuild the broken state.
+	restoreAt, startAfter := -1, false
+	for i, r := range f.requests {
+		if strings.HasPrefix(r, "PUT /1.0/instances/lg-b ") {
+			restoreAt = i
+		}
+		if restoreAt >= 0 && i > restoreAt && strings.HasPrefix(r, "PUT /1.0/instances/lg-b/state") {
+			startAfter = true
+		}
+	}
+	if restoreAt < 0 || !startAfter {
+		t.Fatalf("restore must be followed by a start: %v", f.requests)
 	}
 	for _, r := range f.requests {
 		if !strings.Contains(r, "/websocket") && !strings.HasSuffix(r, "project=linuxgym") {
