@@ -69,6 +69,11 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 		c.Close(closeUnauthorized, "login required")
 		return
 	}
+	if p.User.MustChangePassword {
+		// Same as every other route: no shell before the forced change.
+		c.Close(closeUnauthorized, "password change required")
+		return
+	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 

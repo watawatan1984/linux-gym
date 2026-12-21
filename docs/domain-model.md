@@ -85,7 +85,7 @@ type Runtime interface {
 
 | テーブル | 内容 |
 |---|---|
-| `users` / `auth_sessions` / `login_failures` | 利用者、ログイン（トークンのハッシュ）、失敗記録 |
+| `users` / `auth_sessions` / `login_failures` | 利用者（役割 `admin`/`user`、表示名、初回パスワード変更が必要かどうか。0002 で追加）、ログイン（トークンのハッシュ）、失敗記録 |
 | `content_items` | 読み込んだ教材の ID・種類・ハッシュ・廃止日時 |
 | `lab_sessions` | 学習セッションと状態 |
 | `drill_set_items` / `drill_progresses` | セットの中身、ドリルごとの習熟（ボックス・次回日時・最速時間） |

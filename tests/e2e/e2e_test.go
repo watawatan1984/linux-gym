@@ -301,3 +301,30 @@ func TestLoginRateLimit(t *testing.T) {
 	// Even the right password is refused while locked out.
 	c.do("POST", "/api/auth/login", map[string]string{"username": "bob", "password": "correct-horse-battery"}, 429, nil)
 }
+
+// A user who still has to replace a temporary password gets no shell, even
+// with a valid session: the terminal follows the same rule as the API.
+func TestTerminalRefusedUntilForcedPasswordChange(t *testing.T) {
+	srv, svc := setup(t)
+	if _, err := svc.CreateUserWith(context.Background(), app.NewUser{Username: "Fresh_User", Password: "temporary-pass-123", MustChangePassword: true}); err != nil {
+		t.Fatal(err)
+	}
+	c := newClient(t, srv.URL)
+	c.login("fresh_user", "temporary-pass-123")
+	c.do("GET", "/api/dashboard", nil, 403, nil)
+	u, _ := url.Parse(c.base)
+	hdr := http.Header{"Origin": {c.origin}}
+	for _, ck := range c.http.Jar.Cookies(u) {
+		hdr.Add("Cookie", ck.Name+"="+ck.Value)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	ws, _, err := websocket.Dial(ctx, strings.Replace(c.base, "http", "ws", 1)+"/ws/terminal/anything", &websocket.DialOptions{HTTPHeader: hdr})
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	_, _, err = ws.Read(ctx)
+	if websocket.CloseStatus(err) != 4401 {
+		t.Fatalf("want close 4401 before the password change, got %v", err)
+	}
+}

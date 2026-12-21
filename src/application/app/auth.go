@@ -46,48 +46,32 @@ func ValidatePassword(pw string) error {
 	return nil
 }
 
-// ValidUsername reports whether a username is acceptable.
+// ValidUsername reports whether a username is acceptable. Case is kept as
+// typed but ignored for uniqueness and login (the column is NOCASE).
 func ValidUsername(u string) bool {
 	if len(u) < 3 || len(u) > 32 {
 		return false
 	}
 	for _, r := range u {
-		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == '.') {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == '.') {
 			return false
 		}
 	}
 	return true
 }
 
-// CreateUser creates an account (CLI only; there is no web sign-up).
+// CreateUser creates an ordinary account from the CLI.
 func (s *Service) CreateUser(ctx context.Context, username, password string) (int64, error) {
-	username = strings.ToLower(strings.TrimSpace(username))
-	if !ValidUsername(username) {
-		return 0, fmt.Errorf("%w: username must be 3-32 chars of a-z 0-9 . _ -", ErrBadRequest)
-	}
-	if err := ValidatePassword(password); err != nil {
-		return 0, err
-	}
-	h, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
-	if err != nil {
-		return 0, err
-	}
-	id, err := s.store.CreateUser(ctx, username, string(h), s.clock.Now())
-	if errors.Is(err, ports.ErrConflict) {
-		return 0, fmt.Errorf("%w: user %q already exists", ErrBadRequest, username)
-	}
-	if err == nil {
-		s.audit(ctx, &id, "user.create", username, "success", "cli", nil)
-	}
-	return id, err
+	return s.CreateUserWith(ctx, NewUser{Username: username, Password: password, Role: ports.RoleUser})
 }
 
-// SetPassword changes a password and revokes every login session.
+// SetPassword is the operator's reset from the CLI: it changes a password
+// and revokes every login session.
 func (s *Service) SetPassword(ctx context.Context, username, password string) error {
 	if err := ValidatePassword(password); err != nil {
 		return err
 	}
-	u, err := s.store.UserByUsername(ctx, strings.ToLower(username))
+	u, err := s.store.UserByUsername(ctx, strings.TrimSpace(username))
 	if err != nil {
 		return fmt.Errorf("%w: user %q", ErrNotFound, username)
 	}
@@ -96,7 +80,7 @@ func (s *Service) SetPassword(ctx context.Context, username, password string) er
 		return err
 	}
 	err = s.store.WithTx(ctx, func(tx ports.Store) error {
-		if err := tx.SetPassword(ctx, u.ID, string(h), s.clock.Now()); err != nil {
+		if err := tx.SetPassword(ctx, u.ID, string(h), u.MustChangePassword, s.clock.Now()); err != nil {
 			return err
 		}
 		return tx.DeleteAuthSessionsForUser(ctx, u.ID)
@@ -133,22 +117,17 @@ func HashToken(tok string) string {
 // username and the client IP, and constant-ish timing for unknown users.
 func (s *Service) Login(ctx context.Context, username, password, ip, ua string) (Login, error) {
 	now := s.clock.Now()
-	username = strings.ToLower(strings.TrimSpace(username))
+	username = strings.TrimSpace(username)
 	if len(username) > 64 || len(password) > 1024 {
 		return Login{}, ErrUnauthorized
 	}
-	since := now.Add(-s.limits.LoginFailWindow)
-	keys := []string{"u:" + username, "ip:" + ip}
-	for _, k := range keys {
-		n, err := s.store.CountLoginFailures(ctx, k, since)
-		if err != nil {
-			return Login{}, err
-		}
-		if n >= s.limits.LoginMaxFails {
+	keys := failureKeys(username, ip)
+	if err := s.checkFailures(ctx, keys, now); err != nil {
+		if errors.Is(err, ErrRateLimited) {
 			s.audit(ctx, nil, "auth.login", username, "denied", ip, map[string]any{"reason": "rate_limited"})
 			s.metrics.Inc("linuxgym_login_total", "outcome", "rate_limited")
-			return Login{}, ErrRateLimited
 		}
+		return Login{}, err
 	}
 	u, err := s.store.UserByUsername(ctx, username)
 	hash := s.dummyPwd
@@ -159,15 +138,30 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 	}
 	cmpErr := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
 	if err != nil || cmpErr != nil || u.Disabled {
-		for _, k := range keys {
-			if ferr := s.store.AddLoginFailure(ctx, k, now); ferr != nil {
-				return Login{}, ferr
-			}
+		if ferr := s.addFailures(ctx, keys, now); ferr != nil {
+			return Login{}, ferr
 		}
 		s.audit(ctx, nil, "auth.login", username, "failure", ip, nil)
 		s.metrics.Inc("linuxgym_login_total", "outcome", "failure")
 		return Login{}, ErrUnauthorized
 	}
+	var l Login
+	if err := s.store.WithTx(ctx, func(tx ports.Store) error {
+		var err error
+		if l, err = s.newLoginSession(ctx, tx, u, ip, ua, now); err != nil {
+			return err
+		}
+		return tx.ClearLoginFailures(ctx, keys[0])
+	}); err != nil {
+		return Login{}, err
+	}
+	s.audit(ctx, &u.ID, "auth.login", username, "success", ip, nil)
+	s.metrics.Inc("linuxgym_login_total", "outcome", "success")
+	return l, nil
+}
+
+// newLoginSession issues a fresh session token and CSRF token for u.
+func (s *Service) newLoginSession(ctx context.Context, tx ports.Store, u ports.User, ip, ua string, now time.Time) (Login, error) {
 	tok, err := randomToken(32)
 	if err != nil {
 		return Login{}, err
@@ -177,18 +171,39 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 		return Login{}, err
 	}
 	exp := now.Add(s.limits.AuthIdleTTL)
-	if err := s.store.WithTx(ctx, func(tx ports.Store) error {
-		if err := tx.CreateAuthSession(ctx, ports.AuthSession{TokenHash: HashToken(tok), UserID: u.ID, CSRFToken: csrf,
-			CreatedAt: now, LastSeenAt: now, ExpiresAt: exp, IP: ip, UserAgent: truncate(ua, 256)}); err != nil {
-			return err
-		}
-		return tx.ClearLoginFailures(ctx, "u:"+username)
-	}); err != nil {
+	if err := tx.CreateAuthSession(ctx, ports.AuthSession{TokenHash: HashToken(tok), UserID: u.ID, CSRFToken: csrf,
+		CreatedAt: now, LastSeenAt: now, ExpiresAt: exp, IP: ip, UserAgent: truncate(ua, 256)}); err != nil {
 		return Login{}, err
 	}
-	s.audit(ctx, &u.ID, "auth.login", username, "success", ip, nil)
-	s.metrics.Inc("linuxgym_login_total", "outcome", "success")
 	return Login{Token: tok, CSRFToken: csrf, User: u, ExpiresAt: exp}, nil
+}
+
+// failureKeys are the brute-force counters for a name and a client IP.
+func failureKeys(username, ip string) []string {
+	return []string{"u:" + strings.ToLower(username), "ip:" + ip}
+}
+
+func (s *Service) checkFailures(ctx context.Context, keys []string, now time.Time) error {
+	since := now.Add(-s.limits.LoginFailWindow)
+	for _, k := range keys {
+		n, err := s.store.CountLoginFailures(ctx, k, since)
+		if err != nil {
+			return err
+		}
+		if n >= s.limits.LoginMaxFails {
+			return ErrRateLimited
+		}
+	}
+	return nil
+}
+
+func (s *Service) addFailures(ctx context.Context, keys []string, now time.Time) error {
+	for _, k := range keys {
+		if err := s.store.AddLoginFailure(ctx, k, now); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Principal is an authenticated request identity.

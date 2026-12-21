@@ -58,7 +58,13 @@ Commands:
                       reset, terminal echo) on this host, or a running service
                       with -http URL; reports min/p50/p95/max, fails on leaks
   user:create NAME    create a user (password read from stdin / prompt)
+                      [-admin] [-display-name TEXT] [-must-change]
   user:passwd NAME    reset a password and revoke its login sessions
+  user:bootstrap-admin NAME
+                      create the first administrator if none exists; the
+                      password is read from stdin / prompt and must be
+                      changed at the first login (deploy/install.sh)
+  user:list           list accounts and their roles
   backup              write a consistent DB backup  [-dir DIR] [-keep N]
   reap                run one housekeeping pass now
   audit:prune         delete audit events older than the retention period
@@ -86,8 +92,10 @@ func main() {
 		err = scenariosTest(args)
 	case "bench":
 		err = benchCmd(args)
-	case "user:create", "user:passwd":
+	case "user:create", "user:passwd", "user:bootstrap-admin":
 		err = userCmd(cmd, args)
+	case "user:list":
+		err = userList()
 	case "backup":
 		err = backup(args)
 	case "reap":
@@ -442,26 +450,71 @@ func readPassword() (string, error) {
 }
 
 func userCmd(cmd string, args []string) error {
-	if len(args) != 1 {
-		return fmt.Errorf("usage: linuxgym %s NAME", cmd)
+	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
+	admin := fs.Bool("admin", false, "create an administrator (user:create)")
+	display := fs.String("display-name", "", "display name (user:create)")
+	mustChange := fs.Bool("must-change", false, "require a password change at the first login (user:create)")
+	_ = fs.Parse(args)
+	if fs.NArg() != 1 {
+		return fmt.Errorf("usage: linuxgym %s [flags] NAME", cmd)
 	}
-	pw, err := readPassword()
-	if err != nil {
-		return err
-	}
+	name := fs.Arg(0)
+	ctx := context.Background()
 	return withService(func(_ *config.Config, svc *app.Service, log *slog.Logger) error {
-		if cmd == "user:create" {
-			id, err := svc.CreateUser(context.Background(), args[0], pw)
+		if cmd == "user:bootstrap-admin" {
+			has, err := svc.HasAdmin(ctx)
+			if err != nil {
+				return err
+			}
+			if has {
+				log.Info("an administrator already exists; nothing to do")
+				return nil
+			}
+		}
+		pw, err := readPassword()
+		if err != nil {
+			return err
+		}
+		switch cmd {
+		case "user:create", "user:bootstrap-admin":
+			in := app.NewUser{Username: name, DisplayName: *display, Password: pw, Role: ports.RoleUser, MustChangePassword: *mustChange}
+			if *admin || cmd == "user:bootstrap-admin" {
+				in.Role = ports.RoleAdmin
+			}
+			if cmd == "user:bootstrap-admin" {
+				in.MustChangePassword = true
+			}
+			id, err := svc.CreateUserWith(ctx, in)
 			if err == nil {
-				log.Info("user created", "id", id, "username", strings.ToLower(args[0]))
+				log.Info("user created", "id", id, "username", name, "role", in.Role, "must_change_password", in.MustChangePassword)
 			}
 			return err
 		}
-		err := svc.SetPassword(context.Background(), args[0], pw)
+		err = svc.SetPassword(ctx, name, pw)
 		if err == nil {
-			log.Info("password reset; all login sessions revoked", "username", args[0])
+			log.Info("password reset; all login sessions revoked", "username", name)
 		}
 		return err
+	})
+}
+
+func userList() error {
+	return withService(func(_ *config.Config, svc *app.Service, _ *slog.Logger) error {
+		list, err := svc.ListAllUsers(context.Background())
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%-5s %-32s %-6s %-8s %s\n", "ID", "USERNAME", "ROLE", "STATE", "DISPLAY NAME")
+		for _, u := range list {
+			state := "active"
+			if u.Disabled {
+				state = "disabled"
+			} else if u.MustChangePassword {
+				state = "new-pw"
+			}
+			fmt.Printf("%-5d %-32s %-6s %-8s %s\n", u.ID, u.Username, u.Role, state, u.DisplayName)
+		}
+		return nil
 	})
 }
 

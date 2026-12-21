@@ -1,7 +1,14 @@
 // Thin typed client for the JSON API. Every state-changing request carries
 // the CSRF token; the session cookie is HttpOnly and never touched here.
 
-export interface User { id: number; username: string; daily_goal: number }
+export type Role = "admin" | "user";
+export interface User {
+  id: number; username: string; display_name: string; role: Role; must_change_password: boolean; daily_goal: number;
+}
+export interface AdminUser extends User { disabled: boolean; created_at: string }
+
+/** The name to show for a user: the display name, or the username. */
+export function shownName(u: Pick<User, "username" | "display_name">): string { return u.display_name || u.username; }
 
 export interface DrillItem {
   id: string; category: string; title: string; difficulty: number; estimated_seconds: number;
@@ -62,6 +69,12 @@ export const api = {
   me: () => request<{ user: User; csrf_token: string }>("GET", "/api/auth/me"),
   login: (username: string, password: string) => request<{ user: User; csrf_token: string }>("POST", "/api/auth/login", { username, password }),
   logout: () => request<void>("POST", "/api/auth/logout"),
+  changePassword: (current_password: string, new_password: string) =>
+    request<{ user: User; csrf_token: string }>("POST", "/api/account/password", { current_password, new_password }),
+  updateProfile: (display_name: string) => request<{ user: User }>("PUT", "/api/account/profile", { display_name }),
+  adminUsers: () => request<{ users: AdminUser[] }>("GET", "/api/admin/users"),
+  adminCreateUser: (u: { username: string; display_name: string; password: string; role: Role }) =>
+    request<{ user: User }>("POST", "/api/admin/users", u),
   dashboard: () => request<Dashboard>("GET", "/api/dashboard"),
   endSession: (id: string) => request<void>("DELETE", `/api/sessions/${encodeURIComponent(id)}`),
   startDrillSet: () => request<DrillView>("POST", "/api/drills/sets"),

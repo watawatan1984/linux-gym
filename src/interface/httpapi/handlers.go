@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/watawatan1984/linux-gym/src/application/app"
+	"github.com/watawatan1984/linux-gym/src/application/ports"
 	"github.com/watawatan1984/linux-gym/src/domain/content"
 )
 
@@ -39,9 +40,16 @@ func (s *Server) readyz(w http.ResponseWriter, r *http.Request) {
 }
 
 type userView struct {
-	ID        int64  `json:"id"`
-	Username  string `json:"username"`
-	DailyGoal int    `json:"daily_goal"`
+	ID                 int64  `json:"id"`
+	Username           string `json:"username"`
+	DisplayName        string `json:"display_name"`
+	Role               string `json:"role"`
+	MustChangePassword bool   `json:"must_change_password"`
+	DailyGoal          int    `json:"daily_goal"`
+}
+
+func viewOf(u ports.User) userView {
+	return userView{u.ID, u.Username, u.DisplayName, u.Role, u.MustChangePassword, u.DailyGoalCount}
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
@@ -61,9 +69,87 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.setSessionCookie(w, l)
+	writeJSON(w, http.StatusOK, map[string]any{"user": viewOf(l.User), "csrf_token": l.CSRFToken})
+}
+
+func (s *Server) setSessionCookie(w http.ResponseWriter, l app.Login) {
 	http.SetCookie(w, &http.Cookie{Name: s.cookieName(), Value: l.Token, Path: "/", HttpOnly: true,
 		Secure: s.o.SecureCookie, SameSite: http.SameSiteStrictMode, Expires: l.ExpiresAt})
-	writeJSON(w, http.StatusOK, map[string]any{"user": userView{l.User.ID, l.User.Username, l.User.DailyGoalCount}, "csrf_token": l.CSRFToken})
+}
+
+func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		Current string `json:"current_password"`
+		New     string `json:"new_password"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	l, err := s.svc.ChangePassword(r.Context(), p, in.Current, in.New, s.clientIP(r), r.UserAgent())
+	if errors.Is(err, app.ErrUnauthorized) {
+		writeError(w, http.StatusBadRequest, "wrong_current_password", "現在のパスワードが違います")
+		return
+	}
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.setSessionCookie(w, l)
+	writeJSON(w, http.StatusOK, map[string]any{"user": viewOf(l.User), "csrf_token": l.CSRFToken})
+}
+
+func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		DisplayName string `json:"display_name"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	u, err := s.svc.UpdateDisplayName(r.Context(), p, in.DisplayName, s.clientIP(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"user": viewOf(u)})
+}
+
+type adminUserView struct {
+	userView
+	Disabled  bool      `json:"disabled"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+func (s *Server) adminListUsers(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	list, err := s.svc.ListUsers(r.Context(), p)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	out := make([]adminUserView, 0, len(list))
+	for _, u := range list {
+		out = append(out, adminUserView{viewOf(u), u.Disabled, u.CreatedAt})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"users": out})
+}
+
+func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		Username    string `json:"username"`
+		DisplayName string `json:"display_name"`
+		Password    string `json:"password"`
+		Role        string `json:"role"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	u, err := s.svc.AdminCreateUser(r.Context(), p, app.NewUser{Username: in.Username, DisplayName: in.DisplayName,
+		Password: in.Password, Role: in.Role}, s.clientIP(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"user": viewOf(u)})
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request, p app.Principal) {
@@ -77,7 +163,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request, p app.Principal)
 }
 
 func (s *Server) me(w http.ResponseWriter, _ *http.Request, p app.Principal) {
-	writeJSON(w, http.StatusOK, map[string]any{"user": userView{p.User.ID, p.User.Username, p.User.DailyGoalCount}, "csrf_token": p.CSRFToken})
+	writeJSON(w, http.StatusOK, map[string]any{"user": viewOf(p.User), "csrf_token": p.CSRFToken})
 }
 
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, p app.Principal) {

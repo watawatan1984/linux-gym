@@ -22,14 +22,18 @@
 |---|---|---|
 | 400 | `bad_request` | 入力の形式・値が不正 |
 | 401 | `unauthorized` / `invalid_credentials` | 未ログイン・期限切れ / 資格情報の誤り |
-| 403 | `bad_origin` / `bad_csrf` / `forbidden` / `feature_disabled` | Origin 不一致 / CSRF トークン不一致 / 権限なし / 機能が無効 |
+| 400 | `wrong_current_password` | パスワード変更で現在のパスワードが違う |
+| 403 | `bad_origin` / `bad_csrf` / `forbidden` / `feature_disabled` | Origin 不一致 / CSRF トークン不一致 / 権限なし（管理者専用の API を一般ユーザーが呼んだ） / 機能が無効 |
+| 403 | `password_change_required` | 仮パスワードのまま。`/api/auth/me`・`/api/auth/logout`・`/api/account/password` 以外は使えない |
 | 404 | `not_found` | 存在しない（他人のセッションも 404） |
 | 409 | `invalid_state` | 今の状態ではできない操作 |
-| 429 | `rate_limited` | ログイン試行の上限 |
+| 429 | `rate_limited` | ログイン試行の上限（パスワード変更での現在のパスワードの誤りも同じ回数に数える） |
 | 502 | `sandbox_failed` | 学習環境の操作に失敗（内部の詳細は返さない） |
 | 503 | `capacity` | 同時数の上限。`Retry-After` ヘッダ付き |
 
 ## 2. エンドポイント
+
+ログイン不要なのは `/healthz`・`/readyz`・`POST /api/auth/login` と画面の HTML・JS・CSS（ログイン画面を出すだけで、データは含まない）だけです。それ以外はすべてログインが必要で、`/api/admin/*` は管理者だけが使えます（tests/unit/access_test.go がサーバーの経路表を全件たどって確認）。
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -37,7 +41,11 @@
 | GET | `/readyz` | DB・Docker・（有効なら）Incus の疎通。`{"ready":bool,"checks":{"名前":"ok"または"fail"}}`、失敗時 503（認証不要、エラー内容はログのみ） |
 | POST | `/api/auth/login` | `{"username","password"}` → ユーザー情報と CSRF トークン。Origin 検査あり |
 | POST | `/api/auth/logout` | ログアウト（トークン失効） |
-| GET | `/api/auth/me` | ログイン中のユーザーと CSRF トークン |
+| GET | `/api/auth/me` | ログイン中のユーザーと CSRF トークン。ユーザーは `{id, username, display_name, role("admin"/"user"), must_change_password, daily_goal}` |
+| POST | `/api/account/password` | `{"current_password","new_password"}`。成功するとそのユーザーの全ログインを失効させ、新しいセッション Cookie と CSRF トークンを返す |
+| PUT | `/api/account/profile` | `{"display_name"}`（32 文字まで、制御文字不可、空ならユーザー名を表示） |
+| GET | `/api/admin/users` | 管理者のみ。全ユーザーの一覧（パスワードのハッシュは返さない） |
+| POST | `/api/admin/users` | 管理者のみ。`{"username","display_name","password","role"}` → 201。作られたユーザーは最初のログインでパスワード変更が必要 |
 | GET | `/api/dashboard` | 今日の進捗・連続日数・苦手カテゴリ・84 日分のヒートマップ |
 | GET | `/api/sessions/active` | `{"session":{id,mode,status}}`、なければ `{"session":null}` |
 | DELETE | `/api/sessions/{id}` | 学習セッションを終了（何度呼んでも同じ結果） |
@@ -85,7 +93,7 @@
 | close code | 意味 | 再接続 |
 |---|---|---|
 | 4000 | シェルが終了した | 可 |
-| 4401 | 未ログイン | 不可 |
+| 4401 | 未ログイン、または仮パスワードのまま | 不可 |
 | 4404 | セッションがない | 不可 |
 | 4409 | セッションが稼働中でない | 不可 |
 | 4429 | シェルの同時数の上限 | 不可 |
