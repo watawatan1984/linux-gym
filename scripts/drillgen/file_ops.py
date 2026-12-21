@@ -626,7 +626,7 @@ F(58, "find-empty-files", "0バイトのファイルを探して削除する", 2
 
 F(59, "cmp-binary", "2つのファイルが同一か確かめる", 1, 40, ["linux-rsync"],
   "`/workspace/a.bin`, `/workspace/b.bin`, `/workspace/c.bin` のうち、`a.bin` と **完全に同じ中身** のファイル名を `/workspace/answer.txt` に書いてください。",
-  "head -c 5000 /dev/urandom > $W/a.bin; cp $W/a.bin $W/c.bin; cp $W/a.bin $W/b.bin; printf 'x' | dd of=$W/b.bin bs=1 seek=2500 conv=notrunc status=none",
+  "head -c 5000 /dev/urandom > $W/a.bin; cp $W/a.bin $W/c.bin; cp $W/a.bin $W/b.bin; o=$(od -An -tu1 -j2500 -N1 $W/a.bin | tr -d ' '); printf \"$(printf '\\\\%03o' $(( (o + 1) % 256 )))\" | dd of=$W/b.bin bs=1 seek=2500 conv=notrunc status=none",
   """
   [ "$(tr -d ' \\n' < $W/answer.txt 2>/dev/null)" = c.bin ] && ok "cmp や sha256sum でバイナリの同一性を確認できます。"
   ng "答えが違います。"
