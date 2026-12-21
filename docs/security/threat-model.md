@@ -51,6 +51,10 @@ graph LR
 | T16 | Elevation | NAS シナリオの特権コンテナ | 既定無効、専用ホスト前提、mdadm 自動組み立て無効化、loop プールの排他と隔離（ADR-0005） | `doctor`、`infra_test.go` |
 | T17 | DoS | ホスト側 mdadm が学習用ディスクを掴む | `AUTO -all`、割当前の holders 検査、使用中デバイスの隔離 | `doctor`、`infra_test.go` |
 | T18 | Info. disclosure | セキュリティヘッダの欠如による XSS・クリックジャッキング | CSP（`default-src 'self'`）、`X-Frame-Options: DENY`、nosniff、`Referrer-Policy: no-referrer`、COOP/CORP、HTTPS 時 HSTS、`innerHTML` 不使用 | `httpapi_test.go` |
+| T19 | Elevation | 一般ユーザーが管理機能（ユーザー追加・一覧）を使う | 役割（admin / user）をサーバー側で検査。経路はすべて公開・ログイン・管理者・端末の区分付きの 1 つの表から登録し、区分のない経路は作れない。拒否は監査ログに `denied` で残す | `tests/unit/access_test.go`、ブラウザ E2E |
+| T20 | Spoofing | 初期パスワード・仮パスワードの漏えい | 初期管理者のパスワードは install.sh 実行時に端末か標準入力で渡し、リポジトリ・引数・ログ・設定ファイルに残さない（CI は実行ごとの使い捨て値）。管理者が作るユーザーも含め、仮パスワードのままでは API と端末を使えず、最初のログインで変更が必要 | `account_test.go`、`access_test.go`、E2E、CI の journal 検査 |
+| T21 | Spoofing | 盗まれたセッションでのパスワード変更・居座り | 変更には現在のパスワードが必要（ログインと同じ回数制限）。変更時に本人の全セッションを失効させ、新しいトークンと CSRF トークンを発行 | `account_test.go` |
+| T22 | Spoofing | 表示名で別人や管理者を装う | 表示名は 32 文字まで、制御文字と見えない書式文字（文字の向きの上書きなど）を拒否。画面ではユーザー名も併記（ヘッダーのツールチップ、マイページ、ユーザー一覧） | `account_test.go` |
 
 ## 4. 残存リスク
 

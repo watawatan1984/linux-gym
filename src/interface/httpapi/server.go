@@ -58,48 +58,107 @@ const (
 	cookieDev    = "lg_session"
 )
 
+// Access is who may call a route.
+type Access int
+
+const (
+	AccessPublic   Access = iota // login page, login, health checks
+	AccessUser                   // any logged-in user
+	AccessAdmin                  // administrators only
+	AccessTerminal               // WebSocket: checks the session itself
+	// AccessPasswordChange is reachable while a forced password change is
+	// pending (me, logout, the change itself); AccessUser routes are not.
+	AccessPasswordChange
+)
+
+// Route is one entry of the routing table.
+type Route struct {
+	Pattern string
+	Access  Access
+}
+
+type routeDef struct {
+	Route
+	h  http.Handler
+	ah authedHandler
+}
+
+// table is the single routing table: every route and who may call it. The
+// access level decides the middleware, so a route cannot be registered
+// without one (tests/unit/access_test.go walks this table).
+func (s *Server) table() []routeDef {
+	pub := func(p string, h http.Handler) routeDef { return routeDef{Route{p, AccessPublic}, h, nil} }
+	usr := func(p string, h authedHandler) routeDef { return routeDef{Route{p, AccessUser}, nil, h} }
+	adm := func(p string, h authedHandler) routeDef { return routeDef{Route{p, AccessAdmin}, nil, h} }
+	pwc := func(p string, h authedHandler) routeDef { return routeDef{Route{p, AccessPasswordChange}, nil, h} }
+	return []routeDef{
+		pub("GET /healthz", http.HandlerFunc(s.healthz)),
+		pub("GET /readyz", http.HandlerFunc(s.readyz)),
+
+		pub("POST /api/auth/login", s.sameOrigin(http.HandlerFunc(s.login))),
+		pwc("POST /api/auth/logout", s.logout),
+		pwc("GET /api/auth/me", s.me),
+		pwc("POST /api/account/password", s.changePassword),
+		usr("PUT /api/account/profile", s.updateProfile),
+
+		adm("GET /api/admin/users", s.adminListUsers),
+		adm("POST /api/admin/users", s.adminCreateUser),
+
+		usr("GET /api/dashboard", s.dashboard),
+		usr("GET /api/sessions/active", s.activeSession),
+		usr("DELETE /api/sessions/{id}", s.endSession),
+
+		usr("POST /api/drills/sets", s.startDrillSet),
+		usr("GET /api/drills/sessions/{id}", s.drillState),
+		usr("POST /api/drills/sessions/{id}/verify", s.drillVerify),
+		usr("POST /api/drills/sessions/{id}/hint", s.drillHint),
+		usr("POST /api/drills/sessions/{id}/skip", s.drillSkip),
+		usr("POST /api/drills/sessions/{id}/reset", s.drillReset),
+
+		usr("GET /api/scenarios", s.listScenarios),
+		usr("POST /api/scenarios/{contentId}/start", s.startScenario),
+		usr("GET /api/scenarios/sessions/{id}", s.scenarioState),
+		usr("POST /api/scenarios/sessions/{id}/hint", s.scenarioHint),
+		usr("POST /api/scenarios/sessions/{id}/verify", s.scenarioVerify),
+		usr("POST /api/scenarios/sessions/{id}/quiz", s.scenarioQuiz),
+		usr("POST /api/scenarios/sessions/{id}/reset", s.scenarioReset),
+
+		usr("GET /api/dictionary", s.dictionaryList),
+		usr("GET /api/dictionary/{id}", s.dictionaryGet),
+		usr("POST /api/sandbox", s.startSandbox),
+
+		{Route{"GET /ws/terminal/{id}", AccessTerminal}, http.HandlerFunc(s.terminal), nil},
+
+		pub("/api/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			writeError(w, http.StatusNotFound, "not_found", "unknown API endpoint")
+		})),
+		// The SPA shell only: it shows the login screen until /api/auth/me
+		// succeeds, and carries no data.
+		pub("/", http.HandlerFunc(s.spa)),
+	}
+}
+
+// Routes lists every route and its access level.
+func Routes() []Route {
+	var out []Route
+	for _, d := range (&Server{}).table() {
+		out = append(out, d.Route)
+	}
+	return out
+}
+
 // New builds the root handler.
 func New(o Options) http.Handler {
 	s := &Server{o: o, svc: o.Service, log: o.Log}
 	mux := http.NewServeMux()
-	route := func(pattern string, h http.Handler) { mux.Handle(pattern, s.instrument(pattern, h)) }
-
-	route("GET /healthz", http.HandlerFunc(s.healthz))
-	route("GET /readyz", http.HandlerFunc(s.readyz))
-
-	route("POST /api/auth/login", s.sameOrigin(http.HandlerFunc(s.login)))
-	route("POST /api/auth/logout", s.authed(s.logout))
-	route("GET /api/auth/me", s.authed(s.me))
-
-	route("GET /api/dashboard", s.authed(s.dashboard))
-	route("GET /api/sessions/active", s.authed(s.activeSession))
-	route("DELETE /api/sessions/{id}", s.authed(s.endSession))
-
-	route("POST /api/drills/sets", s.authed(s.startDrillSet))
-	route("GET /api/drills/sessions/{id}", s.authed(s.drillState))
-	route("POST /api/drills/sessions/{id}/verify", s.authed(s.drillVerify))
-	route("POST /api/drills/sessions/{id}/hint", s.authed(s.drillHint))
-	route("POST /api/drills/sessions/{id}/skip", s.authed(s.drillSkip))
-	route("POST /api/drills/sessions/{id}/reset", s.authed(s.drillReset))
-
-	route("GET /api/scenarios", s.authed(s.listScenarios))
-	route("POST /api/scenarios/{contentId}/start", s.authed(s.startScenario))
-	route("GET /api/scenarios/sessions/{id}", s.authed(s.scenarioState))
-	route("POST /api/scenarios/sessions/{id}/hint", s.authed(s.scenarioHint))
-	route("POST /api/scenarios/sessions/{id}/verify", s.authed(s.scenarioVerify))
-	route("POST /api/scenarios/sessions/{id}/quiz", s.authed(s.scenarioQuiz))
-	route("POST /api/scenarios/sessions/{id}/reset", s.authed(s.scenarioReset))
-
-	route("GET /api/dictionary", s.authed(s.dictionaryList))
-	route("GET /api/dictionary/{id}", s.authed(s.dictionaryGet))
-	route("POST /api/sandbox", s.authed(s.startSandbox))
-
-	route("GET /ws/terminal/{id}", http.HandlerFunc(s.terminal))
-
-	route("/api/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		writeError(w, http.StatusNotFound, "not_found", "unknown API endpoint")
-	}))
-	route("/", http.HandlerFunc(s.spa))
+	for _, d := range s.table() {
+		h := d.h
+		switch d.Access {
+		case AccessUser, AccessAdmin, AccessPasswordChange:
+			h = s.authed(d.Access, d.ah)
+		}
+		mux.Handle(d.Pattern, s.instrument(d.Pattern, h))
+	}
 	return s.recoverer(s.securityHeaders(mux))
 }
 
@@ -272,13 +331,23 @@ func (s *Server) principal(r *http.Request) (app.Principal, error) {
 
 type authedHandler func(w http.ResponseWriter, r *http.Request, p app.Principal)
 
-// authed enforces authentication, plus Origin and CSRF token checks for
+// authed enforces authentication, a pending forced password change, the
+// admin role where asked, and Origin and CSRF token checks for
 // state-changing methods.
-func (s *Server) authed(h authedHandler) http.Handler {
+func (s *Server) authed(level Access, h authedHandler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, err := s.principal(r)
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, "unauthorized", "login required")
+			return
+		}
+		if p.User.MustChangePassword && level != AccessPasswordChange {
+			writeError(w, http.StatusForbidden, "password_change_required", "パスワードを変更してください")
+			return
+		}
+		if level == AccessAdmin && !p.IsAdmin() {
+			s.svc.AuditDenied(r.Context(), p, "admin."+r.Method, r.URL.Path, s.clientIP(r))
+			writeError(w, http.StatusForbidden, "forbidden", "管理者だけが使えます")
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {

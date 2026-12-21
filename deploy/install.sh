@@ -2,9 +2,19 @@
 # Idempotent installer for a single Ubuntu 24.04 host (OCI A1 or similar).
 # Usage (as root, from an extracted release directory):
 #   ./deploy/install.sh --binary dist/linuxgym-linux-arm64 [--enable-nas]
+# First administrator (only while none exists, runbook §4):
+#   sudo LINUXGYM_INITIAL_ADMIN_USER=NAME ./deploy/install.sh --binary ...
+# asks for the password on the terminal. For unattended installs the
+# password may come from LINUXGYM_INITIAL_ADMIN_PASSWORD instead; it is
+# passed on stdin, never on a command line or into a file, and must be
+# changed at the first login.
 # It never touches Tailscale, firewall rules or existing data; it refuses
 # to continue if the binary checksum does not match SHA256SUMS.
 set -euo pipefail
+
+# Keep the initial admin password out of every child process's environment.
+INIT_ADMIN_PW="${LINUXGYM_INITIAL_ADMIN_PASSWORD:-}"
+unset LINUXGYM_INITIAL_ADMIN_PASSWORD
 
 BIN=""
 ENABLE_NAS=0
@@ -86,5 +96,23 @@ if grep -q 'REPLACE_WITH_DIGEST' /etc/linuxgym/linuxgym.env; then
 fi
 runuser -u linuxgym -- /usr/local/bin/linuxgym migrate
 runuser -u linuxgym -- /usr/local/bin/linuxgym doctor
+
+has_admin() {
+  runuser -u linuxgym -- /usr/local/bin/linuxgym user:list 2>/dev/null | awk 'NR > 1 && $3 == "admin" { found = 1 } END { exit !found }'
+}
+if ! has_admin; then
+  admin_user="${LINUXGYM_INITIAL_ADMIN_USER:-}"
+  if [ -z "$admin_user" ] && [ -t 0 ]; then
+    read -r -p "No administrator yet. Username for the first administrator: " admin_user
+  fi
+  if [ -z "$admin_user" ]; then
+    echo "No administrator exists. Create one with: sudo linuxgym-admin user:bootstrap-admin NAME (runbook §4)" >&2
+  elif [ -n "$INIT_ADMIN_PW" ]; then
+    printf '%s\n' "$INIT_ADMIN_PW" | runuser -u linuxgym -- /usr/local/bin/linuxgym user:bootstrap-admin "$admin_user"
+  else
+    runuser -u linuxgym -- /usr/local/bin/linuxgym user:bootstrap-admin "$admin_user"
+  fi
+fi
+INIT_ADMIN_PW=""
 systemctl enable --now linuxgym.service linuxgym-backup.timer
 systemctl --no-pager status linuxgym.service | head -n 5

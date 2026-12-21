@@ -11,7 +11,7 @@ setup_script: |
   set -euo pipefail
   W=/workspace
   chown -R ubuntu:ubuntu /workspace
-  head -c 5000 /dev/urandom > $W/a.bin; cp $W/a.bin $W/c.bin; cp $W/a.bin $W/b.bin; printf 'x' | dd of=$W/b.bin bs=1 seek=2500 conv=notrunc status=none
+  head -c 5000 /dev/urandom > $W/a.bin; cp $W/a.bin $W/c.bin; cp $W/a.bin $W/b.bin; o=$(od -An -tu1 -j2500 -N1 $W/a.bin | tr -d ' '); printf "$(printf '\\%03o' $(( (o + 1) % 256 )))" | dd of=$W/b.bin bs=1 seek=2500 conv=notrunc status=none
   chown -R ubuntu:ubuntu /workspace
 verify_script: |
   #!/usr/bin/env bash

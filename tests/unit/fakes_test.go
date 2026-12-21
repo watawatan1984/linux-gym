@@ -2,6 +2,7 @@ package unit_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"log/slog"
@@ -189,6 +190,7 @@ type env struct {
 	loops *fakeLoops
 	clock *fakeClock
 	user  ports.User
+	db    *sql.DB
 }
 
 func newEnv(t *testing.T, mod func(*app.Deps)) *env {
@@ -201,7 +203,7 @@ func newEnv(t *testing.T, mod func(*app.Deps)) *env {
 	if _, err := sqlite.Migrate(context.Background(), db); err != nil {
 		t.Fatal(err)
 	}
-	e := &env{store: sqlite.NewStore(db), drill: newFake("docker"), incus: newFake("incus"), loops: &fakeLoops{busy: map[int]bool{}},
+	e := &env{db: db, store: sqlite.NewStore(db), drill: newFake("docker"), incus: newFake("incus"), loops: &fakeLoops{busy: map[int]bool{}},
 		clock: &fakeClock{t: time.Date(2026, 12, 20, 1, 0, 0, 0, time.UTC)}}
 	h := &app.CatalogHolder{}
 	h.Set(testCatalog())

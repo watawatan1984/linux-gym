@@ -42,7 +42,7 @@ export LINUXGYM_PUBLIC_ORIGIN=http://localhost:8080 LINUXGYM_INSECURE_DEV=true \
        LINUXGYM_DRILL_IMAGE=linuxgym-drill:dev LINUXGYM_DB_PATH=.data/dev.db \
        LINUXGYM_CONTENTS_DIR=contents LINUXGYM_BACKUP_DIR=.data/backups
 ./bin/linuxgym migrate
-./bin/linuxgym user:create me        # パスワードを聞かれる
+./bin/linuxgym user:create -admin me # 管理者を作る（パスワードを聞かれる）。ほかのユーザーは画面の「マイページ」から追加
 ./bin/linuxgym serve                 # http://localhost:8080
 ```
 

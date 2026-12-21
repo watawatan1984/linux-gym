@@ -17,14 +17,32 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict is returned on a uniqueness violation.
 var ErrConflict = errors.New("conflict")
 
+// Roles. Only an admin may manage accounts.
+const (
+	RoleAdmin = "admin"
+	RoleUser  = "user"
+)
+
 // User is an account.
 type User struct {
-	ID             int64
-	Username       string
-	PasswordHash   string
-	DailyGoalCount int
-	Disabled       bool
-	CreatedAt      time.Time
+	ID                 int64
+	Username           string
+	DisplayName        string // "" means "show the username"
+	Role               string
+	MustChangePassword bool
+	PasswordHash       string
+	DailyGoalCount     int
+	Disabled           bool
+	CreatedAt          time.Time
+}
+
+// NewUserRecord is what the store needs to insert an account.
+type NewUserRecord struct {
+	Username           string
+	DisplayName        string
+	PasswordHash       string
+	Role               string
+	MustChangePassword bool
 }
 
 // AuthSession is a login session (token stored hashed).
@@ -120,11 +138,15 @@ type Store interface {
 	WithTx(ctx context.Context, fn func(tx Store) error) error
 	Ping(ctx context.Context) error
 
-	CreateUser(ctx context.Context, username, passwordHash string, now time.Time) (int64, error)
+	CreateUser(ctx context.Context, u NewUserRecord, now time.Time) (int64, error)
 	UserByUsername(ctx context.Context, username string) (User, error)
 	UserByID(ctx context.Context, id int64) (User, error)
-	SetPassword(ctx context.Context, id int64, hash string, now time.Time) error
+	// ListUsers returns every account without password hashes.
+	ListUsers(ctx context.Context) ([]User, error)
+	SetPassword(ctx context.Context, id int64, hash string, mustChange bool, now time.Time) error
+	SetDisplayName(ctx context.Context, id int64, name string, now time.Time) error
 	CountUsers(ctx context.Context) (int, error)
+	CountAdmins(ctx context.Context) (int, error)
 
 	CreateAuthSession(ctx context.Context, s AuthSession) error
 	AuthSessionByHash(ctx context.Context, tokenHash string) (AuthSession, error)

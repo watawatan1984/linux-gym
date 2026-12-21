@@ -23,6 +23,10 @@ function solutions(): Map<string, string> {
   return out;
 }
 
+function baseURL(): string {
+  return process.env.LINUXGYM_E2E_BASE_URL ?? "http://localhost:8080";
+}
+
 function user(projectName: string): string {
   return `e2e-${projectName}`;
 }
@@ -187,4 +191,70 @@ test("measure page load and terminal keystroke echo", async ({ page }, info) => 
   }
   await page.getByRole("button", { name: "終了" }).click();
   await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible({ timeout: 60_000 });
+});
+
+// The first administrator comes from deploy/install.sh with a throwaway
+// password (CI) and must replace it at the first login. Runs once (Chromium)
+// because the forced change happens once per account.
+test("admin: forced first password change, then adds a user who must change too", async ({ page, browser }, info) => {
+  test.skip(info.project.name !== "chromium", "one run is enough: the forced change happens once");
+  const adminUser = process.env.LINUXGYM_E2E_ADMIN_USER ?? "";
+  const adminPw = process.env.LINUXGYM_E2E_ADMIN_PASSWORD ?? "";
+  expect(adminUser, "LINUXGYM_E2E_ADMIN_USER must be set").not.toBe("");
+  const adminNew = adminPw + "-changed";
+
+  await login(page, adminUser, adminPw);
+  await expect(page.getByRole("heading", { name: "パスワードの変更" })).toBeVisible();
+  // Nothing else is reachable until the change is made.
+  expect((await page.request.get("/api/dashboard")).status()).toBe(403);
+  await page.getByLabel("いまのパスワード（受け取った仮パスワード）").fill(adminPw);
+  await page.getByLabel("新しいパスワード（12 文字以上）").fill(adminNew);
+  await page.getByLabel("新しいパスワード（確認）").fill(adminNew);
+  await page.getByRole("button", { name: "パスワードを変更" }).click();
+  await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible();
+
+  await page.getByRole("link", { name: "マイページ" }).click();
+  await expect(page.getByRole("heading", { name: "ユーザー管理（管理者）" })).toBeVisible();
+  const newUser = `e2e-added-${Date.now().toString(36)}`;
+  const tempPw = `temp-${Math.random().toString(36).slice(2)}-pass`;
+  const form = page.getByRole("form", { name: "ユーザー追加" });
+  await form.getByLabel("ユーザー名").fill(newUser);
+  await form.getByLabel("表示名（任意）").fill("追加された人");
+  await form.getByLabel("仮パスワード").fill(tempPw);
+  await form.getByRole("button", { name: "ユーザーを追加" }).click();
+  await expect(page.getByRole("status")).toContainText(newUser);
+  await expect(page.getByRole("table", { name: "ユーザー一覧" })).toContainText(newUser);
+  await page.getByRole("button", { name: "ログアウト" }).click();
+
+  // The new user: forced change, then a display name; no admin tools.
+  const ctx = await browser.newContext({ baseURL: baseURL() });
+  const p2 = await ctx.newPage();
+  await login(p2, newUser, tempPw);
+  await expect(p2.getByRole("heading", { name: "パスワードの変更" })).toBeVisible();
+  await p2.getByLabel("いまのパスワード（受け取った仮パスワード）").fill(tempPw);
+  await p2.getByLabel("新しいパスワード（12 文字以上）").fill(tempPw + "-mine");
+  await p2.getByLabel("新しいパスワード（確認）").fill(tempPw + "-mine");
+  await p2.getByRole("button", { name: "パスワードを変更" }).click();
+  await expect(p2.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible();
+  await p2.getByRole("link", { name: "マイページ" }).click();
+  await p2.getByRole("textbox", { name: /^表示名（32 文字まで/ }).fill("テスト太郎");
+  await p2.getByRole("button", { name: "表示名を保存" }).click();
+  await expect(p2.getByRole("status")).toContainText("保存しました");
+  await expect(p2.locator(".nav")).toContainText("テスト太郎");
+  await expect(p2.getByRole("heading", { name: "ユーザー管理（管理者）" })).toHaveCount(0);
+  expect((await p2.request.get("/api/admin/users")).status()).toBe(403);
+  await ctx.close();
+});
+
+test("a normal user sees no admin tools and the admin API refuses them", async ({ page }, info) => {
+  await login(page, user(info.project.name), password);
+  await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible();
+  await page.getByRole("link", { name: "マイページ" }).click();
+  await expect(page.getByRole("heading", { name: "マイページ" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ユーザー管理（管理者）" })).toHaveCount(0);
+  expect((await page.request.get("/api/admin/users")).status()).toBe(403);
+  const anon = await page.context().browser()!.newContext({ baseURL: baseURL() });
+  expect((await anon.request.get("/api/admin/users")).status()).toBe(401);
+  expect((await anon.request.get("/api/auth/me")).status()).toBe(401);
+  await anon.close();
 });

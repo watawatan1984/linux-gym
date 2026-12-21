@@ -67,8 +67,9 @@ func isUnique(err error) bool {
 
 // ---- users ----
 
-func (s *Store) CreateUser(ctx context.Context, username, hash string, now time.Time) (int64, error) {
-	r, err := s.q.ExecContext(ctx, "INSERT INTO users(username,password_hash,created_at,updated_at) VALUES(?,?,?,?)", username, hash, ts(now), ts(now))
+func (s *Store) CreateUser(ctx context.Context, u ports.NewUserRecord, now time.Time) (int64, error) {
+	r, err := s.q.ExecContext(ctx, "INSERT INTO users(username,display_name,password_hash,role,must_change_password,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+		u.Username, u.DisplayName, u.PasswordHash, u.Role, b2i(u.MustChangePassword), ts(now), ts(now))
 	if isUnique(err) {
 		return 0, ports.ErrConflict
 	}
@@ -78,18 +79,26 @@ func (s *Store) CreateUser(ctx context.Context, username, hash string, now time.
 	return r.LastInsertId()
 }
 
-const userCols = "id, username, password_hash, daily_goal_count, disabled, created_at"
+const userCols = "id, username, display_name, role, must_change_password, password_hash, daily_goal_count, disabled, created_at"
 
-func scanUser(row *sql.Row) (ports.User, error) {
+type rowScanner interface{ Scan(dest ...any) error }
+
+func scanUserRow(row rowScanner) (ports.User, error) {
 	var u ports.User
 	var created string
-	var disabled int
-	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.DailyGoalCount, &disabled, &created); err != nil {
-		return u, notFound(err)
+	var disabled, mustChange int
+	if err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &mustChange, &u.PasswordHash, &u.DailyGoalCount, &disabled, &created); err != nil {
+		return u, err
 	}
 	u.Disabled = disabled != 0
+	u.MustChangePassword = mustChange != 0
 	u.CreatedAt = mustTS(created)
 	return u, nil
+}
+
+func scanUser(row *sql.Row) (ports.User, error) {
+	u, err := scanUserRow(row)
+	return u, notFound(err)
 }
 
 func (s *Store) UserByUsername(ctx context.Context, username string) (ports.User, error) {
@@ -100,8 +109,26 @@ func (s *Store) UserByID(ctx context.Context, id int64) (ports.User, error) {
 	return scanUser(s.q.QueryRowContext(ctx, "SELECT "+userCols+" FROM users WHERE id = ?", id))
 }
 
-func (s *Store) SetPassword(ctx context.Context, id int64, hash string, now time.Time) error {
-	r, err := s.q.ExecContext(ctx, "UPDATE users SET password_hash=?, updated_at=? WHERE id=?", hash, ts(now), id)
+func (s *Store) ListUsers(ctx context.Context) ([]ports.User, error) {
+	rows, err := s.q.QueryContext(ctx, "SELECT "+userCols+" FROM users ORDER BY id")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ports.User
+	for rows.Next() {
+		u, err := scanUserRow(rows)
+		if err != nil {
+			return nil, err
+		}
+		u.PasswordHash = ""
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) SetPassword(ctx context.Context, id int64, hash string, mustChange bool, now time.Time) error {
+	r, err := s.q.ExecContext(ctx, "UPDATE users SET password_hash=?, must_change_password=?, updated_at=? WHERE id=?", hash, b2i(mustChange), ts(now), id)
 	if err != nil {
 		return err
 	}
@@ -109,6 +136,23 @@ func (s *Store) SetPassword(ctx context.Context, id int64, hash string, now time
 		return ports.ErrNotFound
 	}
 	return nil
+}
+
+func (s *Store) SetDisplayName(ctx context.Context, id int64, name string, now time.Time) error {
+	r, err := s.q.ExecContext(ctx, "UPDATE users SET display_name=?, updated_at=? WHERE id=?", name, ts(now), id)
+	if err != nil {
+		return err
+	}
+	if n, _ := r.RowsAffected(); n == 0 {
+		return ports.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Store) CountAdmins(ctx context.Context) (int, error) {
+	var n int
+	err := s.q.QueryRowContext(ctx, "SELECT COUNT(*) FROM users WHERE role='admin' AND disabled=0").Scan(&n)
+	return n, err
 }
 
 func (s *Store) CountUsers(ctx context.Context) (int, error) {
