@@ -19,6 +19,11 @@ Feature: 計測
     Then 開始時・計測後・追加後の goroutine 数・ヒープ・開いているファイル・残ったインスタンスを出力する
     And  失敗が 1 件でもある、インスタンスが残る、goroutine かファイルが開始時より 20 以上増えたときは終了コード 1
 
+  Scenario: 起動直後の最初の学習者
+    When サービスが起動する
+    Then バックグラウンドで使い捨てのドリル用コンテナを 1 つ起動し、コマンドを 1 回実行して削除する
+    And  学習セッションは作らず、コンテナも残さない（途中で落ちた残りは次の起動時の突き合わせで消える）
+
   Scenario: 本番での監視
     Then /metrics は go_goroutines・go_memstats_heap_alloc_bytes・process_open_fds を出す
 ```
@@ -26,4 +31,5 @@ Feature: 計測
 ## 対応テスト
 - tests/unit/bench_test.go（TestBenchSummarizeNearestRank, TestBenchRecorderCountsErrorsSeparately, TestBenchDrillRoundDrivesTheRealService）
 - tests/unit/infra_test.go（TestMetricsExposeProcessHealth）
+- tests/unit/warmup_test.go（TestWarmUpStartsAndRemovesOneThrowawayInstance, TestWarmUpReportsCreateFailureAndLeavesNothing）
 - tests/browser/linuxgym.spec.ts（measure page load and terminal keystroke echo）

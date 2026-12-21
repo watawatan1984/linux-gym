@@ -55,6 +55,9 @@ After=var-log-dojo.mount
 [Service]
 EnvironmentFile=/etc/dojo/app.env
 ExecStart=/usr/bin/python3 /opt/dojo/app.py
+# Boot (and a reset, which reboots the instance) counts as finished only once
+# the app listens, so verify never sees a half-started app. Waits only.
+ExecStartPost=/bin/sh -c 'for i in $(seq 100); do ss -Hltn "sport = :8081" | grep -q . && exit 0; sleep 0.1; done; exit 0'
 Restart=on-failure
 [Install]
 WantedBy=multi-user.target
