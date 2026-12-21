@@ -78,7 +78,7 @@ func RunScenario(ctx context.Context, svc ScenarioService, rt sandbox.Runtime, u
 	if sc.WrongScript == "" {
 		return fail(errors.New("no wrong.sh"))
 	}
-	var sid string
+	var sid, before string
 	ended := false
 	defer func() {
 		if sid != "" && !ended {
@@ -124,14 +124,26 @@ func RunScenario(ctx context.Context, svc ScenarioService, rt sandbox.Runtime, u
 		name string
 		fn   func() (string, error)
 	}{
-		{"verify-before", expect(false, "before the learner did anything")},
+		{"verify-before", func() (string, error) {
+			out, err := expect(false, "before the learner did anything")()
+			before = out
+			return out, err
+		}},
 		{"wrong", run("wrong.sh", sc.WrongScript)},
 		{"verify-wrong", expect(false, "after the wrong fix (wrong.sh)")},
 		{"reset", func() (string, error) {
 			v, err := svc.ResetScenario(ctx, user, sid, "gate")
 			return v.Status, err
 		}},
-		{"verify-after-reset", expect(false, "right after a reset")},
+		{"verify-after-reset", func() (string, error) {
+			out, err := expect(false, "right after a reset")()
+			if err == nil && out != before {
+				// Not fatal (some outages flap while units retry), but worth
+				// seeing: a reset should bring back the same symptom.
+				out += " [note: differs from verify-before]"
+			}
+			return out, err
+		}},
 		{"solution", run("solution.sh", sc.SolutionScript)},
 		{"verify-solution", expect(true, "")},
 		{"quiz", func() (string, error) {

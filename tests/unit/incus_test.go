@@ -178,6 +178,9 @@ func TestIncusInstanceRequest(t *testing.T) {
 	if raw := req["config"].(map[string]string)["raw.lxc"]; raw != "lxc.cgroup2.devices.allow = b 9:* rwm" {
 		t.Fatalf("NAS instances may open md devices (major 9) only: %q", raw)
 	}
+	if aa := req["config"].(map[string]string)["raw.apparmor"]; !strings.Contains(aa, "mount fstype=ext4 /dev/xvd* -> /**,") || strings.Contains(aa, "mount,") {
+		t.Fatalf("NAS instances may mount ext4 from their own disks only: %q", aa)
+	}
 	spec.BlockDevices[0].HostPath = "../etc/shadow"
 	if _, err := rt.InstanceRequest(spec); err == nil {
 		t.Fatal("non-/dev block source must be refused")

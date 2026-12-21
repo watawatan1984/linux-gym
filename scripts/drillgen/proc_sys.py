@@ -114,7 +114,7 @@ S(18, "free-available", "利用可能なメモリ量を調べる", 1, 40, ["ts-d
   "`/proc/meminfo` から **MemAvailable の値（kB の数字だけ）** を `/workspace/answer.txt` に書いてください。",
   "true",
   A + 'exp=$(awk "/^MemAvailable:/{print \\$2}" /proc/meminfo); [ -n "$ans" ] && [ "$ans" -gt 0 ] 2>/dev/null && d=$(( ans > exp ? ans-exp : exp-ans )) && [ "$d" -lt 65536 ] && ok "free の available 列も同じ値を元にしています（free より実態に近い指標です）。"\nng "値が違います。"',
-  "awk '/^MemAvailable:/{print $2}' /proc/meminfo > answer.txt", "awk '/^MemFree:/{print $2}' /proc/meminfo > answer.txt",
+  "awk '/^MemAvailable:/{print $2}' /proc/meminfo > answer.txt", "awk '/^MemTotal:/{print $2}' /proc/meminfo > answer.txt",
   ["/proc/meminfo の MemAvailable 行です。", "`awk '/^MemAvailable:/{print $2}' /proc/meminfo`"])
 
 S(19, "df-mount-of-path", "パスがどのマウントにあるか調べる", 2, 60, ["ts-df-du"],
@@ -134,7 +134,7 @@ S(20, "df-inode-usage", "inode の使用率を調べる", 2, 60, ["ts-df-du"],
 S(21, "uptime-load", "ロードアベレージ（1分）を調べる", 1, 40, ["ts-ps-top"],
   "`/proc/loadavg` から **直近1分のロードアベレージ** を `/workspace/answer.txt` に書いてください。",
   "true",
-  A + 'exp=$(cut -d" " -f1 /proc/loadavg); awk -v a="$ans" -v e="$exp" "BEGIN{d=a-e; if(d<0)d=-d; exit !(a!=\\"\\" && d<=1.0)}" && ok "uptime や /proc/loadavg の最初の数字が1分平均です。"\nng "値が違います。"',
+  A + 'grep -Eq "^[0-9]+\\.[0-9]{2}$" <<<"$ans" || ng "ロードアベレージの形式（例: 0.42）ではありません。"\nexp=$(cut -d" " -f1 /proc/loadavg); awk -v a="$ans" -v e="$exp" "BEGIN{d=a-e; if(d<0)d=-d; exit !(d<=0.5)}" && ok "uptime や /proc/loadavg の最初の数字が1分平均です。"\nng "値が違います。"',
   "cut -d' ' -f1 /proc/loadavg > answer.txt", "cut -d' ' -f4 /proc/loadavg > answer.txt",
   ["/proc/loadavg の1列目です。", "`cut -d' ' -f1 /proc/loadavg`（uptime でも可）"])
 

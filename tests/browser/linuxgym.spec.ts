@@ -66,6 +66,14 @@ test("login rejects a wrong password and accepts the right one", async ({ page }
   await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible();
 });
 
+// Run again after `systemctl restart` in CI: the account and the session
+// store survive a restart. (No wrong password here: failed logins are rate
+// limited per source address, and earlier projects already used some.)
+test("login works @smoke", async ({ page }, info) => {
+  await login(page, user(info.project.name), password);
+  await expect(page.getByRole("heading", { name: "今日の千本ノック" })).toBeVisible();
+});
+
 test("drill: a command typed in the browser terminal is graded", async ({ page }, info) => {
   const out = terminalOutput(page);
   await login(page, user(info.project.name), password);

@@ -213,6 +213,9 @@ func (r *Runtime) InstanceRequest(spec sandbox.Spec) (map[string]any, error) {
 		// md block devices (major 9), which mdadm creates on demand. Only
 		// the md major is allowed, not arbitrary host block devices.
 		cfg["raw.lxc"] = "lxc.cgroup2.devices.allow = b 9:* rwm"
+		// The container AppArmor profile denies block-device mounts; allow
+		// ext4 from the passed-through disks and md arrays only.
+		cfg["raw.apparmor"] = "mount fstype=ext4 /dev/xvd* -> /**,\nmount fstype=ext4 /dev/md* -> /**,"
 	}
 	return map[string]any{
 		"name": spec.Name, "type": "container",
@@ -253,8 +256,12 @@ func (r *Runtime) Create(ctx context.Context, spec sandbox.Spec) (sandbox.Ref, e
 // (is-system-running returns running or degraded) and exec works.
 func (r *Runtime) waitReady(ctx context.Context, ref sandbox.Ref) error {
 	deadline := time.Now().Add(90 * time.Second)
+	// "running" or "degraded" means boot finished. Right after start the
+	// systemd bus may not exist yet ("Failed to connect to bus"), which
+	// prints nothing useful: keep polling until a real state comes back.
+	const probe = `s=$(systemctl is-system-running --wait 2>/dev/null); case "$s" in running|degraded) exit 0;; esac; exit 1`
 	for {
-		res, err := r.Exec(ctx, ref, sandbox.ExecRequest{Cmd: []string{"/bin/sh", "-c", "systemctl is-system-running --wait >/dev/null 2>&1 || true"}, Timeout: 30 * time.Second})
+		res, err := r.Exec(ctx, ref, sandbox.ExecRequest{Cmd: []string{"/bin/sh", "-c", probe}, Timeout: 30 * time.Second})
 		if err == nil && res.ExitCode == 0 {
 			return nil
 		}

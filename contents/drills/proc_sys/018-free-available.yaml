@@ -36,7 +36,7 @@ wrong_script: |
   set -euo pipefail
   sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
   cd /workspace
-  awk '/^MemFree:/{print $2}' /proc/meminfo > answer.txt
+  awk '/^MemTotal:/{print $2}' /proc/meminfo > answer.txt
   LEARNER
 hints:
   - "/proc/meminfo の MemAvailable 行です。"
