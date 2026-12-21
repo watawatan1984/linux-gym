@@ -315,13 +315,6 @@ func serve() error {
 		}()
 	}
 	go svc.RunReaper(ctx, cfg.ReaperInterval)
-	go func() {
-		// The first container after a start is seconds slower than the rest
-		// (docs/operations/performance.md); pay that here, not on a learner.
-		t0 := time.Now()
-		err := svc.WarmUp(ctx)
-		log.Info("warmed up drill runtime", "ms", time.Since(t0).Milliseconds(), "err", errString(err))
-	}()
 
 	select {
 	case <-ctx.Done():

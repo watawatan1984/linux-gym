@@ -159,7 +159,7 @@ jobs:
       - name: No leaks in the long-running service
         run: |
           scripts/ci/service-health.sh check
-          sudo journalctl -u linuxgym --no-pager -o cat | grep -E '"msg":"(warmed up|reconciled|listening)|POST /api/drills/sets' || true
+          sudo journalctl -u linuxgym --no-pager -o cat | grep -E '"msg":"(reconciled|listening)|POST /api/drills/sets' || true
           curl -fsS http://127.0.0.1:9464/metrics | grep -E '^linuxgym_(sandbox_create|drill_prepare)_seconds|^linuxgym_http_request_duration_seconds_(sum|count)\{route="POST /api/drills/sets"' || true
       - name: Browser timings summary
         if: always()

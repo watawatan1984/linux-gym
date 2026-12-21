@@ -160,6 +160,9 @@ sudo linuxgym-admin doctor
 | goroutine 数 | `go_goroutines` | 利用がないのに増え続ける |
 | 開いているファイル | `process_open_fds` | 利用がないのに増え続ける |
 | ヒープ | `go_memstats_heap_alloc_bytes` | 利用がないのに増え続ける |
+| コンテナ作成・問題の準備 | `linuxgym_sandbox_create_seconds`・`linuxgym_drill_prepare_seconds` | 平均が 1 秒を超える |
+
+大量のファイルを書く作業（パッケージ更新、イメージの作り直し、大きなコピー）の最中は、ディスクの書き出し待ちでコンテナ作成が数秒遅くなります（CI で 1.2 GB の書き出し待ちに 4〜7 秒）。こうした作業は利用者がいない時間に行い、終わったら `sync` してから使い始めます。
 
 ## 10. 障害対応
 
