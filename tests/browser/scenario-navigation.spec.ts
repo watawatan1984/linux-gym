@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.skip(process.env.LINUXGYM_E2E_INCUS !== "1", "requires an isolated Incus test project");
 
-test("guide confirms the current command before revealing the next one", async ({ page }, info) => {
+test("guide runs a step with one click before revealing the next", async ({ page }, info) => {
   const password = process.env.LINUXGYM_E2E_PASSWORD;
   expect(password, "LINUXGYM_E2E_PASSWORD must be set").toBeTruthy();
   await page.goto("/scenarios");
@@ -10,24 +10,25 @@ test("guide confirms the current command before revealing the next one", async (
   await page.getByLabel("パスワード").fill(password!);
   await page.getByRole("button", { name: "ログイン", exact: true }).click();
   const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /ポート競合/ }) });
+  const submissions: unknown[] = [];
+  page.on("request", request => {
+    if (request.url().endsWith("/guide") && request.method() === "POST") submissions.push(request.postDataJSON());
+  });
 
   try {
     await card.getByRole("button", { name: "ナビモード", exact: true }).click();
     const command = page.locator(".scenario-guide pre code");
-    const input = page.getByRole("textbox", { name: "ナビ用のコマンド" });
+    const execute = page.getByRole("button", { name: "このコマンドを実行", exact: true });
     const first = "systemctl status dojo-api --no-pager";
     await expect(command).toHaveText(first, { timeout: 75_000 });
+    await expect(page.locator(".scenario-guide input")).toHaveCount(0);
+    await expect(execute).toBeEnabled();
+    expect(submissions).toHaveLength(0);
 
-    await input.fill("pwd");
-    const wrong = page.waitForResponse(r => r.url().endsWith("/guide") && r.request().method() === "POST");
-    await input.press("Enter");
-    expect((await (await wrong).json()).accepted).toBe(false);
-    await expect(command).toHaveText(first);
-
-    await input.fill(first);
     const executed = page.waitForResponse(r => r.url().endsWith("/guide") && r.request().method() === "POST");
-    await input.press("Enter");
+    await execute.click();
     const result = await (await executed).json();
+    expect(submissions).toEqual([{ step: 0, generation: 0, command: first }]);
     expect(result.accepted).toBe(true);
     expect(result.output).toContain("dojo-api.service");
     const next: string = result.state.guide.current.command;
@@ -42,7 +43,7 @@ test("guide confirms the current command before revealing the next one", async (
     await page.getByRole("button", { name: "終了", exact: true }).click();
     await card.getByRole("button", { name: "通常モード", exact: true }).click();
     await expect(page.getByText("● 接続中", { exact: true })).toBeVisible({ timeout: 75_000 });
-    await expect(input).toHaveCount(0);
+    await expect(execute).toHaveCount(0);
     await expect(page.getByRole("button", { name: "採点する" })).toBeEnabled();
   } finally {
     await page.evaluate(async () => {

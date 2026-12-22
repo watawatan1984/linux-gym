@@ -50,17 +50,7 @@ describe("scenario modes", () => {
     return match;
   }
 
-  function commandInput() { return host.querySelector<HTMLInputElement>(".scenario-guide input")!; }
   function command() { return host.querySelector(".scenario-guide pre code")?.textContent; }
-
-  async function enterCommand(value: string) {
-    await act(async () => {
-      const input = commandInput();
-      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-      setValue.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  }
 
   it.each([["normal", "通常モード"], ["guide", "ナビモード"]] as const)("starts the chosen %s mode", async (mode, label) => {
     const summary = { category: "ubuntu", difficulty: 1, available: true, status: "new", clear_count: 0 };
@@ -87,10 +77,10 @@ describe("scenario modes", () => {
     expect(host.textContent).toContain("通常モードのヒント");
     expect(host.querySelector("[data-terminal-generation]")).not.toBeNull();
     expect(button("採点する").disabled).toBe(false);
-    expect(commandInput()).toBeNull();
+    expect(host.querySelector(".scenario-guide")).toBeNull();
   });
 
-  it("requires command entry, retains the current step on rejection, and blocks repeat submissions", async () => {
+  it("runs the displayed command on click, retains the step on rejection, and blocks repeat submissions", async () => {
     vi.spyOn(api, "scenarioState").mockResolvedValue(scenario("guide"));
     let resolveGuide!: (result: ScenarioGuideResult) => void;
     const guide = vi.spyOn(api, "scenarioGuide").mockImplementationOnce(() => new Promise((resolve) => { resolveGuide = resolve; }));
@@ -101,45 +91,40 @@ describe("scenario modes", () => {
     expect(host.textContent).not.toContain("通常モードのヒント");
     expect(host.textContent).not.toContain("ss -ltnp");
     expect(button("採点する").disabled).toBe(true);
-    expect(button("実行").disabled).toBe(true);
-    expect(commandInput().value).toBe("");
+    expect(button("このコマンドを実行").disabled).toBe(false);
+    expect(host.querySelector(".scenario-guide input")).toBeNull();
     expect(guide).not.toHaveBeenCalled();
 
-    await enterCommand("systemctl");
     await act(async () => {
-      const form = commandInput().form!;
-      form.requestSubmit();
-      form.requestSubmit();
+      const run = button("このコマンドを実行");
+      run.click();
+      run.click();
     });
-    expect(guide).toHaveBeenCalledExactlyOnceWith("session", 0, "systemctl", 0);
-    await act(async () => resolveGuide({ accepted: false, output: "", message: "コマンドを確認してください。", state: scenario("guide") }));
+    expect(guide).toHaveBeenCalledExactlyOnceWith("session", 0, "systemctl status dojo-api --no-pager", 0);
+    await act(async () => resolveGuide({ accepted: false, output: "", message: "想定した結果が得られませんでした。", state: scenario("guide") }));
 
     expect(command()).toBe("systemctl status dojo-api --no-pager");
-    expect(commandInput().value).toBe("systemctl");
-    expect(host.querySelector("[role=alert]")?.textContent).toContain("コマンドを確認してください。");
+    expect(host.querySelector("[role=alert]")?.textContent).toContain("想定した結果が得られませんでした。");
 
-    await enterCommand("systemctl status dojo-api --no-pager");
-    await act(async () => commandInput().form!.requestSubmit());
+    await act(async () => button("このコマンドを実行").click());
     expect(command()).toBe("ss -ltnp");
-    expect(commandInput().value).toBe("");
     expect(host.textContent).toContain("Active: failed");
     expect(host.textContent).toContain("サービスの起動失敗を示します。");
     expect(host.querySelector("[role=alert]")).toBeNull();
   });
 
-  it("restores progress from the server and clears local input on environment reset", async () => {
+  it("restores progress from the server and clears feedback on environment reset", async () => {
     vi.spyOn(api, "scenarioState").mockResolvedValue(scenario("guide", 1));
     const reset = vi.spyOn(api, "scenarioReset").mockResolvedValue(scenario("guide", 0, 1));
     await act(async () => root.render(<ScenarioPlay id="session" />));
     expect(command()).toBe("ss -ltnp");
     expect(host.textContent).toContain("サービスの起動失敗を示します。");
 
-    await enterCommand("partial input");
     await act(async () => button("環境リセット").click());
 
     expect(reset).toHaveBeenCalledExactlyOnceWith("session");
     expect(command()).toBe("systemctl status dojo-api --no-pager");
-    expect(commandInput().value).toBe("");
+    expect(button("このコマンドを実行").disabled).toBe(false);
     expect(host.textContent).not.toContain("サービスの起動失敗を示します。");
     expect(host.querySelector("[data-terminal-generation='1']")).not.toBeNull();
   });
@@ -154,7 +139,7 @@ describe("scenario modes", () => {
     const quiz = vi.spyOn(api, "scenarioQuiz").mockResolvedValue({ correct: true, correct_index: 0, explanation: "解説" });
     await act(async () => root.render(<ScenarioPlay id="session" />));
 
-    expect(commandInput()).toBeNull();
+    expect(command()).toBeUndefined();
     await act(async () => button("採点する").click());
     expect(verify).toHaveBeenCalledExactlyOnceWith("session");
     expect(host.textContent).toContain("振り返りクイズ");

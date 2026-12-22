@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type QuizResult, type ScenarioGuideResult, type ScenarioView, type VerifyResult } from "../api";
 import { Markdown } from "../markdown";
 import { TerminalPane, type ConnState } from "../components/TerminalPane";
@@ -20,7 +20,6 @@ export function ScenarioPlay({ id }: { id: string }) {
   const [gen, setGen] = useState(0);
   const [conn, setConn] = useState<ConnState>("connecting");
   const [drawer, setDrawer] = useState(false);
-  const [command, setCommand] = useState("");
   const [feedback, setFeedback] = useState<GuideFeedback | null>(null);
   const toggle = useCallback(() => setDrawer((o) => !o), []);
   useDictionaryHotkey(toggle);
@@ -35,17 +34,15 @@ export function ScenarioPlay({ id }: { id: string }) {
   const guided = v?.mode === "guide";
   const guide = guided ? v?.guide : undefined;
   const guideIncomplete = guided && (!guide || guide.step < guide.total);
-  const submitGuide = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!guide?.current || !command.trim()) return;
-    const { step, generation } = guide;
+  const runGuideStep = () => {
+    if (!guide?.current) return;
+    const { step, generation, current } = guide;
     void run("実行中…", async () => {
       setFeedback(null);
       try {
-        const { state, ...attempt } = await api.scenarioGuide(id, step, command, generation);
+        const { state, ...attempt } = await api.scenarioGuide(id, step, current.command, generation);
         setV(state);
         setFeedback({ ...attempt, step });
-        if (state.guide?.step !== step || state.guide?.generation !== generation) setCommand("");
       } catch (e) {
         setFeedback({ step, accepted: false, output: "", message: errorText(e) });
       }
@@ -99,7 +96,6 @@ export function ScenarioPlay({ id }: { id: string }) {
           <button type="button" disabled={!!busy} onClick={() => run("リセット中…", async () => {
             setV(await api.scenarioReset(id));
             setResult(null);
-            setCommand("");
             setFeedback(null);
             setGen((g) => g + 1);
           })}>環境リセット</button>
@@ -117,15 +113,8 @@ export function ScenarioPlay({ id }: { id: string }) {
                 <h2 id="scenario-guide-title">{guide.current.title}</h2>
                 <Markdown text={guide.current.instruction} />
                 <pre id="scenario-guide-command"><code>{guide.current.command}</code></pre>
-                <form onSubmit={submitGuide}>
-                  <label htmlFor="scenario-guide-input">ナビ用のコマンド</label>
-                  <div className="guide-input-row">
-                    <input id="scenario-guide-input" type="text" value={command} onChange={(e) => setCommand(e.target.value)}
-                      readOnly={!!busy} required spellCheck={false} autoCapitalize="none" autoComplete="off"
-                      aria-describedby="scenario-guide-command" enterKeyHint="go" />
-                    <button type="submit" className="primary" disabled={!!busy || !command.trim()}>実行</button>
-                  </div>
-                </form>
+                <button type="button" className="primary guide-run" disabled={!!busy} onClick={runGuideStep}
+                  aria-describedby="scenario-guide-command">{busy === "実行中…" ? busy : "このコマンドを実行"}</button>
               </>
             ) : (
               <>

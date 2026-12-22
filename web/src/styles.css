@@ -295,9 +295,7 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 .scenario-guide h2 { font-size: var(--fs-md); margin-bottom: var(--s2); }
 .scenario-guide .guide-position { margin-bottom: var(--s1); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .scenario-guide pre { padding: var(--s2) var(--s3); }
-.scenario-guide label { display: block; margin-bottom: var(--s1); font-size: var(--fs-sm); font-weight: 600; }
-.guide-input-row { display: flex; gap: var(--s2); }
-.guide-input-row input { min-width: 0; font-family: var(--mono); }
+.guide-run { min-height: 44px; }
 .scenario-guide > .msg, .guide-feedback { margin: var(--s3) 0 0; }
 .guide-feedback > p { margin-bottom: var(--s1); font-size: var(--fs-sm); font-weight: 600; }
 .guide-output { max-height: min(18dvh, 10em); overflow: auto; }
