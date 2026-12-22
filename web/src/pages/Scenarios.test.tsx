@@ -23,7 +23,7 @@ vi.mock("../components/TerminalPane", () => ({
 
 function scenario(mode: ScenarioMode, step = 0, generation = 0): ScenarioView {
   const steps = [
-    { title: "サービスを調べる", instruction: "サービスの状態を確認します。", command: "systemctl status dojo-api --no-pager" },
+    { title: "サービスを調べる", instruction: "サービスの状態を確認します。", command: "systemctl status dojo-api --no-pager", meaning: "--no-pager は出力をそのまま表示する指定です。" },
     { title: "ポートを調べる", instruction: "ポートを使うプロセスを調べます。", command: "ss -ltnp" },
   ];
   return {
@@ -64,7 +64,7 @@ describe("scenario modes", () => {
     return match;
   }
 
-  function command() { return host.querySelector(".scenario-guide pre code")?.textContent; }
+  function command() { return host.querySelector(".guide-next-command")?.textContent; }
 
   it.each([["normal", "通常モード"], ["guide", "ナビモード"]] as const)("starts the chosen %s mode", async (mode, label) => {
     const summary = { category: "ubuntu", difficulty: 1, available: true, status: "new", clear_count: 0 };
@@ -95,7 +95,7 @@ describe("scenario modes", () => {
     expect(terminal.onReconnect).toBeUndefined();
   });
 
-  it("shows a single instruction and advances on terminal guide events", async () => {
+  it("guides from the left pane with feedback on every completed or in-progress terminal command", async () => {
     vi.spyOn(api, "scenarioState").mockResolvedValue(scenario("guide"));
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
@@ -105,19 +105,42 @@ describe("scenario modes", () => {
     expect(host.textContent).not.toContain("通常モードのヒント");
     expect(host.textContent).not.toContain("ss -ltnp");
     expect(command()).toBe("systemctl status dojo-api --no-pager");
+    expect(host.querySelector(".left .scenario-guide")?.textContent).toContain("--no-pager は出力をそのまま表示する指定です。");
+    expect(host.querySelector(".right .scenario-guide")).toBeNull();
+    expect(host.textContent).not.toContain("コマンドを入力し、Enter");
     expect(button("採点する").disabled).toBe(true);
     expect(host.querySelector(".scenario-guide :is(button, input, textarea, [contenteditable])")).toBeNull();
-    expect(host.querySelector("[data-terminal-generation='0']")).not.toBeNull();
+    expect(host.querySelector(".right [data-terminal-generation='0']")).not.toBeNull();
     expect(terminal.onGuide).toBeTypeOf("function");
 
-    act(() => terminal.onGuide?.({ accepted: false, output: "", message: "想定した結果が得られませんでした。", state: scenario("guide") }));
+    const tried = { command: "ls -la", explanation: "隠しファイルを含め、詳細を表示します。" };
+    act(() => terminal.onGuide?.({ accepted: false, output: "", message: "", state: scenario("guide"),
+      command_feedback: { ...tried, status: "running" } }));
+    expect(host.querySelector(".guide-observed-command")?.textContent).toBe("ls -la");
+    expect(host.textContent).toContain("隠しファイルを含め、詳細を表示します。");
+    expect(host.textContent).toContain("実行中");
+    expect(command()).toBe("systemctl status dojo-api --no-pager");
+
+    act(() => terminal.onGuide?.({ accepted: false, output: "", message: "次は API の起動状態を確認します。", state: scenario("guide"),
+      command_feedback: { ...tried, status: "other", exit_code: 0 } }));
+    expect(host.textContent).toContain("別の操作");
+    expect(host.textContent).toContain("次は API の起動状態を確認します。");
+    expect(host.textContent).not.toContain("実行中");
+    expect(command()).toBe("systemctl status dojo-api --no-pager");
+
+    act(() => terminal.onGuide?.({ accepted: false, output: "", message: "サービス名を確認してください。", state: scenario("guide"),
+      command_feedback: { command: "systemctl status doji-api", explanation: "サービスの起動状態を表示します。", status: "failed", exit_code: 4 } }));
 
     expect(command()).toBe("systemctl status dojo-api --no-pager");
-    expect(host.querySelector("[role=alert]")?.textContent).toContain("想定した結果が得られませんでした。");
+    expect(host.textContent).toContain("サービス名を確認してください。");
+    expect(host.querySelector(".guide-observed-command")?.textContent).toBe("systemctl status doji-api");
 
-    act(() => terminal.onGuide?.({ accepted: true, message: "", output: "Active: failed", state: scenario("guide", 1) }));
+    act(() => terminal.onGuide?.({ accepted: true, message: "", output: "Active: failed", state: scenario("guide", 1),
+      command_feedback: { command: "systemctl --no-pager status dojo-api.service", explanation: "サービスの起動状態を表示します。", status: "passed", exit_code: 3 } }));
     expect(command()).toBe("ss -ltnp");
     expect(host.textContent).toContain("サービスの起動失敗を示します。");
+    expect(host.textContent).not.toContain("サービス名を確認してください。");
+    expect(host.querySelector(".guide-observed-command")?.textContent).toBe("systemctl --no-pager status dojo-api.service");
     expect(host.querySelector("[role=alert]")).toBeNull();
     expect(host.querySelector("[data-terminal-generation='0']")).not.toBeNull();
     expect(fetch).not.toHaveBeenCalled();
@@ -151,7 +174,11 @@ describe("scenario modes", () => {
     await act(async () => root.render(<ScenarioPlay id="session" />));
     expect(getState).toHaveBeenCalledTimes(1);
 
+    act(() => terminal.onGuide?.({ accepted: false, output: "", message: "", state: scenario("guide"),
+      command_feedback: { command: "sleep 2", explanation: "2 秒待ちます。", status: "running" } }));
+    expect(host.querySelector(".guide-observed-command")?.textContent).toBe("sleep 2");
     act(() => terminal.onReconnect?.());
+    expect(host.querySelector(".guide-observed-command")).toBeNull();
     act(() => terminal.onGuide?.({ accepted: true, output: "", message: "", state: scenario("guide", 1) }));
     await act(async () => resolveState(scenario("guide")));
     expect(command()).toBe("ss -ltnp");

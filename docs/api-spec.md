@@ -74,7 +74,7 @@
 
 接続: `wss://<オリジン>/ws/terminal/{セッションID}`。Cookie 認証、`Origin` が一致しない接続は拒否します。
 
-ナビモードでは、ターミナルで実行したコマンドが現在の手順と一致すると、結果の確認後にテキストフレーム `{"type":"guide","guide":{"state":…,"accepted":…,"output":…,"message":…}}` が届きます。コマンドの画面出力は従来どおりバイナリフレームで受信します。
+ナビモードでは、Bash がコマンドの実行を始めたときと、終了したときにテキストフレーム `{"type":"guide","guide":{"state":…,"accepted":…,"message":…,"command_feedback":…}}` が届きます。`command_feedback` の項目は `command`、`explanation`、`status` (`running`、`passed`、`failed`、`other`) です。終了後は `exit_code` も届きます。`accepted` が `true` のときにナビが次へ進みます。画面出力はバイナリフレームで受信します。
 
 ### クライアント → サーバー（テキストフレーム、JSON）
 

@@ -16,7 +16,7 @@ func guideMarker(g *guideStream, payload string) string {
 func TestGuideStreamKeepsEchoOutsideCommandOutput(t *testing.T) {
 	var commands []string
 	var results []sandbox.ExecResult
-	g := newGuideStream(func(command string, result sandbox.ExecResult) {
+	g := newGuideStream(nil, func(command string, result sandbox.ExecResult) {
 		commands = append(commands, command)
 		results = append(results, result)
 	})
@@ -43,11 +43,16 @@ func TestGuideStreamKeepsEchoOutsideCommandOutput(t *testing.T) {
 }
 
 func TestGuideStreamWaitsForCompletionAndLimitsCapture(t *testing.T) {
+	var started []string
 	var results []sandbox.ExecResult
-	g := newGuideStream(func(_ string, result sandbox.ExecResult) { results = append(results, result) })
+	g := newGuideStream(func(command string) { started = append(started, command) },
+		func(_ string, result sandbox.ExecResult) { results = append(results, result) })
 	start := guideMarker(g, "begin;"+base64.StdEncoding.EncodeToString([]byte("ls")))
 	if output := g.feed([]byte(start)); len(output) != 0 || len(results) != 0 {
 		t.Fatalf("command advanced before completion: %q, %v", output, results)
+	}
+	if len(started) != 1 || started[0] != "ls" {
+		t.Fatalf("command did not report its start before completion: %q", started)
 	}
 	full := []byte(strings.Repeat("x", maxGuideOutput+80))
 	if got := g.feed(full); !bytes.Equal(got, full) {

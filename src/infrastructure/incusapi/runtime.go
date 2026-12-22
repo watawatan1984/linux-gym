@@ -443,7 +443,7 @@ func (s *shell) Read(p []byte) (int, error) {
 		if s.guide != nil {
 			b = s.guide.feed(b)
 			if len(b) == 0 {
-				// The bridge can deliver a command-completion event even
+				// The bridge can deliver a guide event even
 				// when this packet contains only guide markers.
 				return 0, nil
 			}
@@ -491,8 +491,8 @@ func (r *Runtime) Shell(ctx context.Context, ref sandbox.Ref, req sandbox.ShellR
 	env := envMap(append([]string{"TERM=xterm-256color", "LANG=C.UTF-8", "HOME=/home/" + req.User, "USER=" + req.User}, req.Env...))
 	command := []string{"/bin/bash", "-l"}
 	var guide *guideStream
-	if req.OnCommand != nil {
-		guide = newGuideStream(req.OnCommand)
+	if req.OnCommandStart != nil || req.OnCommand != nil {
+		guide = newGuideStream(req.OnCommandStart, req.OnCommand)
 		env["LINUXGYM_GUIDE_TOKEN"] = guide.token
 		command = guidedBashCommand()
 	}

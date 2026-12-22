@@ -82,6 +82,8 @@ type ShellRequest struct {
 	Env     []string
 	Cols    uint16
 	Rows    uint16
+	// OnCommandStart observes the command accepted by Bash before it produces output.
+	OnCommandStart func(command string)
 	// OnCommand observes a completed command in a guided Incus terminal.
 	// It runs while reading the PTY and never executes the command itself.
 	OnCommand func(command string, result ExecResult)

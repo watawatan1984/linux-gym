@@ -29,7 +29,7 @@ export interface ScenarioSummary {
 }
 export interface ScenarioGuideView {
   step: number; total: number; generation: number;
-  current?: { title: string; instruction: string; command: string };
+  current?: { title: string; instruction: string; command: string; meaning?: string };
   completed?: string;
 }
 export interface ScenarioView {
@@ -38,7 +38,19 @@ export interface ScenarioView {
   verified: boolean; quiz?: { question: string; choices: string[] };
   mode: ScenarioMode; guide?: ScenarioGuideView;
 }
-export interface ScenarioGuideResult { state: ScenarioView; accepted: boolean; output: string; message: string }
+export interface ScenarioGuideCommandFeedback {
+  command: string;
+  explanation: string;
+  status: "running" | "passed" | "failed" | "other";
+  exit_code?: number;
+}
+export interface ScenarioGuideResult {
+  state: ScenarioView;
+  accepted: boolean;
+  output: string;
+  message: string;
+  command_feedback?: ScenarioGuideCommandFeedback;
+}
 export interface QuizResult { correct: boolean; correct_index: number; explanation: string }
 
 export interface DictionaryEntry {

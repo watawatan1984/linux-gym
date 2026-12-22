@@ -255,7 +255,8 @@ func (s *Service) ScenarioState(ctx context.Context, user ports.User, id string)
 }
 
 func (s *Service) scenarioView(l session.Session, run ports.ScenarioRun) (ScenarioView, error) {
-	sc, ok := s.catalog.Get().Scenarios[run.ContentID]
+	catalog := s.catalog.Get()
+	sc, ok := catalog.Scenarios[run.ContentID]
 	if !ok {
 		return ScenarioView{}, ErrNotFound
 	}
@@ -263,7 +264,7 @@ func (s *Service) scenarioView(l session.Session, run ports.ScenarioRun) (Scenar
 		Difficulty: sc.Difficulty, Description: sc.Description, Objectives: sc.Objectives, RelatedDocs: sc.RelatedDocs, Verified: run.VerifiedAt != nil}
 	if run.Mode == ScenarioModeGuide {
 		var err error
-		v.Guide, err = scenarioGuideView(run)
+		v.Guide, err = scenarioGuideView(run, catalog.Dictionary)
 		if err != nil {
 			return ScenarioView{}, err
 		}

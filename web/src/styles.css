@@ -285,18 +285,26 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 
 /* ---------- scenario navigation ---------- */
 .guide-mode { background: var(--accent-soft); color: var(--accent); }
-.scenario-guided .terminal-pane { min-height: 192px; }
+.scenario-guided .left { min-height: 0; scrollbar-gutter: stable; }
 .scenario-guide {
-  overflow-y: auto;
-  padding: var(--s4) var(--s5);
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
 }
-.scenario-guide h2 { font-size: var(--fs-md); margin-bottom: var(--s2); }
+.scenario-guide h2 { font-size: var(--fs-lg); margin-bottom: var(--s2); }
 .scenario-guide .guide-position { margin-bottom: var(--s1); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
-.scenario-guide pre { padding: var(--s2) var(--s3); }
-.scenario-guide > .msg, .guide-feedback { margin: var(--s3) 0 0; }
+.scenario-guide pre { padding: var(--s2) var(--s3); border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); background: var(--accent-soft); }
+.scenario-guide .md > :last-child { margin-bottom: var(--s2); }
+.guide-meaning { color: var(--fg-2); }
+.guide-feedback { margin-top: var(--s3); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r2); background: var(--surface-2); }
+.guide-feedback-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0 0 var(--s1); color: var(--muted); font-size: var(--fs-xs); }
+.guide-feedback[data-status="passed"] .guide-feedback-head strong { color: var(--ok); }
+.guide-feedback[data-status="failed"] .guide-feedback-head strong { color: var(--ng); }
+.guide-observed-command { display: block; margin-bottom: var(--s2); padding: 0; white-space: pre-wrap; }
+.guide-feedback > :last-child,
 .guide-feedback .md > :last-child { margin-bottom: 0; }
+.guide-advice { font-weight: 650; }
+.scenario-overview { margin-top: var(--s4); border-top: 1px solid var(--line); }
+.scenario-overview summary { padding: var(--s3) 0; cursor: pointer; font-weight: 650; }
 
 /* ---------- cards: scenarios ---------- */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s4); }
@@ -387,9 +395,12 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
   .panel { padding: var(--s4); border-radius: var(--r2); }
   .search { grid-template-columns: 1fr; }
   .workspace { grid-template-columns: 100%; grid-template-rows: minmax(0, auto) 1fr; }
-  .workspace.scenario-guided { height: auto; min-height: calc(100dvh - var(--header-h)); }
-  .scenario-guided .terminal-pane { flex: none; height: clamp(280px, 50dvh, 460px); }
-  .scenario-guide { padding-inline: var(--s4); }
+  .workspace.scenario-guided { grid-template-rows: minmax(0, min(48dvh, 380px)) minmax(0, 1fr); }
+  .scenario-guided .left { max-height: none; padding: var(--s3) var(--s4); }
+  .scenario-guided .scenario-heading { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-bottom: var(--s3); }
+  .scenario-guided .scenario-heading :is(h1, .chips) { margin-bottom: 0; }
+  .scenario-guide { padding-top: var(--s2); }
+  .scenario-guide h2 { font-size: var(--fs-md); }
   .left { max-height: 42dvh; border-right: none; border-bottom: 1px solid var(--line); padding: var(--s4); }
   .left h1 { font-size: var(--fs-lg); }
   .steps { margin-bottom: var(--s3); }
@@ -400,6 +411,9 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
   .toolbar .sep { display: block; flex-basis: 100%; width: auto; height: 0; margin: 0; background: none; }
   .toolbar > button.primary { flex: 1; }
   .opts li { grid-template-columns: 1fr; gap: 0; }
+}
+@media (max-width: 720px) and (max-height: 590px) {
+  .workspace.scenario-guided { height: auto; grid-template-rows: minmax(0, min(52dvh, 305px)) clamp(270px, 53dvh, 360px); }
 }
 .h-sub { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .06em; color: var(--muted); margin: var(--s5) 0 var(--s2); }
 .objectives { margin: 0 0 var(--s3); padding-left: 1.3em; }

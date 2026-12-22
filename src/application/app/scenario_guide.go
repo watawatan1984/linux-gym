@@ -42,21 +42,31 @@ type ScenarioGuideStepView struct {
 	Title       string `json:"title"`
 	Instruction string `json:"instruction"`
 	Command     string `json:"command"`
+	Meaning     string `json:"meaning"`
 }
 
-// ScenarioGuideResult returns the updated view and the outcome of a submission.
+// ScenarioCommandFeedback describes a command from the guided terminal.
+type ScenarioCommandFeedback struct {
+	Command     string `json:"command"`
+	Explanation string `json:"explanation"`
+	Status      string `json:"status"`
+	ExitCode    *int   `json:"exit_code,omitempty"`
+}
+
+// ScenarioGuideResult returns the updated view and feedback for an attempt.
 type ScenarioGuideResult struct {
-	State    ScenarioView `json:"state"`
-	Accepted bool         `json:"accepted"`
-	Output   string       `json:"output"`
-	Message  string       `json:"message"`
+	State           ScenarioView             `json:"state"`
+	Accepted        bool                     `json:"accepted"`
+	Output          string                   `json:"output"`
+	Message         string                   `json:"message"`
+	CommandFeedback *ScenarioCommandFeedback `json:"command_feedback,omitempty"`
 }
 
 func hasScenarioGuide(sc *content.Scenario) bool {
 	return sc.Status == content.StatusReady && sc.Runtime.Type == content.RuntimeIncus && !sc.Runtime.Privileged && len(scenarioGuideLessons[sc.ID]) > 0
 }
 
-func scenarioGuideView(run ports.ScenarioRun) (*ScenarioGuideView, error) {
+func scenarioGuideView(run ports.ScenarioRun, dictionary []content.DictionaryEntry) (*ScenarioGuideView, error) {
 	steps := scenarioGuideLessons[run.ContentID]
 	if len(steps) == 0 || run.GuideStep < 0 || run.GuideStep > len(steps) {
 		return nil, fmt.Errorf("%w: guide progress is unavailable", ErrInvalidState)
@@ -67,7 +77,8 @@ func scenarioGuideView(run ports.ScenarioRun) (*ScenarioGuideView, error) {
 	}
 	if v.Step < v.Total {
 		current := steps[v.Step]
-		v.Current = &ScenarioGuideStepView{Title: current.Title, Instruction: current.Instruction, Command: current.Command}
+		v.Current = &ScenarioGuideStepView{Title: current.Title, Instruction: current.Instruction,
+			Command: current.Command, Meaning: explainScenarioCommand(current.Command, dictionary)}
 	}
 	return v, nil
 }
@@ -138,8 +149,8 @@ func (s *Service) runningScenarioGuide(ctx context.Context, userID int64, id str
 	return l, run, nil
 }
 
-// observeScenarioGuide evaluates the result already produced by the learner's PTY.
-func (s *Service) observeScenarioGuide(ctx context.Context, userID int64, id string, generation int, command string, res sandbox.ExecResult) (*ScenarioGuideResult, error) {
+// observeScenarioGuide describes a command when Bash starts it and evaluates its result when Bash returns.
+func (s *Service) observeScenarioGuide(ctx context.Context, userID int64, id string, generation int, command string, res *sandbox.ExecResult) (*ScenarioGuideResult, error) {
 	defer s.locks.lock(id)()
 	storeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
@@ -157,12 +168,55 @@ func (s *Service) observeScenarioGuide(ctx context.Context, userID int64, id str
 	if err != nil {
 		return nil, err
 	}
-	if v.Guide.Current == nil || strings.TrimSpace(command) != v.Guide.Current.Command {
+	if v.Verified || v.Guide.Current == nil {
 		return nil, nil
 	}
+	feedback := &ScenarioCommandFeedback{Command: command, Explanation: explainScenarioCommand(command, s.catalog.Get().Dictionary), Status: "running"}
+	out := ScenarioGuideResult{State: v, CommandFeedback: feedback}
+	if res == nil {
+		return &out, nil
+	}
+	feedback.ExitCode = &res.ExitCode
 	current := scenarioGuideLessons[run.ContentID][run.GuideStep]
-	out, err := s.applyScenarioGuideResult(storeCtx, run, v, current, res)
+	if !matchesScenarioCommand(current.Command, command) {
+		feedback.Status = "other"
+		out.Message = fmt.Sprintf("この手順の目的は「%s」です。次のコマンドで確認します。", current.Title)
+		if res.ExitCode != 0 {
+			feedback.Status = "failed"
+			out.Message = scenarioCommandError(*res) + " " + out.Message
+		}
+		return &out, nil
+	}
+	out, err = s.applyScenarioGuideResult(storeCtx, run, v, current, *res)
+	out.CommandFeedback = feedback
+	if out.Accepted {
+		feedback.Status = "passed"
+	} else {
+		if (res.ExitCode == 0 || slices.Contains(current.AcceptExit, res.ExitCode)) && current.OutputContains != "" {
+			out.Message = fmt.Sprintf("出力に「%s」が見つかりません。端末の結果を確認してから、もう一度試します。", current.OutputContains)
+		} else {
+			out.Message = scenarioCommandError(*res)
+		}
+		feedback.Status = "failed"
+	}
 	return &out, err
+}
+
+func scenarioCommandError(result sandbox.ExecResult) string {
+	output := strings.ToLower(string(result.Output))
+	switch {
+	case result.ExitCode == 127:
+		return "コマンドが見つかりません。次のコマンドと名前を見比べてください。"
+	case result.ExitCode == 130:
+		return "コマンドを中断しました。案内中の手順から続けられます。"
+	case result.ExitCode == 126 || strings.Contains(output, "permission denied"):
+		return "権限のため実行できませんでした。コマンドの対象と、見本に sudo が付いているか確認してください。"
+	case strings.Contains(output, "no such file or directory"):
+		return "指定したファイルやディレクトリが見つかりません。パスと現在地を確認してください。"
+	case strings.Contains(output, "unrecognized option") || strings.Contains(output, "invalid option"):
+		return "認識できないオプションがあります。コマンドに付けた記号と文字を見本と見比べてください。"
+	}
+	return "想定した結果と異なります。端末に出たメッセージと、次のコマンドの対象を確認してください。"
 }
 
 // applyScenarioGuideResult checks the current step and persists progress under the session lock.
@@ -181,7 +235,7 @@ func (s *Service) applyScenarioGuideResult(ctx context.Context, run ports.Scenar
 		return ScenarioGuideResult{}, err
 	}
 	var err error
-	out.State.Guide, err = scenarioGuideView(run)
+	out.State.Guide, err = scenarioGuideView(run, s.catalog.Get().Dictionary)
 	out.Accepted = true
 	return out, err
 }

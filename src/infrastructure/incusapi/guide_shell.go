@@ -55,12 +55,13 @@ type guideStream struct {
 	command   string
 	output    []byte
 	truncated bool
+	start     func(string)
 	observe   func(string, sandbox.ExecResult)
 }
 
-func newGuideStream(observe func(string, sandbox.ExecResult)) *guideStream {
+func newGuideStream(start func(string), observe func(string, sandbox.ExecResult)) *guideStream {
 	token := rand.Text()
-	return &guideStream{token: token, prefix: []byte("\x1b]777;" + token + ";"), observe: observe}
+	return &guideStream{token: token, prefix: []byte("\x1b]777;" + token + ";"), start: start, observe: observe}
 }
 
 // feed removes only this shell's markers and preserves the remaining PTY
@@ -121,16 +122,19 @@ func (g *guideStream) frame(frame string) bool {
 		}
 		g.command = strings.TrimSpace(string(command))
 		g.output, g.truncated = nil, false
+		if g.command != "" && g.start != nil {
+			g.start(g.command)
+		}
 		return true
 	case "done":
 		exit, err := strconv.Atoi(value)
 		if err != nil || exit < 0 || exit > 255 {
 			return false
 		}
-		if g.command != "" {
+		if g.command != "" && g.observe != nil {
 			g.observe(g.command, sandbox.ExecResult{ExitCode: exit, Output: g.output, Truncated: g.truncated})
-			g.command, g.output, g.truncated = "", nil, false
 		}
+		g.command, g.output, g.truncated = "", nil, false
 		return true
 	default:
 		return false

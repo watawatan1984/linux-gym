@@ -19,7 +19,7 @@ func (s *Service) OpenTerminal(ctx context.Context, user ports.User, id string, 
 	return s.OpenTerminalWithGuide(ctx, user, id, cols, rows, ip, nil)
 }
 
-// OpenTerminalWithGuide also reports matched command results in a scenario guide.
+// OpenTerminalWithGuide reports command starts and results in a scenario guide.
 func (s *Service) OpenTerminalWithGuide(ctx context.Context, user ports.User, id string, cols, rows uint16, ip string, onGuide func(ScenarioGuideResult)) (sandbox.Shell, error) {
 	l, err := s.ownedSession(ctx, user.ID, id, "")
 	if err != nil {
@@ -42,7 +42,7 @@ func (s *Service) OpenTerminalWithGuide(ctx context.Context, user ports.User, id
 			return nil, err
 		}
 		if run.Mode == ScenarioModeGuide {
-			req.OnCommand = func(command string, result sandbox.ExecResult) {
+			report := func(command string, result *sandbox.ExecResult) {
 				out, err := s.observeScenarioGuide(ctx, user.ID, l.ID, run.GuideGeneration, command, result)
 				if err != nil {
 					s.log.Error("record terminal guide progress", "session", l.ID, "err", err)
@@ -50,6 +50,8 @@ func (s *Service) OpenTerminalWithGuide(ctx context.Context, user ports.User, id
 					onGuide(*out)
 				}
 			}
+			req.OnCommandStart = func(command string) { report(command, nil) }
+			req.OnCommand = func(command string, result sandbox.ExecResult) { report(command, &result) }
 		}
 	}
 	octx, cancel := context.WithTimeout(ctx, 20*time.Second)

@@ -78,7 +78,7 @@ func TestScenarioGuideObservesTerminalResult(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g.shellRequests[0].OnCommand != nil {
+	if g.shellRequests[0].OnCommand != nil || g.shellRequests[0].OnCommandStart != nil {
 		t.Fatal("normal scenario attached a guide observer")
 	}
 	_ = sh.Close()
@@ -100,42 +100,51 @@ func TestScenarioGuideObservesTerminalResult(t *testing.T) {
 	}
 	_ = sh.Close()
 
-	attach := func() func(string, sandbox.ExecResult) {
+	attach := func() sandbox.ShellRequest {
 		t.Helper()
 		sh, err := e.svc.OpenTerminalWithGuide(ctx, e.user, v.SessionID, 80, 24, "", onGuide)
 		if err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = sh.Close() })
-		observer := g.shellRequests[len(g.shellRequests)-1].OnCommand
-		if observer == nil {
+		req := g.shellRequests[len(g.shellRequests)-1]
+		if req.OnCommand == nil || req.OnCommandStart == nil {
 			t.Fatal("guide terminal missing command observer")
 		}
-		return observer
+		return req
 	}
-	observe := attach()
+	terminal := attach()
+	observe := terminal.OnCommand
 	command := v.Guide.Current.Command
+	if v.Guide.Current.Meaning == "" {
+		t.Fatal("current guide step is missing a command explanation")
+	}
+	terminal.OnCommandStart("pwd")
+	if len(results) != 1 || results[0].Accepted || results[0].State.Guide.Step != 0 ||
+		results[0].CommandFeedback.Status != "running" || results[0].CommandFeedback.Command != "pwd" || results[0].CommandFeedback.Explanation == "" {
+		t.Fatalf("missing preliminary guidance: %+v", results)
+	}
 	good := sandbox.ExecResult{ExitCode: 3, Output: []byte("Active: failed\r\n")}
-	observe(command+"; echo extra", good)
-	if len(results) != 0 {
-		t.Fatalf("unrelated command emitted guide result: %+v", results)
+	observe("pwd", sandbox.ExecResult{Output: []byte("/home/ubuntu\r\n")})
+	if len(results) != 2 || results[1].Accepted || results[1].State.Guide.Step != 0 || results[1].CommandFeedback.Status != "other" || results[1].Message == "" {
+		t.Fatalf("unrelated command did not yield a useful response: %+v", results)
 	}
 	failed := sandbox.ExecResult{ExitCode: 127, Output: []byte("command unavailable\r\n")}
 	observe(command, failed)
-	if len(results) != 1 || results[0].Accepted || results[0].State.Guide.Step != 0 || results[0].Output != string(failed.Output) || results[0].Message == "" {
+	if len(results) != 3 || results[2].Accepted || results[2].State.Guide.Step != 0 || results[2].Output != string(failed.Output) || results[2].CommandFeedback.Status != "failed" || !strings.Contains(results[2].Message, "見つかりません") {
 		t.Fatalf("failed execution feedback: %+v", results)
 	}
-	otherTerminal := attach()
+	otherTerminal := attach().OnCommand
 	var observers sync.WaitGroup
-	observers.Go(func() { observe(command, good) })
+	observers.Go(func() { observe("systemctl --no-pager status dojo-api.service", good) })
 	observers.Go(func() { otherTerminal(command, good) })
 	observers.Wait()
-	if len(results) != 2 || !results[1].Accepted || results[1].State.Guide.Step != 1 || results[1].Output != string(good.Output) {
+	if len(results) != 5 || results[3].Accepted == results[4].Accepted || results[3].State.Guide.Step != 1 || results[4].State.Guide.Step != 1 {
 		t.Fatalf("expected nonzero exit did not advance: %+v", results)
 	}
 	observe(command, good)
-	if len(results) != 2 {
-		t.Fatalf("previous command emitted guide result: %+v", results)
+	if len(results) != 6 || results[5].Accepted || results[5].State.Guide.Step != 1 {
+		t.Fatalf("repeating an old command did not stay on the current step: %+v", results)
 	}
 	current, err := e.svc.ScenarioState(ctx, e.user, v.SessionID)
 	if err != nil || current.Guide == nil || current.Guide.Step != 1 {
@@ -145,21 +154,22 @@ func TestScenarioGuideObservesTerminalResult(t *testing.T) {
 	if err != nil || reset.Guide == nil || reset.Guide.Step != 0 || reset.Guide.Generation != v.Guide.Generation+1 {
 		t.Fatalf("reset guide: %+v, %v", reset, err)
 	}
+	terminal.OnCommandStart(command)
 	observe(command, good)
 	current, err = e.svc.ScenarioState(ctx, e.user, v.SessionID)
-	if err != nil || current.Guide == nil || current.Guide.Step != 0 || len(results) != 2 {
+	if err != nil || current.Guide == nil || current.Guide.Step != 0 || len(results) != 6 {
 		t.Fatalf("pre-reset terminal changed new progress: %+v, %v, results %+v", current, err, results)
 	}
-	observe = attach()
+	observe = attach().OnCommand
 	observe(command, good)
-	if len(results) != 3 || !results[2].Accepted || results[2].State.Guide.Generation != reset.Guide.Generation {
+	if len(results) != 7 || !results[6].Accepted || results[6].State.Guide.Generation != reset.Guide.Generation {
 		t.Fatalf("new terminal missing reset generation: %+v", results)
 	}
 	if err := e.svc.EndSession(ctx, e.user.ID, v.SessionID); err != nil {
 		t.Fatal(err)
 	}
-	observe(results[2].State.Guide.Current.Command, sandbox.ExecResult{})
-	if len(results) != 3 {
+	observe(results[6].State.Guide.Current.Command, sandbox.ExecResult{})
+	if len(results) != 7 {
 		t.Fatalf("closed terminal changed finished session: %+v", results)
 	}
 	if len(g.requests) != 0 {
@@ -173,7 +183,7 @@ func TestScenarioGuideTerminalWebSocket(t *testing.T) {
 		guideRuntime: &guideRuntime{fakeRuntime: newFake("incus")},
 		makeShell: func(req sandbox.ShellRequest) sandbox.Shell {
 			r, w := io.Pipe()
-			return &guideRelayShell{input: r, write: w, observe: req.OnCommand, output: output}
+			return &guideRelayShell{input: r, write: w, start: req.OnCommandStart, observe: req.OnCommand, output: output}
 		},
 	}
 	e := newEnv(t, func(d *app.Deps) { d.ScenRT = g })
@@ -218,14 +228,17 @@ func TestScenarioGuideTerminalWebSocket(t *testing.T) {
 	if err := conn.Write(wsCtx, websocket.MessageText, input); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(websocket.MessageBinary); string(got) != output {
-		t.Fatalf("terminal output %q, want %q", got, output)
-	}
 	var event struct {
 		Type  string                  `json:"type"`
 		Guide app.ScenarioGuideResult `json:"guide"`
 	}
-	if err := json.Unmarshal(read(websocket.MessageText), &event); err != nil || event.Type != "guide" || !event.Guide.Accepted || event.Guide.State.Guide == nil || event.Guide.State.Guide.Step != 1 {
+	if err := json.Unmarshal(read(websocket.MessageText), &event); err != nil || event.Type != "guide" || event.Guide.Accepted || event.Guide.CommandFeedback.Status != "running" {
+		t.Fatalf("guide start event: %+v, %v", event, err)
+	}
+	if got := read(websocket.MessageBinary); string(got) != output {
+		t.Fatalf("terminal output %q, want %q", got, output)
+	}
+	if err := json.Unmarshal(read(websocket.MessageText), &event); err != nil || event.Type != "guide" || !event.Guide.Accepted || event.Guide.State.Guide == nil || event.Guide.State.Guide.Step != 1 || event.Guide.CommandFeedback.Status != "passed" {
 		t.Fatalf("guide event: %+v, %v", event, err)
 	}
 }
@@ -233,19 +246,25 @@ func TestScenarioGuideTerminalWebSocket(t *testing.T) {
 type guideRelayShell struct {
 	input   *io.PipeReader
 	write   *io.PipeWriter
+	start   func(string)
 	observe func(string, sandbox.ExecResult)
 	output  string
+	command string
 }
 
 func (s *guideRelayShell) Read(buf []byte) (int, error) {
+	if s.command != "" {
+		s.observe(s.command, sandbox.ExecResult{Output: []byte(s.output)})
+		s.command = ""
+		return copy(buf, s.output), nil
+	}
 	n, err := s.input.Read(buf)
 	if err != nil {
 		return 0, err
 	}
-	if s.observe != nil {
-		s.observe(strings.TrimSpace(string(buf[:n])), sandbox.ExecResult{Output: []byte(s.output)})
-	}
-	return copy(buf, s.output), nil
+	s.command = strings.TrimSpace(string(buf[:n]))
+	s.start(s.command)
+	return 0, nil
 }
 
 func (s *guideRelayShell) Write(p []byte) (int, error)                  { return s.write.Write(p) }
