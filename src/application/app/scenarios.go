@@ -20,11 +20,12 @@ const (
 
 // ScenarioSummary is a list entry.
 type ScenarioSummary struct {
-	ID         string `json:"id"`
-	Category   string `json:"category"`
-	Title      string `json:"title"`
-	Difficulty int    `json:"difficulty"`
-	Available  bool   `json:"available"`
+	ID             string `json:"id"`
+	Category       string `json:"category"`
+	Title          string `json:"title"`
+	Difficulty     int    `json:"difficulty"`
+	Available      bool   `json:"available"`
+	GuideAvailable bool   `json:"guide_available"`
 	// Reason explains why a scenario cannot be started on this host.
 	Reason     string `json:"reason,omitempty"`
 	Status     string `json:"status"`
@@ -33,19 +34,21 @@ type ScenarioSummary struct {
 
 // ScenarioView is the learner-safe view of a running scenario.
 type ScenarioView struct {
-	SessionID    string         `json:"session_id"`
-	Status       string         `json:"status"`
-	ID           string         `json:"id"`
-	Title        string         `json:"title"`
-	Category     string         `json:"category"`
-	Difficulty   int            `json:"difficulty"`
-	Description  string         `json:"description"`
-	Objectives   []string       `json:"objectives"`
-	RelatedDocs  []string       `json:"related_docs"`
-	Hints        []content.Hint `json:"hints"`
-	MaxHintLevel int            `json:"max_hint_level"`
-	Verified     bool           `json:"verified"`
-	Quiz         *QuizView      `json:"quiz,omitempty"`
+	SessionID    string             `json:"session_id"`
+	Status       string             `json:"status"`
+	Mode         string             `json:"mode"`
+	ID           string             `json:"id"`
+	Title        string             `json:"title"`
+	Category     string             `json:"category"`
+	Difficulty   int                `json:"difficulty"`
+	Description  string             `json:"description"`
+	Objectives   []string           `json:"objectives"`
+	RelatedDocs  []string           `json:"related_docs"`
+	Hints        []content.Hint     `json:"hints"`
+	MaxHintLevel int                `json:"max_hint_level"`
+	Verified     bool               `json:"verified"`
+	Quiz         *QuizView          `json:"quiz,omitempty"`
+	Guide        *ScenarioGuideView `json:"guide,omitempty"`
 }
 
 // QuizView hides the answer.
@@ -87,7 +90,7 @@ func (s *Service) ListScenarios(ctx context.Context, userID int64) ([]ScenarioSu
 		ok, why := s.scenarioAvailability(sc)
 		c := comps[sc.ID]
 		out = append(out, ScenarioSummary{ID: sc.ID, Category: string(sc.Category), Title: sc.Title, Difficulty: sc.Difficulty,
-			Available: ok, Reason: why, Status: c.Status, ClearCount: c.ClearCount})
+			Available: ok, GuideAvailable: ok && hasScenarioGuide(sc), Reason: why, Status: c.Status, ClearCount: c.ClearCount})
 	}
 	sortScenarios(out)
 	return out, nil
@@ -103,6 +106,14 @@ func sortScenarios(v []ScenarioSummary) {
 
 // StartScenario provisions an Incus instance for a scenario.
 func (s *Service) StartScenario(ctx context.Context, user ports.User, contentID, ip string) (ScenarioView, error) {
+	return s.StartScenarioWithMode(ctx, user, contentID, ScenarioModeNormal, ip)
+}
+
+// StartScenarioWithMode starts a scenario with the selected learning mode.
+func (s *Service) StartScenarioWithMode(ctx context.Context, user ports.User, contentID, mode, ip string) (ScenarioView, error) {
+	if mode != ScenarioModeNormal && mode != ScenarioModeGuide {
+		return ScenarioView{}, fmt.Errorf("%w: invalid scenario mode", ErrBadRequest)
+	}
 	defer s.locks.lock(userKey(user.ID))()
 	sc, err := s.catalog.Get().Scenario(contentID)
 	if err != nil {
@@ -112,9 +123,12 @@ func (s *Service) StartScenario(ctx context.Context, user ports.User, contentID,
 		s.audit(ctx, &user.ID, "scenario.start", sc.ID, "denied", ip, map[string]any{"reason": why})
 		return ScenarioView{}, fmt.Errorf("%w: %s", ErrFeatureOff, why)
 	}
+	if mode == ScenarioModeGuide && !hasScenarioGuide(sc) {
+		return ScenarioView{}, fmt.Errorf("%w: this scenario has no guide", ErrFeatureOff)
+	}
 	now := s.clock.Now()
 	l, err := s.beginSession(ctx, user.ID, session.ModeScenario, string(sc.Runtime.Type), sc.ID, func(tx ports.Store, l session.Session) error {
-		return tx.InsertScenarioRun(ctx, ports.ScenarioRun{SessionID: l.ID, ContentID: sc.ID, StartedAt: now})
+		return tx.InsertScenarioRun(ctx, ports.ScenarioRun{SessionID: l.ID, ContentID: sc.ID, Mode: mode, StartedAt: now})
 	})
 	if err != nil {
 		return ScenarioView{}, err
@@ -237,13 +251,27 @@ func (s *Service) ScenarioState(ctx context.Context, user ports.User, id string)
 	if err != nil {
 		return ScenarioView{}, err
 	}
+	return s.scenarioView(l, run)
+}
+
+func (s *Service) scenarioView(l session.Session, run ports.ScenarioRun) (ScenarioView, error) {
 	sc, ok := s.catalog.Get().Scenarios[run.ContentID]
 	if !ok {
 		return ScenarioView{}, ErrNotFound
 	}
-	v := ScenarioView{SessionID: l.ID, Status: string(l.Status), ID: sc.ID, Title: sc.Title, Category: string(sc.Category),
-		Difficulty: sc.Difficulty, Description: sc.Description, Objectives: sc.Objectives, RelatedDocs: sc.RelatedDocs,
-		Hints: sc.HintsUpTo(run.MaxHintLevel), MaxHintLevel: run.MaxHintLevel, Verified: run.VerifiedAt != nil}
+	v := ScenarioView{SessionID: l.ID, Status: string(l.Status), Mode: ScenarioModeNormal, ID: sc.ID, Title: sc.Title, Category: string(sc.Category),
+		Difficulty: sc.Difficulty, Description: sc.Description, Objectives: sc.Objectives, RelatedDocs: sc.RelatedDocs, Verified: run.VerifiedAt != nil}
+	if run.Mode == ScenarioModeGuide {
+		var err error
+		v.Guide, err = scenarioGuideView(run)
+		if err != nil {
+			return ScenarioView{}, err
+		}
+		v.Mode = ScenarioModeGuide
+	} else {
+		v.MaxHintLevel = run.MaxHintLevel
+	}
+	v.Hints = sc.HintsUpTo(v.MaxHintLevel)
 	if run.VerifiedAt != nil && run.QuizAnsweredAt == nil {
 		v.Quiz = &QuizView{Question: sc.ReviewQuiz.Question, Choices: sc.ReviewQuiz.Choices}
 	}
@@ -266,6 +294,9 @@ func (s *Service) ScenarioHint(ctx context.Context, user ports.User, id string, 
 	run, err := s.store.ScenarioRun(ctx, l.ID)
 	if err != nil {
 		return ScenarioView{}, err
+	}
+	if run.Mode == ScenarioModeGuide {
+		return ScenarioView{}, fmt.Errorf("%w: hints are unavailable in guide mode", ErrInvalidState)
 	}
 	if level > run.MaxHintLevel+1 {
 		return ScenarioView{}, fmt.Errorf("%w: open level %d first", ErrBadRequest, run.MaxHintLevel+1)
@@ -462,10 +493,26 @@ func (s *Service) ResetScenario(ctx context.Context, user ports.User, id, ip str
 	if err := l.Transition(session.StatusRunning); err != nil {
 		return ScenarioView{}, err
 	}
-	if err := s.store.UpdateLabSession(ctx, l); err != nil {
+	storeCtx, cancelStore := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancelStore()
+	if run.Mode == ScenarioModeGuide {
+		run.GuideStep = 0
+		run.GuideGeneration++
+		run.VerifiedAt, run.QuizAnsweredAt, run.QuizPassed = nil, nil, false
+		err = s.store.WithTx(storeCtx, func(tx ports.Store) error {
+			if err := tx.UpdateScenarioRun(storeCtx, run); err != nil {
+				return err
+			}
+			return tx.UpdateLabSession(storeCtx, l)
+		})
+	} else {
+		err = s.store.UpdateLabSession(storeCtx, l)
+	}
+	if err != nil {
+		s.failSession(l, err)
 		return ScenarioView{}, err
 	}
-	s.audit(ctx, &user.ID, "scenario.reset", sc.ID, "success", ip, map[string]any{"session": l.ID})
-	s.touch(ctx, l.ID)
-	return s.ScenarioState(ctx, user, id)
+	s.audit(storeCtx, &user.ID, "scenario.reset", sc.ID, "success", ip, map[string]any{"session": l.ID})
+	s.touch(storeCtx, l.ID)
+	return s.scenarioView(l, run)
 }

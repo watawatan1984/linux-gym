@@ -22,14 +22,23 @@ export interface VerifyResult { passed: boolean; output: string; truncated: bool
 export interface DrillVerify extends VerifyResult { state: DrillView }
 
 export interface Hint { level: number; text: string }
+export type ScenarioMode = "normal" | "guide";
 export interface ScenarioSummary {
   id: string; category: string; title: string; difficulty: number; available: boolean; reason?: string; status: string; clear_count: number;
+  guide_available: boolean;
+}
+export interface ScenarioGuideView {
+  step: number; total: number; generation: number;
+  current?: { title: string; instruction: string; command: string };
+  completed?: string;
 }
 export interface ScenarioView {
   session_id: string; status: string; id: string; title: string; category: string; difficulty: number;
   description: string; objectives: string[]; related_docs: string[]; hints: Hint[]; max_hint_level: number;
   verified: boolean; quiz?: { question: string; choices: string[] };
+  mode: ScenarioMode; guide?: ScenarioGuideView;
 }
+export interface ScenarioGuideResult { state: ScenarioView; accepted: boolean; output: string; message: string }
 export interface QuizResult { correct: boolean; correct_index: number; explanation: string }
 
 export interface DictionaryEntry {
@@ -87,9 +96,11 @@ export const api = {
   drillSkip: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/skip`),
   drillReset: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/reset`),
   scenarios: () => request<{ scenarios: ScenarioSummary[]; enabled: boolean }>("GET", "/api/scenarios"),
-  startScenario: (cid: string) => request<ScenarioView>("POST", `/api/scenarios/${encodeURIComponent(cid)}/start`),
+  startScenario: (cid: string, mode: ScenarioMode) => request<ScenarioView>("POST", `/api/scenarios/${encodeURIComponent(cid)}/start`, { mode }),
   scenarioState: (id: string) => request<ScenarioView>("GET", `/api/scenarios/sessions/${encodeURIComponent(id)}`),
   scenarioHint: (id: string, level: number) => request<ScenarioView>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/hint`, { level }),
+  scenarioGuide: (id: string, step: number, command: string, generation: number) =>
+    request<ScenarioGuideResult>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/guide`, { step, command, generation }),
   scenarioVerify: (id: string) => request<{ result: VerifyResult; state: ScenarioView }>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/verify`),
   scenarioQuiz: (id: string, choice: number) => request<QuizResult>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/quiz`, { choice }),
   scenarioReset: (id: string) => request<ScenarioView>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/reset`),

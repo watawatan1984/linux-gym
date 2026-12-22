@@ -119,6 +119,7 @@ func (s *Server) table() []routeDef {
 		usr("GET /api/scenarios", s.listScenarios),
 		usr("POST /api/scenarios/{contentId}/start", s.startScenario),
 		usr("GET /api/scenarios/sessions/{id}", s.scenarioState),
+		usr("POST /api/scenarios/sessions/{id}/guide", s.scenarioGuide),
 		usr("POST /api/scenarios/sessions/{id}/hint", s.scenarioHint),
 		usr("POST /api/scenarios/sessions/{id}/verify", s.scenarioVerify),
 		usr("POST /api/scenarios/sessions/{id}/quiz", s.scenarioQuiz),

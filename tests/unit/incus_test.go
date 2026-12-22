@@ -24,6 +24,7 @@ type fakeIncus struct {
 	requests  []string
 	bodies    map[string]map[string]any
 	lastStdin string
+	omitExit  bool
 	srv       *httptest.Server
 }
 
@@ -80,7 +81,7 @@ func (f *fakeIncus) handle(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 	case strings.HasSuffix(p, "/wait"):
 		md := map[string]any{}
-		if strings.Contains(p, "op-exec") {
+		if strings.Contains(p, "op-exec") && !f.omitExit {
 			md["return"] = 7
 			if cmd, _ := f.bodies["POST /1.0/instances/lg-b/exec"]["command"].([]any); len(cmd) > 0 && strings.Contains(strings.Join(toStrings(cmd), " "), "is-system-running") {
 				md["return"] = 0
@@ -261,4 +262,16 @@ func toStrings(v []any) []string {
 		out[i], _ = x.(string)
 	}
 	return out
+}
+
+func TestIncusExecRequiresExitStatus(t *testing.T) {
+	f := newFakeIncus(t)
+	f.mu.Lock()
+	f.omitExit = true
+	f.mu.Unlock()
+	rt := incusapi.NewWithClient(f.srv.Client(), f.srv.URL, "linuxgym", "default")
+	_, err := rt.Exec(ctx, sandbox.Ref{Name: "lg-b"}, sandbox.ExecRequest{Cmd: []string{"/usr/bin/true"}, Timeout: time.Second})
+	if err == nil || !strings.Contains(err.Error(), "no exit status") {
+		t.Fatalf("exec with unknown exit status returned %v", err)
+	}
 }

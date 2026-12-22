@@ -56,9 +56,10 @@
 | POST | `/api/drills/sessions/{id}/answer` | `{"content_id":"現在の問題ID"}` → `{"content_id","answer"}`。表示だけを行い、SRS 上はヒントを使用した扱い。問題が切り替わっている場合は 409 |
 | POST | `/api/drills/sessions/{id}/skip` | スキップ（ボックス 1 に戻る） |
 | POST | `/api/drills/sessions/{id}/reset` | 今の問題の環境をやり直す |
-| GET | `/api/scenarios` | シナリオ一覧と、使えない場合の理由 |
-| POST | `/api/scenarios/{contentId}/start` | シナリオを開始 |
-| GET | `/api/scenarios/sessions/{id}` | 進行状況 |
+| GET | `/api/scenarios` | シナリオ一覧と、使えない場合の理由。ナビ教材の有無は `guide_available` |
+| POST | `/api/scenarios/{contentId}/start` | `{"mode":"normal"}` または `{"mode":"guide"}` で開始。空のリクエストは通常モード |
+| GET | `/api/scenarios/sessions/{id}` | 進行状況。ナビモードでは現在の手順、手順番号、リセット世代、直前の手順の解説を含む |
+| POST | `/api/scenarios/sessions/{id}/guide` | `{"step":0,"generation":0,"command":"…"}`。現在の見本と照合し、学習環境で実行。`accepted`、`output`、`message`、更新後の `state` を返す |
 | POST | `/api/scenarios/sessions/{id}/hint` | `{"level":1..3}`。順番に開く必要がある |
 | POST | `/api/scenarios/sessions/{id}/verify` | 採点。合格でクイズへ |
 | POST | `/api/scenarios/sessions/{id}/quiz` | `{"choice":n}`。正解で完了・環境を破棄 |

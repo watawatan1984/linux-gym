@@ -431,8 +431,9 @@ func (s *Store) UpsertProgress(ctx context.Context, uid int64, p srs.Progress) e
 // ---- scenarios ----
 
 func (s *Store) InsertScenarioRun(ctx context.Context, r ports.ScenarioRun) error {
-	_, err := s.q.ExecContext(ctx, `INSERT INTO scenario_runs(session_id,content_id,started_at,max_hint_level,verified_at,quiz_answered_at,quiz_passed) VALUES(?,?,?,?,?,?,?)`,
-		r.SessionID, r.ContentID, ts(r.StartedAt), r.MaxHintLevel, nullTS(r.VerifiedAt), nullTS(r.QuizAnsweredAt), b2i(r.QuizPassed))
+	_, err := s.q.ExecContext(ctx, `INSERT INTO scenario_runs(session_id,content_id,started_at,max_hint_level,verified_at,quiz_answered_at,quiz_passed,mode,guide_step,guide_generation)
+		VALUES(?,?,?,?,?,?,?,COALESCE(NULLIF(?,''),'normal'),?,?)`,
+		r.SessionID, r.ContentID, ts(r.StartedAt), r.MaxHintLevel, nullTS(r.VerifiedAt), nullTS(r.QuizAnsweredAt), b2i(r.QuizPassed), r.Mode, r.GuideStep, r.GuideGeneration)
 	return err
 }
 
@@ -441,8 +442,8 @@ func (s *Store) ScenarioRun(ctx context.Context, sid string) (ports.ScenarioRun,
 	var st string
 	var v, q sql.NullString
 	var qp int
-	err := s.q.QueryRowContext(ctx, `SELECT session_id,content_id,started_at,max_hint_level,verified_at,quiz_answered_at,quiz_passed FROM scenario_runs WHERE session_id=?`, sid).
-		Scan(&r.SessionID, &r.ContentID, &st, &r.MaxHintLevel, &v, &q, &qp)
+	err := s.q.QueryRowContext(ctx, `SELECT session_id,content_id,started_at,max_hint_level,verified_at,quiz_answered_at,quiz_passed,mode,guide_step,guide_generation FROM scenario_runs WHERE session_id=?`, sid).
+		Scan(&r.SessionID, &r.ContentID, &st, &r.MaxHintLevel, &v, &q, &qp, &r.Mode, &r.GuideStep, &r.GuideGeneration)
 	if err != nil {
 		return r, notFound(err)
 	}
@@ -451,8 +452,8 @@ func (s *Store) ScenarioRun(ctx context.Context, sid string) (ports.ScenarioRun,
 }
 
 func (s *Store) UpdateScenarioRun(ctx context.Context, r ports.ScenarioRun) error {
-	_, err := s.q.ExecContext(ctx, `UPDATE scenario_runs SET max_hint_level=?, verified_at=?, quiz_answered_at=?, quiz_passed=? WHERE session_id=?`,
-		r.MaxHintLevel, nullTS(r.VerifiedAt), nullTS(r.QuizAnsweredAt), b2i(r.QuizPassed), r.SessionID)
+	_, err := s.q.ExecContext(ctx, `UPDATE scenario_runs SET max_hint_level=?, verified_at=?, quiz_answered_at=?, quiz_passed=?, guide_step=?, guide_generation=? WHERE session_id=?`,
+		r.MaxHintLevel, nullTS(r.VerifiedAt), nullTS(r.QuizAnsweredAt), b2i(r.QuizPassed), r.GuideStep, r.GuideGeneration, r.SessionID)
 	return err
 }
 

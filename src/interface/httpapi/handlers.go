@@ -283,7 +283,14 @@ func (s *Server) startScenario(w http.ResponseWriter, r *http.Request, p app.Pri
 		writeError(w, http.StatusBadRequest, "bad_request", "invalid scenario id")
 		return
 	}
-	v, err := s.svc.StartScenario(r.Context(), p.User, id, s.clientIP(r))
+	var in struct {
+		Mode string `json:"mode"`
+	}
+	in.Mode = app.ScenarioModeNormal
+	if r.ContentLength != 0 && !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.StartScenarioWithMode(r.Context(), p.User, id, in.Mode, s.clientIP(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -298,6 +305,27 @@ func (s *Server) scenarioState(w http.ResponseWriter, r *http.Request, p app.Pri
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) scenarioGuide(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		Step       *int   `json:"step"`
+		Command    string `json:"command"`
+		Generation *int   `json:"generation"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	if in.Step == nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "missing guide step")
+		return
+	}
+	res, err := s.svc.SubmitScenarioGuide(r.Context(), p.User, r.PathValue("id"), *in.Step, in.Command, in.Generation)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (s *Server) scenarioHint(w http.ResponseWriter, r *http.Request, p app.Principal) {

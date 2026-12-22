@@ -283,6 +283,26 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 .keybar { display: flex; gap: var(--s1); padding: var(--s2) var(--s3); flex-wrap: wrap; border-top: 1px solid #26262c; background: #15161b; }
 .keybar button { min-height: 32px; padding: 0 var(--s3); font: 500 var(--fs-xs)/1 var(--mono); background: #1d1e24; color: #e6e6e9; border-color: #3a3a42; }
 
+/* ---------- scenario navigation ---------- */
+.guide-mode { background: var(--accent-soft); color: var(--accent); }
+.scenario-guided .terminal-pane { min-height: 192px; }
+.scenario-guide {
+  overflow-y: auto;
+  padding: var(--s4) var(--s5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.scenario-guide h2 { font-size: var(--fs-md); margin-bottom: var(--s2); }
+.scenario-guide .guide-position { margin-bottom: var(--s1); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
+.scenario-guide pre { padding: var(--s2) var(--s3); }
+.scenario-guide label { display: block; margin-bottom: var(--s1); font-size: var(--fs-sm); font-weight: 600; }
+.guide-input-row { display: flex; gap: var(--s2); }
+.guide-input-row input { min-width: 0; font-family: var(--mono); }
+.scenario-guide > .msg, .guide-feedback { margin: var(--s3) 0 0; }
+.guide-feedback > p { margin-bottom: var(--s1); font-size: var(--fs-sm); font-weight: 600; }
+.guide-output { max-height: min(18dvh, 10em); overflow: auto; }
+.guide-feedback .md > :last-child { margin-bottom: 0; }
+
 /* ---------- cards: scenarios ---------- */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s4); }
 .card { display: flex; flex-direction: column; gap: var(--s2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r3); padding: var(--s5); box-shadow: var(--shadow); transition: border-color var(--t1) var(--ease); }
@@ -291,6 +311,8 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 .card .meta { display: flex; gap: var(--s3); flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); }
 .card .reason { font-size: var(--fs-sm); color: var(--muted); margin: 0; }
 .card .foot { margin-top: auto; padding-top: var(--s3); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.card .scenario-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.scenario-actions button { min-height: 44px; padding-inline: var(--s2); }
 
 /* ---------- dictionary ---------- */
 .search { display: grid; grid-template-columns: 1fr 200px; gap: var(--s2); margin-bottom: var(--s5); }
@@ -370,6 +392,9 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
   .panel { padding: var(--s4); border-radius: var(--r2); }
   .search { grid-template-columns: 1fr; }
   .workspace { grid-template-columns: 100%; grid-template-rows: minmax(0, auto) 1fr; }
+  .workspace.scenario-guided { height: auto; min-height: calc(100dvh - var(--header-h)); }
+  .scenario-guided .terminal-pane { flex: none; height: clamp(280px, 50dvh, 460px); }
+  .scenario-guide { padding-inline: var(--s4); }
   .left { max-height: 42dvh; border-right: none; border-bottom: 1px solid var(--line); padding: var(--s4); }
   .left h1 { font-size: var(--fs-lg); }
   .steps { margin-bottom: var(--s3); }

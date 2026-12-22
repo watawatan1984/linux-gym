@@ -414,10 +414,15 @@ func (r *Runtime) Exec(ctx context.Context, ref sandbox.Ref, req sandbox.ExecReq
 		return sandbox.ExecResult{}, err
 	}
 	var md struct {
-		Return int `json:"return"`
+		Return *int `json:"return"`
 	}
-	_ = json.Unmarshal(op.Metadata, &md)
-	return sandbox.ExecResult{ExitCode: md.Return, Output: out.Bytes(), Truncated: truncated}, nil
+	if err := json.Unmarshal(op.Metadata, &md); err != nil {
+		return sandbox.ExecResult{}, fmt.Errorf("exec result: %w", err)
+	}
+	if md.Return == nil {
+		return sandbox.ExecResult{}, errors.New("exec result contains no exit status")
+	}
+	return sandbox.ExecResult{ExitCode: *md.Return, Output: out.Bytes(), Truncated: truncated}, nil
 }
 
 type shell struct {

@@ -77,13 +77,16 @@ type DrillItem struct {
 
 // ScenarioRun is per-session scenario state.
 type ScenarioRun struct {
-	SessionID      string
-	ContentID      string
-	StartedAt      time.Time
-	MaxHintLevel   int
-	VerifiedAt     *time.Time
-	QuizAnsweredAt *time.Time
-	QuizPassed     bool
+	SessionID       string
+	ContentID       string
+	Mode            string
+	GuideStep       int
+	GuideGeneration int
+	StartedAt       time.Time
+	MaxHintLevel    int
+	VerifiedAt      *time.Time
+	QuizAnsweredAt  *time.Time
+	QuizPassed      bool
 }
 
 // ScenarioCompletion is the per-user aggregate for a scenario.
