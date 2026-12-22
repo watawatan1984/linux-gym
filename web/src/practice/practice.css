@@ -4,7 +4,21 @@
   padding: 0;
 }
 
-.practice-cards h4, .practice-guide h2 {
+.practice-cards > .card {
+  gap: var(--s3);
+  overflow-wrap: anywhere;
+}
+
+.practice-cards > .card > :is(h4, p) {
+  margin: 0;
+}
+
+.practice-cards > .card > button {
+  margin-top: auto;
+  min-height: 44px;
+}
+
+.practice-guide h2 {
   margin-top: 0;
 }
 
