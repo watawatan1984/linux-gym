@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -77,19 +78,9 @@ func (s *Service) SubmitScenarioGuide(ctx context.Context, user ports.User, id s
 		return ScenarioGuideResult{}, fmt.Errorf("%w: invalid guide step or generation", ErrBadRequest)
 	}
 	defer s.locks.lock(id)()
-	l, err := s.ownedSession(ctx, user.ID, id, session.ModeScenario)
+	l, run, err := s.runningScenarioGuide(ctx, user.ID, id)
 	if err != nil {
 		return ScenarioGuideResult{}, err
-	}
-	if err := requireRunning(l); err != nil {
-		return ScenarioGuideResult{}, err
-	}
-	run, err := s.store.ScenarioRun(ctx, l.ID)
-	if err != nil {
-		return ScenarioGuideResult{}, err
-	}
-	if run.Mode != ScenarioModeGuide || l.RuntimeType != string(content.RuntimeIncus) {
-		return ScenarioGuideResult{}, fmt.Errorf("%w: guide mode is unavailable in this session", ErrInvalidState)
 	}
 	v, err := s.scenarioView(l, run)
 	if err != nil {
@@ -126,8 +117,58 @@ func (s *Service) SubmitScenarioGuide(ctx context.Context, user ports.User, id s
 	// Persist the outcome even when command execution consumed its full budget.
 	storeCtx, cancelStore := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancelStore()
-	defer s.touch(storeCtx, l.ID)
-	out.Output = string(res.Output)
+	return s.applyScenarioGuideResult(storeCtx, run, v, current, res)
+}
+
+func (s *Service) runningScenarioGuide(ctx context.Context, userID int64, id string) (session.Session, ports.ScenarioRun, error) {
+	l, err := s.ownedSession(ctx, userID, id, session.ModeScenario)
+	if err != nil {
+		return l, ports.ScenarioRun{}, err
+	}
+	if err := requireRunning(l); err != nil {
+		return l, ports.ScenarioRun{}, err
+	}
+	run, err := s.store.ScenarioRun(ctx, l.ID)
+	if err != nil {
+		return l, run, err
+	}
+	if run.Mode != ScenarioModeGuide || l.RuntimeType != string(content.RuntimeIncus) {
+		return l, run, fmt.Errorf("%w: guide mode is unavailable in this session", ErrInvalidState)
+	}
+	return l, run, nil
+}
+
+// observeScenarioGuide evaluates the result already produced by the learner's PTY.
+func (s *Service) observeScenarioGuide(ctx context.Context, userID int64, id string, generation int, command string, res sandbox.ExecResult) (*ScenarioGuideResult, error) {
+	defer s.locks.lock(id)()
+	storeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	l, run, err := s.runningScenarioGuide(storeCtx, userID, id)
+	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrInvalidState) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if generation != run.GuideGeneration {
+		return nil, nil
+	}
+	v, err := s.scenarioView(l, run)
+	if err != nil {
+		return nil, err
+	}
+	if v.Guide.Current == nil || strings.TrimSpace(command) != v.Guide.Current.Command {
+		return nil, nil
+	}
+	current := scenarioGuideLessons[run.ContentID][run.GuideStep]
+	out, err := s.applyScenarioGuideResult(storeCtx, run, v, current, res)
+	return &out, err
+}
+
+// applyScenarioGuideResult checks the current step and persists progress under the session lock.
+func (s *Service) applyScenarioGuideResult(ctx context.Context, run ports.ScenarioRun, state ScenarioView, current scenarioGuideStep, res sandbox.ExecResult) (ScenarioGuideResult, error) {
+	defer s.touch(ctx, run.SessionID)
+	out := ScenarioGuideResult{State: state, Output: string(res.Output)}
 	if res.Truncated {
 		out.Output += "\n…（残りの出力は省略しました）"
 	}
@@ -136,9 +177,10 @@ func (s *Service) SubmitScenarioGuide(ctx context.Context, user ports.User, id s
 		return out, nil
 	}
 	run.GuideStep++
-	if err := s.store.UpdateScenarioRun(storeCtx, run); err != nil {
+	if err := s.store.UpdateScenarioRun(ctx, run); err != nil {
 		return ScenarioGuideResult{}, err
 	}
+	var err error
 	out.State.Guide, err = scenarioGuideView(run)
 	out.Accepted = true
 	return out, err

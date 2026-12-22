@@ -82,6 +82,9 @@ type ShellRequest struct {
 	Env     []string
 	Cols    uint16
 	Rows    uint16
+	// OnCommand observes a completed command in a guided Incus terminal.
+	// It runs while reading the PTY and never executes the command itself.
+	OnCommand func(command string, result ExecResult)
 }
 
 // Shell is an attached PTY. Read returns raw terminal output; Write sends

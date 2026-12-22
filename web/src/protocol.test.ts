@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backoff, encode, isTerminalClose, parseStatus, wsURL, VirtualKeys, CloseCodes } from "./terminal/protocol";
+import { backoff, encode, isTerminalClose, parseServerMessage, wsURL, VirtualKeys, CloseCodes } from "./terminal/protocol";
 
 describe("terminal protocol", () => {
   it("builds ws/wss URLs from the page origin", () => {
@@ -9,10 +9,14 @@ describe("terminal protocol", () => {
   it("encodes client messages as JSON", () => {
     expect(JSON.parse(encode({ type: "resize", cols: 120, rows: 40 }))).toEqual({ type: "resize", cols: 120, rows: 40 });
   });
-  it("parses only known status frames", () => {
-    expect(parseStatus('{"type":"status","state":"connected"}')).toEqual({ type: "status", state: "connected" });
-    expect(parseStatus('{"type":"other"}')).toBeNull();
-    expect(parseStatus("not json")).toBeNull();
+  it("parses known terminal messages and ignores malformed or unknown messages", () => {
+    const guide = { accepted: true, output: "", message: "", state: { guide: { generation: 0, step: 1 } } };
+    expect(parseServerMessage('{"type":"status","state":"connected"}')).toEqual({ type: "status", state: "connected" });
+    expect(parseServerMessage('{"type":"pong"}')).toEqual({ type: "pong" });
+    expect(parseServerMessage(JSON.stringify({ type: "guide", guide }))).toEqual({ type: "guide", guide });
+    expect(parseServerMessage('{"type":"guide"}')).toBeNull();
+    expect(parseServerMessage('{"type":"other"}')).toBeNull();
+    expect(parseServerMessage("not json")).toBeNull();
   });
   it("does not reconnect after fatal close codes", () => {
     expect(isTerminalClose(CloseCodes.unauthorized)).toBe(true);

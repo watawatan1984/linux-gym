@@ -8,10 +8,8 @@ import { Level } from "../components/Level";
 import { navigate } from "../router";
 import { errorText } from "../util";
 
-type GuideFeedback = Omit<ScenarioGuideResult, "state"> & { step: number };
-
 export function ScenarioPlay({ id }: { id: string }) {
-  const [v, setV] = useState<ScenarioView | null>(null);
+  const [{ view: v, guideMessage }, setScenario] = useState<{ view: ScenarioView | null; guideMessage: string }>({ view: null, guideMessage: "" });
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [quiz, setQuiz] = useState<QuizResult | null>(null);
   const [err, setErr] = useState("");
@@ -20,10 +18,10 @@ export function ScenarioPlay({ id }: { id: string }) {
   const [gen, setGen] = useState(0);
   const [conn, setConn] = useState<ConnState>("connecting");
   const [drawer, setDrawer] = useState(false);
-  const [feedback, setFeedback] = useState<GuideFeedback | null>(null);
   const toggle = useCallback(() => setDrawer((o) => !o), []);
+  const setV = useCallback((view: ScenarioView) => setScenario({ view, guideMessage: "" }), []);
   useDictionaryHotkey(toggle);
-  useEffect(() => { api.scenarioState(id).then(setV).catch((e) => setErr(errorText(e))); }, [id]);
+  useEffect(() => { api.scenarioState(id).then(setV).catch((e) => setErr(errorText(e))); }, [id, setV]);
   const run = async (label: string, fn: () => Promise<void>) => {
     if (running.current) return;
     running.current = true;
@@ -34,20 +32,23 @@ export function ScenarioPlay({ id }: { id: string }) {
   const guided = v?.mode === "guide";
   const guide = guided ? v?.guide : undefined;
   const guideIncomplete = guided && (!guide || guide.step < guide.total);
-  const runGuideStep = () => {
-    if (!guide?.current) return;
-    const { step, generation, current } = guide;
-    void run("実行中…", async () => {
-      setFeedback(null);
-      try {
-        const { state, ...attempt } = await api.scenarioGuide(id, step, current.command, generation);
-        setV(state);
-        setFeedback({ ...attempt, step });
-      } catch (e) {
-        setFeedback({ step, accepted: false, output: "", message: errorText(e) });
-      }
+  const applyGuideState = useCallback((state: ScenarioView, guideMessage = "") => {
+    setScenario((previous) => {
+      const { view } = previous;
+      const current = view?.guide;
+      const next = state.guide;
+      if (!current || !next || view.verified || view.session_id !== state.session_id ||
+        current.generation !== next.generation || next.step < current.step) return previous;
+      if (next.step === current.step && !guideMessage) return previous;
+      return { view: state, guideMessage };
     });
-  };
+  }, []);
+  const onGuide = useCallback(({ state, accepted, message }: ScenarioGuideResult) => {
+    applyGuideState(state, accepted ? "" : message);
+  }, [applyGuideState]);
+  const onReconnect = useCallback(() => {
+    void api.scenarioState(id).then(applyGuideState).catch(() => { /* keep the last known guide state */ });
+  }, [id, applyGuideState]);
 
   if (!v) return <main className="page">{err ? <p className="msg error" role="alert">{err}</p> : <p className="app-loading" role="status">読み込み中…</p>}</main>;
   if (quiz) {
@@ -96,7 +97,6 @@ export function ScenarioPlay({ id }: { id: string }) {
           <button type="button" disabled={!!busy} onClick={() => run("リセット中…", async () => {
             setV(await api.scenarioReset(id));
             setResult(null);
-            setFeedback(null);
             setGen((g) => g + 1);
           })}>環境リセット</button>
           <span className="sep hide-sm" />
@@ -112,9 +112,8 @@ export function ScenarioPlay({ id }: { id: string }) {
                 <p className="guide-position">手順 {guide.step + 1} / {guide.total}</p>
                 <h2 id="scenario-guide-title">{guide.current.title}</h2>
                 <Markdown text={guide.current.instruction} />
-                <pre id="scenario-guide-command"><code>{guide.current.command}</code></pre>
-                <button type="button" className="primary guide-run" disabled={!!busy} onClick={runGuideStep}
-                  aria-describedby="scenario-guide-command">{busy === "実行中…" ? busy : "このコマンドを実行"}</button>
+                <p>下のターミナルでコマンドを入力し、Enter を押してください。</p>
+                <pre><code>{guide.current.command}</code></pre>
               </>
             ) : (
               <>
@@ -122,26 +121,17 @@ export function ScenarioPlay({ id }: { id: string }) {
                 {!v.verified && <p>「採点する」で復旧を確認します。</p>}
               </>
             )}
-            {feedback && !feedback.accepted && <p className="msg error" role="alert">{feedback.message}</p>}
-            {(feedback?.accepted || feedback?.output || guide.completed) && (
-              <div className="guide-feedback">
-                {feedback && (feedback.accepted || feedback.output) && (
-                  <>
-                    <p id="scenario-guide-output">手順 {feedback.step + 1} の実行結果</p>
-                    <pre className="guide-output" aria-labelledby="scenario-guide-output" tabIndex={0}>{feedback.output || "出力なし"}</pre>
-                  </>
-                )}
-                {guide.completed && (
-                  <div role="status">
-                    <p className="guide-position">手順 {guide.step} で分かったこと</p>
-                    <Markdown text={guide.completed} />
-                  </div>
-                )}
+            {guideMessage && <p className="msg error" role="alert">{guideMessage}</p>}
+            {guide.completed && (
+              <div className="guide-feedback" role="status">
+                <p className="guide-position">手順 {guide.step} で分かったこと</p>
+                <Markdown text={guide.completed} />
               </div>
             )}
           </section>
         )}
-        <TerminalPane sessionId={id} generation={gen} onState={setConn} />
+        <TerminalPane sessionId={id} generation={gen} onState={setConn}
+          onGuide={guided ? onGuide : undefined} onReconnect={guided ? onReconnect : undefined} />
       </section>
       <DictionaryDrawer open={drawer} onClose={() => setDrawer(false)} />
     </main>

@@ -99,8 +99,6 @@ export const api = {
   startScenario: (cid: string, mode: ScenarioMode) => request<ScenarioView>("POST", `/api/scenarios/${encodeURIComponent(cid)}/start`, { mode }),
   scenarioState: (id: string) => request<ScenarioView>("GET", `/api/scenarios/sessions/${encodeURIComponent(id)}`),
   scenarioHint: (id: string, level: number) => request<ScenarioView>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/hint`, { level }),
-  scenarioGuide: (id: string, step: number, command: string, generation: number) =>
-    request<ScenarioGuideResult>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/guide`, { step, command, generation }),
   scenarioVerify: (id: string) => request<{ result: VerifyResult; state: ScenarioView }>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/verify`),
   scenarioQuiz: (id: string, choice: number) => request<QuizResult>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/quiz`, { choice }),
   scenarioReset: (id: string) => request<ScenarioView>("POST", `/api/scenarios/sessions/${encodeURIComponent(id)}/reset`),

@@ -5,8 +5,20 @@ import { api, type ScenarioGuideResult, type ScenarioMode, type ScenarioView } f
 import { ScenarioPlay } from "./ScenarioPlay";
 import { Scenarios } from "./Scenarios";
 
+const terminal = vi.hoisted(() => ({
+  onGuide: undefined as ((result: ScenarioGuideResult) => void) | undefined,
+  onReconnect: undefined as (() => void) | undefined,
+}));
 vi.mock("../components/TerminalPane", () => ({
-  TerminalPane: ({ generation }: { generation: number }) => <div data-terminal-generation={generation} />,
+  TerminalPane: ({ generation, onGuide, onReconnect }: {
+    generation: number;
+    onGuide?: (result: ScenarioGuideResult) => void;
+    onReconnect?: () => void;
+  }) => {
+    terminal.onGuide = onGuide;
+    terminal.onReconnect = onReconnect;
+    return <div data-terminal-generation={generation} />;
+  },
 }));
 
 function scenario(mode: ScenarioMode, step = 0, generation = 0): ScenarioView {
@@ -31,6 +43,8 @@ describe("scenario modes", () => {
 
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    terminal.onGuide = undefined;
+    terminal.onReconnect = undefined;
     window.history.replaceState({}, "", "/scenarios");
     host = document.createElement("div");
     document.body.append(host);
@@ -78,39 +92,35 @@ describe("scenario modes", () => {
     expect(host.querySelector("[data-terminal-generation]")).not.toBeNull();
     expect(button("採点する").disabled).toBe(false);
     expect(host.querySelector(".scenario-guide")).toBeNull();
+    expect(terminal.onReconnect).toBeUndefined();
   });
 
-  it("runs the displayed command on click, retains the step on rejection, and blocks repeat submissions", async () => {
+  it("shows a single instruction and advances on terminal guide events", async () => {
     vi.spyOn(api, "scenarioState").mockResolvedValue(scenario("guide"));
-    let resolveGuide!: (result: ScenarioGuideResult) => void;
-    const guide = vi.spyOn(api, "scenarioGuide").mockImplementationOnce(() => new Promise((resolve) => { resolveGuide = resolve; }));
-    guide.mockResolvedValueOnce({ accepted: true, message: "", output: "Active: failed", state: scenario("guide", 1) });
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
     await act(async () => root.render(<ScenarioPlay id="session" />));
 
     expect(host.textContent).toContain("ナビモード");
     expect(host.textContent).not.toContain("通常モードのヒント");
     expect(host.textContent).not.toContain("ss -ltnp");
+    expect(command()).toBe("systemctl status dojo-api --no-pager");
     expect(button("採点する").disabled).toBe(true);
-    expect(button("このコマンドを実行").disabled).toBe(false);
-    expect(host.querySelector(".scenario-guide input")).toBeNull();
-    expect(guide).not.toHaveBeenCalled();
+    expect(host.querySelector(".scenario-guide :is(button, input, textarea, [contenteditable])")).toBeNull();
+    expect(host.querySelector("[data-terminal-generation='0']")).not.toBeNull();
+    expect(terminal.onGuide).toBeTypeOf("function");
 
-    await act(async () => {
-      const run = button("このコマンドを実行");
-      run.click();
-      run.click();
-    });
-    expect(guide).toHaveBeenCalledExactlyOnceWith("session", 0, "systemctl status dojo-api --no-pager", 0);
-    await act(async () => resolveGuide({ accepted: false, output: "", message: "想定した結果が得られませんでした。", state: scenario("guide") }));
+    act(() => terminal.onGuide?.({ accepted: false, output: "", message: "想定した結果が得られませんでした。", state: scenario("guide") }));
 
     expect(command()).toBe("systemctl status dojo-api --no-pager");
     expect(host.querySelector("[role=alert]")?.textContent).toContain("想定した結果が得られませんでした。");
 
-    await act(async () => button("このコマンドを実行").click());
+    act(() => terminal.onGuide?.({ accepted: true, message: "", output: "Active: failed", state: scenario("guide", 1) }));
     expect(command()).toBe("ss -ltnp");
-    expect(host.textContent).toContain("Active: failed");
     expect(host.textContent).toContain("サービスの起動失敗を示します。");
     expect(host.querySelector("[role=alert]")).toBeNull();
+    expect(host.querySelector("[data-terminal-generation='0']")).not.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("restores progress from the server and clears feedback on environment reset", async () => {
@@ -119,14 +129,37 @@ describe("scenario modes", () => {
     await act(async () => root.render(<ScenarioPlay id="session" />));
     expect(command()).toBe("ss -ltnp");
     expect(host.textContent).toContain("サービスの起動失敗を示します。");
+    act(() => terminal.onGuide?.({ accepted: false, output: "", message: "前の環境でのエラー", state: scenario("guide", 1) }));
+    expect(host.querySelector("[role=alert]")?.textContent).toBe("前の環境でのエラー");
 
     await act(async () => button("環境リセット").click());
+    act(() => terminal.onGuide?.({ accepted: true, output: "", message: "", state: scenario("guide", 2) }));
 
     expect(reset).toHaveBeenCalledExactlyOnceWith("session");
     expect(command()).toBe("systemctl status dojo-api --no-pager");
-    expect(button("このコマンドを実行").disabled).toBe(false);
+    expect(host.querySelector("[role=alert]")).toBeNull();
     expect(host.textContent).not.toContain("サービスの起動失敗を示します。");
     expect(host.querySelector("[data-terminal-generation='1']")).not.toBeNull();
+  });
+
+  it("recovers missed guide progress on reconnect and keeps newer terminal updates", async () => {
+    let resolveState!: (view: ScenarioView) => void;
+    const getState = vi.spyOn(api, "scenarioState")
+      .mockResolvedValueOnce(scenario("guide"))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveState = resolve; }))
+      .mockResolvedValueOnce(scenario("guide", 2));
+    await act(async () => root.render(<ScenarioPlay id="session" />));
+    expect(getState).toHaveBeenCalledTimes(1);
+
+    act(() => terminal.onReconnect?.());
+    act(() => terminal.onGuide?.({ accepted: true, output: "", message: "", state: scenario("guide", 1) }));
+    await act(async () => resolveState(scenario("guide")));
+    expect(command()).toBe("ss -ltnp");
+
+    await act(async () => terminal.onReconnect?.());
+    expect(getState).toHaveBeenCalledTimes(3);
+    expect(command()).toBeUndefined();
+    expect(button("採点する").disabled).toBe(false);
   });
 
   it("reuses grading and the quiz once the guide is complete", async () => {

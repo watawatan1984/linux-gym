@@ -4,13 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/coder/websocket"
 	"github.com/watawatan1984/linux-gym/src/application/app"
 	"github.com/watawatan1984/linux-gym/src/domain/sandbox"
+	"github.com/watawatan1984/linux-gym/src/interface/httpapi"
 )
 
 type guideRuntime struct {
@@ -19,6 +26,20 @@ type guideRuntime struct {
 	requests []sandbox.ExecRequest
 	refs     []sandbox.Ref
 	result   sandbox.ExecResult
+}
+
+type guideTerminalRuntime struct {
+	*guideRuntime
+	shellRequests []sandbox.ShellRequest
+	makeShell     func(sandbox.ShellRequest) sandbox.Shell
+}
+
+func (g *guideTerminalRuntime) Shell(_ context.Context, _ sandbox.Ref, req sandbox.ShellRequest) (sandbox.Shell, error) {
+	if g.makeShell != nil {
+		return g.makeShell(req), nil
+	}
+	g.shellRequests = append(g.shellRequests, req)
+	return &fakeShell{}, nil
 }
 
 func (g *guideRuntime) Exec(ctx context.Context, ref sandbox.Ref, req sandbox.ExecRequest) (sandbox.ExecResult, error) {
@@ -31,6 +52,205 @@ func (g *guideRuntime) Exec(ctx context.Context, ref sandbox.Ref, req sandbox.Ex
 	g.refs = append(g.refs, ref)
 	return g.result, nil
 }
+
+func TestScenarioGuideObservesTerminalResult(t *testing.T) {
+	const id = "ub-04-port-conflict"
+	g := &guideTerminalRuntime{guideRuntime: &guideRuntime{fakeRuntime: newFake("incus")}}
+	e := newEnv(t, func(d *app.Deps) {
+		d.ScenRT = g
+		cat := d.Catalog.Get()
+		fixture := *cat.Scenarios["ub-01-disk-full"]
+		fixture.ID = id
+		cat.Scenarios[id] = &fixture
+	})
+	var resultMu sync.Mutex
+	var results []app.ScenarioGuideResult
+	onGuide := func(result app.ScenarioGuideResult) {
+		resultMu.Lock()
+		defer resultMu.Unlock()
+		results = append(results, result)
+	}
+	normal, err := e.svc.StartScenario(ctx, e.user, id, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sh, err := e.svc.OpenTerminalWithGuide(ctx, e.user, normal.SessionID, 80, 24, "", onGuide)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.shellRequests[0].OnCommand != nil {
+		t.Fatal("normal scenario attached a guide observer")
+	}
+	_ = sh.Close()
+
+	v, err := e.svc.StartScenarioWithMode(ctx, e.user, id, app.ScenarioModeGuide, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob := e.newUser(t, "bob")
+	if _, err := e.svc.OpenTerminalWithGuide(ctx, bob, v.SessionID, 80, 24, "", onGuide); !errors.Is(err, app.ErrNotFound) || len(g.shellRequests) != 1 {
+		t.Fatalf("another user's terminal attached: %v, requests %d", err, len(g.shellRequests))
+	}
+	sh, err = e.svc.OpenTerminal(ctx, e.user, v.SessionID, 80, 24, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.shellRequests[1].OnCommand != nil {
+		t.Fatal("legacy terminal attached a guide observer")
+	}
+	_ = sh.Close()
+
+	attach := func() func(string, sandbox.ExecResult) {
+		t.Helper()
+		sh, err := e.svc.OpenTerminalWithGuide(ctx, e.user, v.SessionID, 80, 24, "", onGuide)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = sh.Close() })
+		observer := g.shellRequests[len(g.shellRequests)-1].OnCommand
+		if observer == nil {
+			t.Fatal("guide terminal missing command observer")
+		}
+		return observer
+	}
+	observe := attach()
+	command := v.Guide.Current.Command
+	good := sandbox.ExecResult{ExitCode: 3, Output: []byte("Active: failed\r\n")}
+	observe(command+"; echo extra", good)
+	if len(results) != 0 {
+		t.Fatalf("unrelated command emitted guide result: %+v", results)
+	}
+	failed := sandbox.ExecResult{ExitCode: 127, Output: []byte("command unavailable\r\n")}
+	observe(command, failed)
+	if len(results) != 1 || results[0].Accepted || results[0].State.Guide.Step != 0 || results[0].Output != string(failed.Output) || results[0].Message == "" {
+		t.Fatalf("failed execution feedback: %+v", results)
+	}
+	otherTerminal := attach()
+	var observers sync.WaitGroup
+	observers.Go(func() { observe(command, good) })
+	observers.Go(func() { otherTerminal(command, good) })
+	observers.Wait()
+	if len(results) != 2 || !results[1].Accepted || results[1].State.Guide.Step != 1 || results[1].Output != string(good.Output) {
+		t.Fatalf("expected nonzero exit did not advance: %+v", results)
+	}
+	observe(command, good)
+	if len(results) != 2 {
+		t.Fatalf("previous command emitted guide result: %+v", results)
+	}
+	current, err := e.svc.ScenarioState(ctx, e.user, v.SessionID)
+	if err != nil || current.Guide == nil || current.Guide.Step != 1 {
+		t.Fatalf("successful progress was not persisted: %+v, %v", current, err)
+	}
+	reset, err := e.svc.ResetScenario(ctx, e.user, v.SessionID, "")
+	if err != nil || reset.Guide == nil || reset.Guide.Step != 0 || reset.Guide.Generation != v.Guide.Generation+1 {
+		t.Fatalf("reset guide: %+v, %v", reset, err)
+	}
+	observe(command, good)
+	current, err = e.svc.ScenarioState(ctx, e.user, v.SessionID)
+	if err != nil || current.Guide == nil || current.Guide.Step != 0 || len(results) != 2 {
+		t.Fatalf("pre-reset terminal changed new progress: %+v, %v, results %+v", current, err, results)
+	}
+	observe = attach()
+	observe(command, good)
+	if len(results) != 3 || !results[2].Accepted || results[2].State.Guide.Generation != reset.Guide.Generation {
+		t.Fatalf("new terminal missing reset generation: %+v", results)
+	}
+	if err := e.svc.EndSession(ctx, e.user.ID, v.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	observe(results[2].State.Guide.Current.Command, sandbox.ExecResult{})
+	if len(results) != 3 {
+		t.Fatalf("closed terminal changed finished session: %+v", results)
+	}
+	if len(g.requests) != 0 {
+		t.Fatalf("terminal observer re-ran a command: %+v", g.requests)
+	}
+}
+
+func TestScenarioGuideTerminalWebSocket(t *testing.T) {
+	const output = "HTTP/1.1 500 Internal Server Error\r\n"
+	g := &guideTerminalRuntime{
+		guideRuntime: &guideRuntime{fakeRuntime: newFake("incus")},
+		makeShell: func(req sandbox.ShellRequest) sandbox.Shell {
+			r, w := io.Pipe()
+			return &guideRelayShell{input: r, write: w, observe: req.OnCommand, output: output}
+		},
+	}
+	e := newEnv(t, func(d *app.Deps) { d.ScenRT = g })
+	v, err := e.svc.StartScenarioWithMode(ctx, e.user, "ub-01-disk-full", app.ScenarioModeGuide, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	login, err := e.svc.Login(ctx, e.user.Username, "correct-horse-battery", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	origin, _ := url.Parse("https://dojo.example.ts.net")
+	srv := httptest.NewServer(httpapi.New(httpapi.Options{Service: e.svc, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Origin: origin, SecureCookie: true}))
+	defer srv.Close()
+	wsCtx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(wsCtx, srv.URL+"/ws/terminal/"+v.SessionID, &websocket.DialOptions{
+		HTTPHeader: http.Header{"Origin": {origin.String()}, "Cookie": {"__Host-lg_session=" + login.Token}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.CloseNow()
+	read := func(want websocket.MessageType) []byte {
+		t.Helper()
+		typ, data, err := conn.Read(wsCtx)
+		if err != nil || typ != want {
+			t.Fatalf("frame type %d, want %d: %s, %v", typ, want, data, err)
+		}
+		return data
+	}
+	if err := conn.Write(wsCtx, websocket.MessageText, []byte(`{"type":"resize","cols":80,"rows":24}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(websocket.MessageText); !strings.Contains(string(got), `"state":"connected"`) {
+		t.Fatalf("missing connected status: %s", got)
+	}
+	input, err := json.Marshal(map[string]string{"type": "input", "data": v.Guide.Current.Command + "\r"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Write(wsCtx, websocket.MessageText, input); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(websocket.MessageBinary); string(got) != output {
+		t.Fatalf("terminal output %q, want %q", got, output)
+	}
+	var event struct {
+		Type  string                  `json:"type"`
+		Guide app.ScenarioGuideResult `json:"guide"`
+	}
+	if err := json.Unmarshal(read(websocket.MessageText), &event); err != nil || event.Type != "guide" || !event.Guide.Accepted || event.Guide.State.Guide == nil || event.Guide.State.Guide.Step != 1 {
+		t.Fatalf("guide event: %+v, %v", event, err)
+	}
+}
+
+type guideRelayShell struct {
+	input   *io.PipeReader
+	write   *io.PipeWriter
+	observe func(string, sandbox.ExecResult)
+	output  string
+}
+
+func (s *guideRelayShell) Read(buf []byte) (int, error) {
+	n, err := s.input.Read(buf)
+	if err != nil {
+		return 0, err
+	}
+	if s.observe != nil {
+		s.observe(strings.TrimSpace(string(buf[:n])), sandbox.ExecResult{Output: []byte(s.output)})
+	}
+	return copy(buf, s.output), nil
+}
+
+func (s *guideRelayShell) Write(p []byte) (int, error)                  { return s.write.Write(p) }
+func (s *guideRelayShell) Resize(context.Context, uint16, uint16) error { return nil }
+func (s *guideRelayShell) Close() error                                 { return s.input.Close() }
 
 func TestScenarioGuidePersistsOnlyConfirmedProgress(t *testing.T) {
 	const id = "ub-04-port-conflict"
