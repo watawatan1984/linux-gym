@@ -149,7 +149,7 @@ var scenarioGuideLessons = map[string][]scenarioGuideStep{
 		{
 			Title:          "次の掃除予定を確認する",
 			Instruction:    "タイマー一覧で次の実行時刻と、起動するサービスを見ます。",
-			Command:        `systemctl --no-pager list-timers dojo-sess-clean.timer`,
+			Command:        `systemctl --no-pager --full list-timers dojo-sess-clean.timer`,
 			OutputContains: "dojo-sess-clean.service",
 			Explanation:    "NEXT に次回の予定があり、ACTIVATES に dojo-sess-clean.service が出ていれば、次の掃除が予約されています。",
 		},
@@ -490,7 +490,7 @@ var scenarioGuideLessons = map[string][]scenarioGuideStep{
 		{
 			Title:          "次回の実行時刻を確認する",
 			Instruction:    "NEXT の時刻と、ACTIVATES に表示されるサービス名を見ます。",
-			Command:        `systemctl --no-pager list-timers dojo-backup.timer`,
+			Command:        `systemctl --no-pager --full list-timers dojo-backup.timer`,
 			OutputContains: "dojo-backup.service",
 			Explanation:    "NEXT の 02:00 は演習サーバーの時刻での次回予定です。ACTIVATES が dojo-backup.service であれば、毎日の予約で修正したミラー処理が起動します。",
 		},
