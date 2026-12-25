@@ -136,9 +136,9 @@ jobs:
         run: |
           shopt -s nullglob
           scripts/ci/print-files.sh "$LINUXGYM_UI_DIR"/shots/*.png
-          # Baselines written by this run (missing ones) and the diffs of failed comparisons.
+          # Baselines written by this run (missing ones) and, for failed comparisons, the new screen (the next baseline) and the diff.
           git status --porcelain --untracked-files=all tests/browser/__screenshots__ | awk '{ print $2 }' | xargs -r scripts/ci/print-files.sh
-          scripts/ci/print-files.sh tests/browser/test-results/*/*-diff.png
+          scripts/ci/print-files.sh tests/browser/test-results/*/*-actual.png tests/browser/test-results/*/*-diff.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
