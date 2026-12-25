@@ -34,7 +34,7 @@ verify_script: |
   W=/workspace
   R=$W/repo; g(){ sudo -u ubuntu -H git -C "$R" "$@"; }
   [ "$(g rev-list --count HEAD)" = 4 ] || ng "打ち消すコミットが追加されていません（履歴は残したまま足します）。"
-  g log --format=%s | grep -qx "Enable beta" || ng "元のコミットが履歴から消えています。"
+  g log --format=%s | grep -x "Enable beta" >/dev/null || ng "元のコミットが履歴から消えています。"
   [ "$(cat $R/beta)" = off ] && ok "push 済みの変更は、reset ではなく revert で戻します。"
   ng "beta の内容が元に戻っていません。"
 solution_script: |

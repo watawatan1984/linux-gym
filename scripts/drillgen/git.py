@@ -41,7 +41,7 @@ G("log-last-message", "最新のコミットのメッセージを調べる", 1, 
   "`/workspace/repo` の **最新のコミットのメッセージ**（1行目）を `/workspace/answer.txt` に書いてください。",
   repo("echo 1 > a; ci 'Add form'; echo 2 > a; ci 'Validate email'; echo 3 > a; ci 'Raise upload limit'\n"),
   answer_is("echo Raise upload limit", "git log --oneline なら1行ずつ並びます。"),
-  "cd repo && git log -1 --format=%s > ../answer.txt", "cd repo && git log --reverse --format=%s | head -n 1 > ../answer.txt", "`git log` の一番上が最新です。")
+  "cd repo && git log -1 --format=%s > ../answer.txt", "cd repo && git log --format=%s | tail -n 1 > ../answer.txt", "`git log` の一番上が最新です。")
 G("switch-create", "ブランチを作って移る", 1, 25,
   "`/workspace/repo` で、新しいブランチ `feature/search` を作り、そのブランチに移ってください。",
   repo("echo a > a; ci first\n"),
@@ -141,7 +141,7 @@ G("delete-merged-branch", "取り込み済みのブランチを消す", 2, 40,
 G("revert-commit", "公開済みのコミットを打ち消す", 2, 60,
   "`/workspace/repo` の最新のコミット `Enable beta` を、履歴を書き換えずに **打ち消すコミットを追加して** 取り消してください。",
   repo("echo off > beta; ci first; echo x > x; ci second; echo on > beta; ci 'Enable beta'\n"),
-  V + '[ "$(g rev-list --count HEAD)" = 4 ] || ng "打ち消すコミットが追加されていません（履歴は残したまま足します）。"\ng log --format=%s | grep -qx "Enable beta" || ng "元のコミットが履歴から消えています。"\n[ "$(cat $R/beta)" = off ] && ok "push 済みの変更は、reset ではなく revert で戻します。"\nng "beta の内容が元に戻っていません。"',
+  V + '[ "$(g rev-list --count HEAD)" = 4 ] || ng "打ち消すコミットが追加されていません（履歴は残したまま足します）。"\ng log --format=%s | grep -x "Enable beta" >/dev/null || ng "元のコミットが履歴から消えています。"\n[ "$(cat $R/beta)" = off ] && ok "push 済みの変更は、reset ではなく revert で戻します。"\nng "beta の内容が元に戻っていません。"',
   "cd repo && git revert --no-edit HEAD", "cd repo && git reset -q --hard HEAD~1", "revert は、逆の変更を新しいコミットにします。")
 G("reset-soft", "コミットだけを取り消して変更は残す", 2, 60,
   "`/workspace/repo` の最新のコミットを取り消してください。**変更の内容はステージに載ったまま** 残します（まだ push していません）。",
@@ -212,4 +212,4 @@ G("log-search-string", "その文字列を入れたコミットを探す", 3, 12
   "`/workspace/repo` の `app.py` にある `RETRY_LIMIT` という文字列を **最初に追加したコミットのメッセージ** を `/workspace/answer.txt` に書いてください。",
   repo("echo 'x=1' > app.py; ci init; echo 'y=2' >> app.py; ci 'Add y'; echo 'RETRY_LIMIT=5' >> app.py; ci 'Handle flaky API'; sed -i 's/x=1/x=3/' app.py; ci 'Tune x'; echo z >> app.py; ci 'Add z'\n"),
   answer_is("echo Handle flaky API", "-S は、その文字列の数が変わったコミットだけを出します。"),
-  "cd repo && git log -S RETRY_LIMIT --reverse --format=%s | head -n 1 > ../answer.txt", "cd repo && git log --format=%s | head -n 1 > ../answer.txt", "git log に -S 文字列 を付けます。")
+  "cd repo && git log -S RETRY_LIMIT --format=%s | tail -n 1 > ../answer.txt", "cd repo && git log -1 --format=%s > ../answer.txt", "git log に -S 文字列 を付けます。")

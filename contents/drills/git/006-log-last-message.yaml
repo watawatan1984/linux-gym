@@ -49,7 +49,7 @@ wrong_script: |
   set -euo pipefail
   sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
   cd /workspace
-  cd repo && git log --reverse --format=%s | head -n 1 > ../answer.txt
+  cd repo && git log --format=%s | tail -n 1 > ../answer.txt
   LEARNER
 hints:
   - "`git log` の一番上が最新です。"

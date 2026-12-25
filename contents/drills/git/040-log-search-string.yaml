@@ -10,7 +10,7 @@ prompt: |
 answer: |
   端末で実行します。
 
-      cd repo && git log -S RETRY_LIMIT --reverse --format=%s | head -n 1 > ../answer.txt
+      cd repo && git log -S RETRY_LIMIT --format=%s | tail -n 1 > ../answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail
@@ -42,15 +42,15 @@ solution_script: |
   set -euo pipefail
   sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
   cd /workspace
-  cd repo && git log -S RETRY_LIMIT --reverse --format=%s | head -n 1 > ../answer.txt
+  cd repo && git log -S RETRY_LIMIT --format=%s | tail -n 1 > ../answer.txt
   LEARNER
 wrong_script: |
   #!/usr/bin/env bash
   set -euo pipefail
   sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
   cd /workspace
-  cd repo && git log --format=%s | head -n 1 > ../answer.txt
+  cd repo && git log -1 --format=%s > ../answer.txt
   LEARNER
 hints:
   - "git log に -S 文字列 を付けます。"
-  - "`cd repo && git log -S RETRY_LIMIT --reverse --format=%s | head -n 1 > ../answer.txt`"
+  - "`cd repo && git log -S RETRY_LIMIT --format=%s | tail -n 1 > ../answer.txt`"

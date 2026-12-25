@@ -100,3 +100,21 @@ func TestEverydayCommandsAreCovered(t *testing.T) {
 		}
 	}
 }
+
+// TestScriptsDoNotCloseThePipeOnGit: git log writes commit by commit, so
+// "git log | grep -q" or "| head" ends it with SIGPIPE now and then, and
+// under pipefail the drill then fails for no reason the learner can see.
+func TestScriptsDoNotCloseThePipeOnGit(t *testing.T) {
+	cat, err := contentfs.Load(os.DirFS("../../contents"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := regexp.MustCompile(`\b(git|g)( -C \S+)? (log|reflog|show|diff)\b[^|\n]*\|\s*(grep -[a-zA-Z]*q|head)`)
+	for id, d := range cat.Drills {
+		for _, s := range []string{d.SetupScript, d.VerifyScript, d.SolutionScript, d.WrongScript} {
+			if m := bad.FindString(s); m != "" {
+				t.Errorf("%s: %s", id, m)
+			}
+		}
+	}
+}
