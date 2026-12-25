@@ -1,0 +1,240 @@
+id: "drill-nano-042"
+category: "nano"
+title: "文字を検索して移動する（^W）"
+difficulty: 1
+core: true
+estimated_seconds: 45
+related_docs: ["nano-search-replace"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/my.cnf` は長いファイルです。`^W` で `max_connections` を探し、値を `151` から `300` に変えて保存してください。
+answer: |
+  端末で実行します。
+
+      nano my.cnf
+
+  1. `Ctrl+W` を押し、`max_connections` と入力して `Enter` を押します。
+
+  2. `End` で行末へ移り、`Backspace` で `151` を消して `300` と入力します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/my.cnf)"
+  cat > /workspace/my.cnf <<'DOJO_EOF'
+  opt_1=1
+  opt_2=2
+  opt_3=3
+  opt_4=4
+  opt_5=5
+  opt_6=6
+  opt_7=7
+  opt_8=8
+  opt_9=9
+  opt_10=10
+  opt_11=11
+  opt_12=12
+  opt_13=13
+  opt_14=14
+  opt_15=15
+  opt_16=16
+  opt_17=17
+  opt_18=18
+  opt_19=19
+  opt_20=20
+  opt_21=21
+  opt_22=22
+  opt_23=23
+  opt_24=24
+  opt_25=25
+  opt_26=26
+  opt_27=27
+  opt_28=28
+  opt_29=29
+  opt_30=30
+  opt_31=31
+  opt_32=32
+  opt_33=33
+  opt_34=34
+  opt_35=35
+  opt_36=36
+  opt_37=37
+  opt_38=38
+  opt_39=39
+  opt_40=40
+  opt_41=41
+  opt_42=42
+  opt_43=43
+  opt_44=44
+  opt_45=45
+  opt_46=46
+  opt_47=47
+  opt_48=48
+  opt_49=49
+  max_connections=151
+  opt_50=50
+  opt_51=51
+  opt_52=52
+  opt_53=53
+  opt_54=54
+  opt_55=55
+  opt_56=56
+  opt_57=57
+  opt_58=58
+  opt_59=59
+  opt_60=60
+  opt_61=61
+  opt_62=62
+  opt_63=63
+  opt_64=64
+  opt_65=65
+  opt_66=66
+  opt_67=67
+  opt_68=68
+  opt_69=69
+  opt_70=70
+  opt_71=71
+  opt_72=72
+  opt_73=73
+  opt_74=74
+  opt_75=75
+  opt_76=76
+  opt_77=77
+  opt_78=78
+  opt_79=79
+  opt_80=80
+  opt_81=81
+  opt_82=82
+  opt_83=83
+  opt_84=84
+  opt_85=85
+  opt_86=86
+  opt_87=87
+  opt_88=88
+  opt_89=89
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/my.cnf ] || ng "/workspace/my.cnf がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  opt_1=1
+  opt_2=2
+  opt_3=3
+  opt_4=4
+  opt_5=5
+  opt_6=6
+  opt_7=7
+  opt_8=8
+  opt_9=9
+  opt_10=10
+  opt_11=11
+  opt_12=12
+  opt_13=13
+  opt_14=14
+  opt_15=15
+  opt_16=16
+  opt_17=17
+  opt_18=18
+  opt_19=19
+  opt_20=20
+  opt_21=21
+  opt_22=22
+  opt_23=23
+  opt_24=24
+  opt_25=25
+  opt_26=26
+  opt_27=27
+  opt_28=28
+  opt_29=29
+  opt_30=30
+  opt_31=31
+  opt_32=32
+  opt_33=33
+  opt_34=34
+  opt_35=35
+  opt_36=36
+  opt_37=37
+  opt_38=38
+  opt_39=39
+  opt_40=40
+  opt_41=41
+  opt_42=42
+  opt_43=43
+  opt_44=44
+  opt_45=45
+  opt_46=46
+  opt_47=47
+  opt_48=48
+  opt_49=49
+  max_connections=300
+  opt_50=50
+  opt_51=51
+  opt_52=52
+  opt_53=53
+  opt_54=54
+  opt_55=55
+  opt_56=56
+  opt_57=57
+  opt_58=58
+  opt_59=59
+  opt_60=60
+  opt_61=61
+  opt_62=62
+  opt_63=63
+  opt_64=64
+  opt_65=65
+  opt_66=66
+  opt_67=67
+  opt_68=68
+  opt_69=69
+  opt_70=70
+  opt_71=71
+  opt_72=72
+  opt_73=73
+  opt_74=74
+  opt_75=75
+  opt_76=76
+  opt_77=77
+  opt_78=78
+  opt_79=79
+  opt_80=80
+  opt_81=81
+  opt_82=82
+  opt_83=83
+  opt_84=84
+  opt_85=85
+  opt_86=86
+  opt_87=87
+  opt_88=88
+  opt_89=89
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/my.cnf; then rm -f "$exp"; ok "Alt+W で次の一致に移れます。"; fi
+  rm -f "$exp"
+  ng "my.cnf の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/^max_connections=.*/max_connections=300/' /workspace/my.cnf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/^max_connections=.*/max_connections=30/' /workspace/my.cnf
+  LEARNER
+hints:
+  - "`Ctrl+W` の後に探す文字を入れて Enter です。"
+  - "`Ctrl+W` → `max_conn` → `Enter`"

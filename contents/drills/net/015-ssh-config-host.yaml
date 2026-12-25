@@ -1,0 +1,58 @@
+id: "drill-net-015"
+category: "net"
+title: "SSH の接続先に短い名前を付ける"
+difficulty: 2
+core: true
+estimated_seconds: 90
+related_docs: []
+prompt: |
+  `ssh web1` だけで `ubuntu@127.0.0.1` のポート 2222 に入れるように、`~/.ssh/config` を作ってください。
+answer: |
+  端末で実行します。
+
+      printf 'Host web1\n  HostName 127.0.0.1\n  Port 2222\n  User ubuntu\n' > ~/.ssh/config
+      ssh web1 hostname
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'SSHD_SETUP'
+  mkdir -p ~/.sshd ~/.ssh ~/remote; chmod 700 ~/.ssh ~/.sshd
+  ssh-keygen -q -t ed25519 -N '' -f ~/.sshd/host
+  ssh-keygen -q -t ed25519 -N '' -C learner -f ~/.ssh/id_ed25519
+  cp ~/.ssh/id_ed25519.pub ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys
+  echo "[127.0.0.1]:2222 $(cut -d' ' -f1,2 ~/.sshd/host.pub)" > ~/.ssh/known_hosts
+  printf '%s\n' 'Port 2222' 'ListenAddress 127.0.0.1' "HostKey $HOME/.sshd/host" 'UsePAM no' "PidFile $HOME/.sshd/pid" 'PasswordAuthentication no' 'StrictModes no' 'Subsystem sftp internal-sftp' > ~/.sshd/config
+  setsid /usr/sbin/sshd -f ~/.sshd/config -E ~/.sshd/log </dev/null >/dev/null 2>&1
+  SSHD_SETUP
+  for _ in $(seq 50); do ss -ltn | grep -q ":2222 " && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /home/ubuntu/.ssh/config ] || ng "~/.ssh/config がありません。"
+  [ "$(sudo -u ubuntu -H ssh -o BatchMode=yes web1 echo hi </dev/null 2>/dev/null)" = hi ] && ok "scp や rsync でも同じ名前が使えます。"
+  ng "ssh web1 で接続できません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf 'Host web1\n  HostName 127.0.0.1\n  Port 2222\n  User ubuntu\n' > ~/.ssh/config
+  ssh web1 hostname
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf 'Host web1\n  HostName 127.0.0.1\n  User ubuntu\n' > ~/.ssh/config
+  LEARNER
+hints:
+  - "Host / HostName / Port / User の4行を書きます。"
+  - "`printf 'Host web1\\n  HostName 127.0.0.1\\n  Port 2222\\n  User ubuntu\\n' > ~/.ssh/config`、`ssh web1 hostname`"

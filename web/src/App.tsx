@@ -6,17 +6,20 @@ import { Dashboard } from "./pages/Dashboard";
 import { Scenarios } from "./pages/Scenarios";
 import { Dictionary } from "./pages/Dictionary";
 import { Account, ForcePasswordChange } from "./pages/Account";
-import { IconBook, IconCase, IconHome, IconTheme, IconUser, Logo } from "./icons";
+import { IconBook, IconCase, IconHome, IconTerminal, IconTheme, IconUser, Logo } from "./icons";
 import { applyTheme, nextTheme, readTheme, themeLabel, type Theme } from "./theme";
 
-// The terminal (xterm.js) is most of the JavaScript: load it only on the
-// screens that have one, so sign-in and the dashboard stay light.
+// Load workspace code on demand so sign-in and the dashboard stay light.
 const DrillPlay = lazy(() => import("./pages/DrillPlay").then((m) => ({ default: m.DrillPlay })));
 const ScenarioPlay = lazy(() => import("./pages/ScenarioPlay").then((m) => ({ default: m.ScenarioPlay })));
 const Sandbox = lazy(() => import("./pages/Sandbox").then((m) => ({ default: m.Sandbox })));
+const Practice = lazy(() => import("./pages/Practice").then((m) => ({ default: m.Practice })));
+const Reflex = lazy(() => import("./pages/Reflex").then((m) => ({ default: m.Reflex })));
+const PracticePlay = lazy(() => import("./pages/Practice").then((m) => ({ default: m.PracticePlay })));
 
 const tabs: [string, string, () => ReactNode][] = [
   ["/", "ダッシュボード", IconHome],
+  ["/practice", "基礎練習", IconTerminal],
   ["/scenarios", "シナリオ", IconCase],
   ["/dictionary", "辞書", IconBook],
   ["/me", "マイページ", IconUser],
@@ -48,11 +51,14 @@ export function App() {
   let focus = true; // a terminal screen
   let m: Record<string, string> | null;
   if ((m = match("/drills/:id", path))) page = <DrillPlay key={m.id} id={m.id!} />;
+  else if ((m = match("/practice/:lessonId/:sessionId", path))) page = <PracticePlay key={path} lessonId={m.lessonId!} sessionId={m.sessionId!} />;
   else if ((m = match("/scenarios/play/:id", path))) page = <ScenarioPlay key={m.id} id={m.id!} />;
   else if ((m = match("/sandbox/:id", path))) page = <Sandbox id={m.id!} />;
   else {
     focus = false;
-    if (match("/scenarios", path)) page = <Scenarios />;
+    if ((m = match("/reflex", path) ?? match("/reflex/:level", path))) page = <Reflex asked={m.level} />;
+    else if (match("/practice", path)) page = <Practice />;
+    else if (match("/scenarios", path)) page = <Scenarios />;
     else if (match("/dictionary", path)) page = <Dictionary />;
     else if (match("/me", path)) page = <Account user={user} onChanged={setUser} />;
     else page = <Dashboard />;

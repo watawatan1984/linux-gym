@@ -1,0 +1,59 @@
+id: "drill-nano-044"
+category: "nano"
+title: "root のファイルを編集する"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: ["nano-save-exit"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/etc/hostname` は root だけが書けます。中身を `web01` に変えて保存してください（所有者は root のまま）。
+answer: |
+  端末で実行します。
+
+      sudo nano etc/hostname
+
+  1. `Ctrl+K` で行を消し、`web01` と入力します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  mkdir -p "$(dirname /workspace/etc/hostname)"
+  cat > /workspace/etc/hostname <<'DOJO_EOF'
+  localhost
+  DOJO_EOF
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/etc/hostname ] || ng "/workspace/etc/hostname がありません。"
+  [ "$(stat -c %U /workspace/etc/hostname)" = root ] || ng "所有者が root ではなくなっています。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  web01
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/etc/hostname; then rm -f "$exp"; ok "保存できないときは、閉じてから sudo を付けて開き直します。"; fi
+  rm -f "$exp"
+  ng "etc/hostname の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo web01 | sudo tee etc/hostname > /dev/null
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo web1 | sudo tee etc/hostname > /dev/null
+  LEARNER
+hints:
+  - "開くときに sudo を付けます。"
+  - "`sudo nano /workspace/etc/hostname`"

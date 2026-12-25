@@ -1,0 +1,224 @@
+# 反射トレーニングのカード。書き方は specs/feature-specs/20261225-reflex.md を参照。
+# accept の先頭が模範解答。reject は「ありがちな間違い」で、不合格になることを CI で確かめる。
+
+- id: rx-ssh
+  command: "ssh"
+  level: beginner
+  prompt: "{u} として {h} に SSH で入る"
+  accept: ["ssh {u}@{h}"]
+  reject: ["ssh {h}@{u}", "scp {u}@{h}"]
+  explain: "ssh ユーザー@ホスト。抜けるのは exit。"
+  variants:
+    - {u: "ubuntu", h: "203.0.113.10"}
+    - {u: "deploy", h: "web1"}
+
+- id: rx-ping
+  command: "ping"
+  level: beginner
+  prompt: "{h} に4回だけ ping を送る"
+  accept: ["ping -c 4 {h}"]
+  reject: ["ping {h}", "ping -i 4 {h}"]
+  explain: "-c がないと止まらない（Ctrl+C で止める）。"
+  variants:
+    - {h: "8.8.8.8"}
+    - {h: "example.com"}
+
+- id: rx-ip-a
+  command: "ip"
+  level: beginner
+  prompt: "このサーバーの IP アドレスを確かめる"
+  accept: ["ip a", "hostname -I"]
+  reject: ["ip r", "ip"]
+  explain: "ip addr の短い書き方。"
+
+- id: rx-curl-i
+  command: "curl"
+  level: beginner
+  prompt: "{u} の応答ヘッダーだけを見る"
+  accept: ["curl -I {u}", "curl -sI {u}"]
+  reject: ["curl {u}", "curl -i {u}"]
+  explain: "大文字の I。動いているかを手早く確かめる。"
+  variants:
+    - {u: "https://example.com"}
+    - {u: "http://localhost:3000"}
+
+- id: rx-curl-o
+  command: "curl"
+  level: beginner
+  prompt: "{u} を、元の名前のままダウンロードする"
+  accept: ["curl -O {u}", "curl -LO {u}", "wget {u}"]
+  reject: ["curl {u}", "curl -o {u}"]
+  explain: "大文字の O は元の名前、小文字の o は自分で決める。"
+  variants:
+    - {u: "https://example.com/app.tar.gz"}
+    - {u: "https://example.com/setup.sh"}
+
+- id: rx-scp-up
+  command: "scp"
+  level: beginner
+  prompt: "{f} を {h} の {d} へ送る"
+  accept: ["scp {f} {h}:{d}"]
+  reject: ["scp {h}:{d} {f}", "scp {f} {h}"]
+  explain: "手元 相手:場所 の順。: を忘れると手元にコピーされる。"
+  variants:
+    - {f: "app.tar.gz", h: "deploy@web1", d: "/tmp"}
+    - {f: "backup.sql", h: "ubuntu@10.0.0.5", d: "/srv"}
+
+- id: rx-ss-ltnp
+  command: "ss"
+  level: intermediate
+  prompt: "待ち受け中の TCP ポートと、それを使うプロセスを表示する"
+  accept: ["sudo ss -ltnp"]
+  reject: ["ss -ltn", "ss -tnp"]
+  explain: "l=待ち受け t=TCP n=番号 p=プロセス。他人のプロセスは sudo が要る。"
+
+- id: rx-lsof-i
+  command: "lsof"
+  level: intermediate
+  prompt: "{p} 番ポートを使っているプロセスを調べる"
+  accept: ["sudo lsof -i :{p}", "sudo ss -ltnp | grep :{p}", "sudo ss -ltnp | grep {p}", "sudo fuser {p}/tcp"]
+  reject: ["lsof {p}", "sudo lsof -p {p}"]
+  explain: "Address already in use が出たらこれ。"
+  variants:
+    - {p: "80"}
+    - {p: "3000"}
+
+- id: rx-ssh-p
+  command: "ssh"
+  level: intermediate
+  prompt: "ポート {p} で {h} に SSH で入る"
+  accept: ["ssh -p {p} {h}"]
+  reject: ["ssh -P {p} {h}", "ssh {h} -L {p}"]
+  explain: "ssh は小文字の -p、scp は大文字の -P。"
+  variants:
+    - {p: "2222", h: "deploy@web1"}
+    - {p: "10022", h: "ubuntu@203.0.113.10"}
+
+- id: rx-ssh-keygen
+  command: "ssh-keygen"
+  level: intermediate
+  prompt: "ed25519 形式の SSH 鍵を作る"
+  accept: ["ssh-keygen -t ed25519"]
+  reject: ["ssh-keygen", "ssh-keygen -t rsa"]
+  explain: "t は type。"
+
+- id: rx-ssh-copy-id
+  command: "ssh-copy-id"
+  level: intermediate
+  prompt: "自分の公開鍵を {h} に登録する"
+  accept: ["ssh-copy-id {h}"]
+  reject: ["ssh {h}", "scp ~/.ssh/id_ed25519 {h}:"]
+  explain: "authorized_keys への追記と権限の設定まで行う。"
+  variants:
+    - {h: "deploy@web1"}
+    - {h: "ubuntu@203.0.113.10"}
+
+- id: rx-dig-short
+  command: "dig"
+  level: intermediate
+  prompt: "{h} の IP アドレスだけを DNS で調べる"
+  accept: ["dig +short {h}"]
+  reject: ["dig {h}", "ping {h}"]
+  explain: "MX を見るなら dig +short MX 名前。"
+  variants:
+    - {h: "example.com"}
+    - {h: "www.example.jp"}
+
+- id: rx-nc-z
+  command: "nc"
+  level: intermediate
+  prompt: "{h} の {p} 番ポートに届くかを確かめる"
+  accept: ["nc -zv {h} {p}", "nc -vz {h} {p}"]
+  reject: ["nc {h} {p}", "ping {h} {p}"]
+  explain: "z=つなぐだけ、v=結果を表示。"
+  variants:
+    - {h: "db1", p: "3306"}
+    - {h: "10.0.0.5", p: "22"}
+
+- id: rx-curl-status
+  command: "curl"
+  level: intermediate
+  prompt: "{u} のステータスコードだけを表示する"
+  accept: ["curl -s -o /dev/null -w '%{http_code}' {u}", "curl -s -o /dev/null -w '%{http_code}\\n' {u}"]
+  reject: ["curl -s -w '%{http_code}\\n' {u}", "curl -I {u}"]
+  explain: "本文を /dev/null に捨てて、-w で必要なものだけ出す。"
+  variants:
+    - {u: "http://localhost:3000"}
+    - {u: "https://example.com"}
+
+- id: rx-curl-json
+  command: "curl"
+  level: intermediate
+  prompt: "{u} に JSON の {\"id\":1} を POST する"
+  accept: ["curl -X POST -H 'Content-Type: application/json' -d '{\"id\":1}' {u}", "curl -H 'Content-Type: application/json' -d '{\"id\":1}' {u}"]
+  reject: ["curl -d '{\"id\":1}' {u}"]
+  explain: "-d を付けると POST になる。"
+  variants:
+    - {u: "http://localhost:3000/items"}
+    - {u: "https://api.example.com/jobs"}
+
+- id: rx-scp-p-r
+  command: "scp"
+  level: intermediate
+  prompt: "ポート 2222 で、{h} の {d} をカレントに持ってくる（ディレクトリごと）"
+  accept: ["scp -r -P 2222 {h}:{d} ."]
+  reject: ["scp -r -p 2222 {h}:{d} .", "scp -P 2222 {h}:{d} ."]
+  explain: "scp のポートは大文字の -P。"
+  variants:
+    - {h: "deploy@web1", d: "/var/log/nginx"}
+    - {h: "ubuntu@10.0.0.5", d: "/srv/app/config"}
+
+- id: rx-ssh-tunnel
+  command: "ssh"
+  level: advanced
+  prompt: "手元の {l} 番を、{h} から見た localhost:{r} につなぐ（コマンドは実行しない）"
+  accept: ["ssh -N -L {l}:localhost:{r} {h}", "ssh -NL {l}:localhost:{r} {h}", "ssh -N -L {l}:127.0.0.1:{r} {h}"]
+  reject: ["ssh -N -R {l}:localhost:{r} {h}", "ssh -N -L {r}:localhost:{l} {h}"]
+  explain: "外に開けていない DB に手元から入る。"
+  variants:
+    - {l: "13306", r: "3306", h: "deploy@db1"}
+    - {l: "8443", r: "443", h: "admin@web1"}
+
+- id: rx-cert-dates
+  command: "openssl"
+  level: advanced
+  prompt: "証明書ファイル {f} の有効期限を表示する"
+  accept: ["openssl x509 -in {f} -noout -enddate", "openssl x509 -noout -enddate -in {f}"]
+  reject: ["openssl x509 -in {f} -enddate", "openssl x509 -in {f} -noout"]
+  explain: "-dates なら開始日も出る。"
+  variants:
+    - {f: "fullchain.pem"}
+    - {f: "server.crt"}
+
+- id: rx-tcpdump
+  command: "tcpdump"
+  level: advanced
+  prompt: "すべてのインターフェースで、{p} 番ポートの通信を名前解決せずに見る"
+  accept: ["sudo tcpdump -i any -n port {p}", "sudo tcpdump -ni any port {p}"]
+  reject: ["sudo tcpdump port {p}", "tcpdump -i any -n port {p}"]
+  explain: "届いているのか、返していないのかが分かる。"
+  variants:
+    - {p: "443"}
+    - {p: "3306"}
+
+- id: rx-curl-resolve
+  command: "curl"
+  level: advanced
+  prompt: "{h} を、DNS を変えずに 10.0.0.5 の 443 番へつないで応答ヘッダーを見る"
+  accept: ["curl -I --resolve {h}:443:10.0.0.5 https://{h}"]
+  reject: ["curl -I https://{h}", "curl -I https://10.0.0.5"]
+  explain: "切り替え前の新サーバーを、本番の名前のまま試せる。"
+  variants:
+    - {h: "example.com"}
+    - {h: "shop.example.jp"}
+
+- id: rx-ssh-remote-tar
+  command: "ssh"
+  level: advanced
+  prompt: "{h} の {d} を、手元の backup.tar.gz に固めて持ってくる（相手側にファイルを作らない）"
+  accept: ["ssh {h} 'tar czf - {d}' > backup.tar.gz"]
+  reject: ["ssh {h} 'tar czf backup.tar.gz {d}'"]
+  explain: "tar の出力先の - は標準出力。"
+  variants:
+    - {h: "deploy@web1", d: "/srv/app"}
+    - {h: "ubuntu@10.0.0.5", d: "/etc"}

@@ -1,0 +1,63 @@
+id: "drill-vim-058"
+category: "vim"
+title: "sudo を忘れて開いたファイルを保存する"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["vim-modes-save"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/etc/app.conf` は root のファイルで、`ubuntu` では保存できません。**vim で開いたまま** `port=80` を `port=8080` に直し、root 所有のまま保存してください（`:w !sudo tee %` を使います）。
+answer: |
+  端末で実行します。
+
+      vim etc/app.conf
+
+  1. `:%s/=80/=8080/` と入力して `Enter` を押します。
+
+  2. `:w !sudo tee % > /dev/null` と入力して `Enter` を押し、確認が出たら `L` を押します。
+
+  3. `:q!` と入力して `Enter` を押し、終了します。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  mkdir -p "$(dirname /workspace/etc/app.conf)"
+  cat > /workspace/etc/app.conf <<'DOJO_EOF'
+  port=80
+  user=app
+  DOJO_EOF
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/etc/app.conf ] || ng "/workspace/etc/app.conf がありません。"
+  [ "$(stat -c %U /workspace/etc/app.conf)" = root ] || ng "所有者が root ではなくなっています。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  port=8080
+  user=app
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/etc/app.conf; then rm -f "$exp"; ok "開き直さずに保存できます。次からは sudoedit ファイル名 が安全です。"; fi
+  rm -f "$exp"
+  ng "etc/app.conf の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed 's/^port=80$/port=8080/' etc/app.conf | sudo tee etc/app.conf.new >/dev/null && sudo cp etc/app.conf.new etc/app.conf && sudo rm etc/app.conf.new
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown ubuntu etc/app.conf && sed 's/^port=80$/port=8080/' etc/app.conf > /tmp/app.conf && cat /tmp/app.conf > etc/app.conf
+  LEARNER
+hints:
+  - "保存先を sudo tee に渡します。"
+  - "`:w !sudo tee % > /dev/null` → `:q!`"

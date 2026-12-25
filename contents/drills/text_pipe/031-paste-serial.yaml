@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/servers.txt`（1行1台）の内容を **カンマ区切りの1行** にして `/workspace/answer.txt` に書いてください（例: `a,b,c`）。
+answer: |
+  端末で実行します。
+
+      paste -sd, servers.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

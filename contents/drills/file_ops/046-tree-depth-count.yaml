@@ -1,11 +1,15 @@
 id: "drill-file-ops-046"
 category: "file_ops"
 title: "ディレクトリの中のファイル総数を数える"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/repo` 配下（サブディレクトリも含む）にある **通常ファイルの総数** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      find repo -type f | wc -l > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

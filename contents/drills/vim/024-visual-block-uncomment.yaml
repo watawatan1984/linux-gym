@@ -7,6 +7,16 @@ related_docs: ["vim-visual-split"]
 prompt: |
   **vim** で編集してください。
   `/workspace/sources.list` の **全行の先頭の `#`** を外して保存してください（# の後のスペースはありません）。
+answer: |
+  端末で実行します。
+
+      vim sources.list
+
+  1. `gg0` でファイル先頭に移動し、`Ctrl+V`、`G` の順に押して先頭列を最後の行まで選択します。
+
+  2. `x` を押して選択した `#` を削除します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

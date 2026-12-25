@@ -7,6 +7,14 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   `/workspace/cmd.sh` の2〜4行目は、本来1行のコマンドです。**J（行結合）を使って** 1行にまとめ、
   `rsync -a --delete /src/ /dst/` という1行にして保存してください。
+answer: |
+  端末で実行します。
+
+      vim cmd.sh
+
+  1. `2G` で2行目へ移動し、`3J` で3行を結合します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

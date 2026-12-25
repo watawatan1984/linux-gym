@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   ユーザー `nobody` で動いている `guest-task` プロセスを **すべて** 止めてください（ubuntu の `guest-task` は止めない）。
+answer: |
+  端末で実行します。
+
+      sudo pkill -u nobody -x guest-task
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

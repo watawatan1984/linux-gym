@@ -1,11 +1,15 @@
 id: "drill-file-ops-054"
 category: "file_ops"
 title: "配下で最大のファイルのパスを調べる"
-difficulty: 2
+difficulty: 3
 estimated_seconds: 90
 related_docs: ["linux-find", "ts-df-du"]
 prompt: |
   `/workspace/var` 配下（再帰）で **最もサイズが大きいファイル** のパスを `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      find /workspace/var -type f -printf '%s %p\n' | sort -n | tail -n1 | awk '{print $2}' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

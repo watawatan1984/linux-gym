@@ -1,0 +1,49 @@
+id: "drill-text-pipe-077"
+category: "text_pipe"
+title: "いらない行を取り除く"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/access.log` から `healthcheck` を含む行を **除いた** 残りを `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      grep -v healthcheck access.log > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  for i in 1 2 3 4 5 6; do echo "GET /healthcheck $i"; echo "GET /item/$i"; done > $W/access.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(grep -v healthcheck $W/access.log)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "-v は一致しない行だけを出します。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -v healthcheck access.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep healthcheck access.log > answer.txt
+  LEARNER
+hints:
+  - "一致を反転させるオプションです。"
+  - "`grep -v healthcheck access.log > answer.txt`"

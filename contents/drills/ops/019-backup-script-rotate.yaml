@@ -1,0 +1,69 @@
+id: "drill-ops-019"
+category: "ops"
+title: "世代管理付きのバックアップを書く"
+difficulty: 3
+core: true
+estimated_seconds: 240
+related_docs: []
+prompt: |
+  `/workspace/backup.sh` を作ってください。実行すると `/workspace/data` を `/workspace/backups/data-YYYYMMDD-HHMMSS.tar.gz` に固め、`backups` の中の `data-*.tar.gz` を **新しい5つだけ** 残します。
+answer: |
+  端末で実行します。
+
+      cat > backup.sh <<'EOF'
+      #!/bin/bash
+      set -euo pipefail
+      cd /workspace
+      tar czf "backups/data-$(date +%Y%m%d-%H%M%S).tar.gz" data
+      ls -t backups/data-*.tar.gz | tail -n +6 | xargs -r rm --
+      EOF
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/data $W/backups; echo 1 > $W/data/a; for d in 01 02 03 04 05 06; do echo x > $W/backups/data-202612$d-000000.tar.gz; touch -d "2026-12-$d" $W/backups/data-202612$d-000000.tar.gz; done; echo keep > $W/backups/README
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/backup.sh ] || ng "backup.sh がありません。"
+  rm -f $W/backups/.probe; (cd / && sudo -u ubuntu bash $W/backup.sh) >/dev/null 2>&1 || ng "backup.sh が失敗しました（別の場所から実行しても動くようにします）。"
+  [ -f $W/backups/README ] || ng "関係のない README まで消えています。"
+  n=$(ls -t $W/backups/data-*.tar.gz | head -n 1); grep -qE "data-[0-9]{8}-[0-9]{6}\.tar\.gz$" <<<"$n" || ng "名前の形が違います: $(basename "$n")"
+  tar -tzf "$n" 2>/dev/null | grep "data/a$" >/dev/null || ng "最新の控えに data/a が入っていません。"
+  [ "$(ls $W/backups/data-*.tar.gz | wc -l)" = 5 ] || ng "$(ls $W/backups/data-*.tar.gz | wc -l) 世代残っています。"
+  [ -e $W/backups/data-20261206-000000.tar.gz ] && [ ! -e $W/backups/data-20261201-000000.tar.gz ] && ok "ls -t | tail -n +6 で古いものを選びます。戻せるかどうかの確認も忘れずに。"
+  ng "新しいほうを消しています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat > backup.sh <<'EOF'
+  #!/bin/bash
+  set -euo pipefail
+  cd /workspace
+  tar czf "backups/data-$(date +%Y%m%d-%H%M%S).tar.gz" data
+  ls -t backups/data-*.tar.gz | tail -n +6 | xargs -r rm --
+  EOF
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat > backup.sh <<'EOF'
+  #!/bin/bash
+  set -euo pipefail
+  cd /workspace
+  tar czf "backups/data-$(date +%Y%m%d-%H%M%S).tar.gz" data
+  EOF
+  LEARNER
+hints:
+  - "tar で固めた後、ls -t の6つ目以降を xargs rm に渡します。"
+  - "`cat > backup.sh <<'EOF'`、`#!/bin/bash`、`set -euo pipefail`"

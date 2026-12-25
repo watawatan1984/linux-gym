@@ -1,0 +1,52 @@
+id: "drill-ops-027"
+category: "ops"
+title: "実行せずにスクリプトの文法を確かめる"
+difficulty: 2
+core: true
+estimated_seconds: 75
+related_docs: []
+prompt: |
+  `/workspace/scripts` の3つのスクリプトのうち、**文法の誤りがあるもの** のファイル名を `/workspace/answer.txt` に書いてください。実行すると本番に影響するので、**実行してはいけません**。
+answer: |
+  端末で実行します。
+
+      bash -n scripts/backup.sh
+      bash -n scripts/deploy.sh
+      bash -n scripts/rotate.sh || echo rotate.sh > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/scripts; for n in backup deploy rotate; do printf '#!/bin/bash\ntouch /workspace/.executed\nif [ -d /srv ]; then\n  echo ok\nfi\n' > $W/scripts/$n.sh; done; printf '#!/bin/bash\ntouch /workspace/.executed\nif [ -d /srv ]; then\n  echo ok\n' > $W/scripts/rotate.sh; chmod 755 $W/scripts/*.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -e $W/.executed ] && ng "スクリプトが実行されました。リセットしてやり直してください。"
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  a=$(tr -d " \n" < $W/answer.txt); [ "${a##*/}" = rotate.sh ] && ok "bash -n は読むだけで実行しません。もっと細かく見るなら shellcheck です。"
+  ng "そのファイルの文法は正しいです。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  bash -n scripts/backup.sh
+  bash -n scripts/deploy.sh
+  bash -n scripts/rotate.sh || echo rotate.sh > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  bash scripts/rotate.sh || echo rotate.sh > answer.txt
+  LEARNER
+hints:
+  - "bash -n ファイル は、文法だけを確かめます。1つずつ試します。"
+  - "`bash -n scripts/backup.sh`、`bash -n scripts/deploy.sh`、`bash -n scripts/rotate.sh || echo rotate.sh > answer.txt`"

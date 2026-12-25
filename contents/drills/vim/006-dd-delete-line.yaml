@@ -2,11 +2,20 @@ id: "drill-vim-006"
 category: "vim"
 title: "1行をまるごと削除する（dd）"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/hosts` から `10.0.0.99 old-db` の行を削除して保存してください。
+answer: |
+  端末で実行します。
+
+      vim hosts
+
+  1. `3G` で3行目へ移動し、`dd` で行を削除します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -1,0 +1,47 @@
+id: "drill-text-pipe-085"
+category: "text_pipe"
+title: "コマンドの結果をファイルに残す"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/bin` の中身の一覧を `/workspace/list.txt` に保存してください（`ls` の出力のままでよい）。
+answer: |
+  端末で実行します。
+
+      ls bin > list.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/bin; touch $W/bin/{backup,deploy,restart}.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/list.txt ] || ng "list.txt がありません。"
+  for n in backup deploy restart; do grep -q "$n.sh" $W/list.txt || ng "$n.sh がありません。"; done
+  ok "画面に出る内容は、> でそのままファイルに残せます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls bin > list.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls > list.txt
+  LEARNER
+hints:
+  - "ls の後ろに > ファイル名 を付けます。"
+  - "`ls bin > list.txt`"

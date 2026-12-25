@@ -414,10 +414,15 @@ func (r *Runtime) Exec(ctx context.Context, ref sandbox.Ref, req sandbox.ExecReq
 		return sandbox.ExecResult{}, err
 	}
 	var md struct {
-		Return int `json:"return"`
+		Return *int `json:"return"`
 	}
-	_ = json.Unmarshal(op.Metadata, &md)
-	return sandbox.ExecResult{ExitCode: md.Return, Output: out.Bytes(), Truncated: truncated}, nil
+	if err := json.Unmarshal(op.Metadata, &md); err != nil {
+		return sandbox.ExecResult{}, fmt.Errorf("exec result: %w", err)
+	}
+	if md.Return == nil {
+		return sandbox.ExecResult{}, errors.New("exec result contains no exit status")
+	}
+	return sandbox.ExecResult{ExitCode: *md.Return, Output: out.Bytes(), Truncated: truncated}, nil
 }
 
 type shell struct {
@@ -426,6 +431,7 @@ type shell struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 	buf     []byte
+	guide   *guideStream
 }
 
 func (s *shell) Read(p []byte) (int, error) {
@@ -433,6 +439,14 @@ func (s *shell) Read(p []byte) (int, error) {
 		_, b, err := s.data.Read(s.ctx)
 		if err != nil {
 			return 0, io.EOF
+		}
+		if s.guide != nil {
+			b = s.guide.feed(b)
+			if len(b) == 0 {
+				// The bridge can deliver a guide event even
+				// when this packet contains only guide markers.
+				return 0, nil
+			}
 		}
 		s.buf = b
 	}
@@ -475,7 +489,14 @@ func (r *Runtime) Shell(ctx context.Context, ref sandbox.Ref, req sandbox.ShellR
 		cols, rows = 80, 24
 	}
 	env := envMap(append([]string{"TERM=xterm-256color", "LANG=C.UTF-8", "HOME=/home/" + req.User, "USER=" + req.User}, req.Env...))
-	body := map[string]any{"command": []string{"/bin/bash", "-l"}, "environment": env, "wait-for-websocket": true, "interactive": true,
+	command := []string{"/bin/bash", "-l"}
+	var guide *guideStream
+	if req.OnCommandStart != nil || req.OnCommand != nil {
+		guide = newGuideStream(req.OnCommandStart, req.OnCommand)
+		env["LINUXGYM_GUIDE_TOKEN"] = guide.token
+		command = guidedBashCommand()
+	}
+	body := map[string]any{"command": command, "environment": env, "wait-for-websocket": true, "interactive": true,
 		"width": cols, "height": rows, "user": uid, "group": uid, "cwd": req.WorkDir}
 	opID, fds, err := r.startExec(ctx, ref.Name, body)
 	if err != nil {
@@ -493,7 +514,7 @@ func (r *Runtime) Shell(ctx context.Context, ref sandbox.Ref, req sandbox.ShellR
 		cancel()
 		return nil, err
 	}
-	return &shell{data: data, control: control, ctx: sctx, cancel: cancel}, nil
+	return &shell{data: data, control: control, ctx: sctx, cancel: cancel, guide: guide}, nil
 }
 
 // Snapshot implements sandbox.Runtime.

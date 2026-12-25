@@ -1,0 +1,296 @@
+# 反射トレーニングのカード。書き方は specs/feature-specs/20261225-reflex.md を参照。
+# accept の先頭が模範解答。reject は「ありがちな間違い」で、不合格になることを CI で確かめる。
+
+- id: rx-cat
+  command: "cat"
+  level: beginner
+  prompt: "{f} の中身をすべて表示する"
+  accept: ["cat {f}"]
+  reject: ["ls {f}"]
+  explain: "短いファイル向き。長いなら less。"
+  variants:
+    - {f: "/etc/os-release"}
+    - {f: ".env.example"}
+
+- id: rx-less
+  command: "less"
+  level: beginner
+  prompt: "{f} を1画面ずつ読む"
+  accept: ["less {f}"]
+  reject: ["cat {f}"]
+  explain: "/ で検索、G で末尾、q で終了。"
+  variants:
+    - {f: "/var/log/syslog"}
+    - {f: "app.log"}
+
+- id: rx-head-n
+  command: "head"
+  level: beginner
+  prompt: "{f} の先頭 {n} 行を表示する"
+  accept: ["head -n {n} {f}"]
+  reject: ["tail -n {n} {f}", "head {f}"]
+  explain: "head -{n} とも書ける。"
+  variants:
+    - {f: "data.csv", n: "5"}
+    - {f: "app.log", n: "20"}
+
+- id: rx-tail-n
+  command: "tail"
+  level: beginner
+  prompt: "{f} の末尾 {n} 行を表示する"
+  accept: ["tail -n {n} {f}"]
+  reject: ["head -n {n} {f}", "tail {f}"]
+  explain: "最新のログは末尾にある。"
+  variants:
+    - {f: "app.log", n: "50"}
+    - {f: "error.log", n: "100"}
+
+- id: rx-tail-f
+  command: "tail"
+  level: beginner
+  prompt: "{f} に増えていく行を流し続けて見る"
+  accept: ["tail -f {f}", "tail -F {f}"]
+  reject: ["tail {f}", "less {f}"]
+  explain: "止めるのは Ctrl+C。入れ替わるログには -F。"
+  variants:
+    - {f: "production.log"}
+    - {f: "access.log"}
+
+- id: rx-grep
+  command: "grep"
+  level: beginner
+  prompt: "{f} から {w} を含む行を探す"
+  accept: ["grep {w} {f}"]
+  reject: ["find {f} {w}", "grep {f} {w}"]
+  explain: "grep 文字列 ファイル の順。"
+  variants:
+    - {f: "app.log", w: "ERROR"}
+    - {f: "syslog", w: "sshd"}
+
+- id: rx-grep-i
+  command: "grep"
+  level: beginner
+  prompt: "{f} から {w} を、大文字小文字を区別せずに探す"
+  accept: ["grep -i {w} {f}"]
+  reject: ["grep {w} {f}"]
+  explain: "i は ignore case。"
+  variants:
+    - {f: "app.log", w: "error"}
+    - {f: "mail.log", w: "warning"}
+
+- id: rx-grep-n
+  command: "grep"
+  level: beginner
+  prompt: "{f} から {w} を探し、行番号も表示する"
+  accept: ["grep -n {w} {f}"]
+  reject: ["grep {w} {f}"]
+  explain: "番号が分かれば vim +番号 で開ける。"
+  variants:
+    - {f: "nginx.conf", w: "listen"}
+    - {f: "routes.rb", w: "login"}
+
+- id: rx-wc-l
+  command: "wc"
+  level: beginner
+  prompt: "{f} の行数を数える"
+  accept: ["wc -l {f}"]
+  reject: ["wc {f}", "wc -c {f}"]
+  explain: "l=行、w=単語、c=バイト。"
+  variants:
+    - {f: "users.csv"}
+    - {f: "access.log"}
+
+- id: rx-append
+  command: "echo"
+  level: beginner
+  prompt: "{t} という1行を {f} に追記する"
+  accept: ["echo {t} >> {f}"]
+  reject: ["echo {t} > {f}"]
+  explain: "> だと中身が全部消える。"
+  variants:
+    - {t: "APP_ENV=production", f: ".env"}
+    - {t: "node_modules", f: ".gitignore"}
+
+- id: rx-vim
+  command: "vim"
+  level: beginner
+  prompt: "{f} を vim で開く"
+  accept: ["vim {f}"]
+  reject: ["cat {f}"]
+  explain: "保存して終了は :wq、捨てて終了は :q!。"
+  variants:
+    - {f: "app.conf"}
+    - {f: "docker-compose.yml"}
+
+- id: rx-sudo-nano
+  command: "nano"
+  level: beginner
+  prompt: "管理者の権限で {f} を編集する（nano）"
+  accept: ["sudo nano {f}", "sudoedit {f}"]
+  reject: ["nano {f}"]
+  explain: "保存は Ctrl+O、終了は Ctrl+X。"
+  variants:
+    - {f: "/etc/hosts"}
+    - {f: "/etc/fstab"}
+
+- id: rx-diff-u
+  command: "diff"
+  level: beginner
+  prompt: "{a} と {b} の違いを、前後の行付きで表示する"
+  accept: ["diff -u {a} {b}"]
+  reject: ["diff {a} {b}", "diff -u {b} {a}"]
+  explain: "古い 新しい の順。- が前、+ が後。"
+  variants:
+    - {a: "app.conf.bak", b: "app.conf"}
+    - {a: "old.yml", b: "new.yml"}
+
+- id: rx-grep-r
+  command: "grep"
+  level: intermediate
+  prompt: "{d} 以下の全ファイルから {w} を、行番号付きで探す"
+  accept: ["grep -rn {w} {d}", "grep -Rn {w} {d}"]
+  reject: ["grep -n {w} {d}", "grep -r {w} {d}"]
+  explain: "r=下の階層も、n=行番号。"
+  variants:
+    - {d: "/etc/nginx", w: "proxy_pass"}
+    - {d: "app", w: "TODO"}
+
+- id: rx-grep-v
+  command: "grep"
+  level: intermediate
+  prompt: "{f} から {w} を含む行を除いて表示する"
+  accept: ["grep -v {w} {f}"]
+  reject: ["grep {w} {f}"]
+  explain: "v は一致の反転。"
+  variants:
+    - {f: "access.log", w: "healthcheck"}
+    - {f: "app.log", w: "DEBUG"}
+
+- id: rx-grep-c
+  command: "grep"
+  level: intermediate
+  prompt: "{f} に {w} を含む行が何行あるか数える"
+  accept: ["grep -c {w} {f}", "grep {w} {f} | wc -l"]
+  reject: ["grep {w} {f}"]
+  explain: "数だけなら -c が速い。"
+  variants:
+    - {f: "app.log", w: "ERROR"}
+    - {f: "auth.log", w: "Failed"}
+
+- id: rx-grep-context
+  command: "grep"
+  level: intermediate
+  prompt: "{f} の {w} を、前後3行ずつ付けて表示する"
+  accept: ["grep -C 3 {w} {f}"]
+  reject: ["grep -A 3 {w} {f}", "grep {w} {f}"]
+  explain: "C=前後、A=後、B=前。"
+  variants:
+    - {f: "app.log", w: "FATAL"}
+    - {f: "trace.log", w: "Exception"}
+
+- id: rx-uniq-count
+  command: "sort"
+  level: intermediate
+  prompt: "標準入力ではなく {f} の同じ行を数え、多い順に並べる"
+  accept: ["sort {f} | uniq -c | sort -rn"]
+  reject: ["uniq -c {f} | sort -rn", "sort {f} | uniq -c"]
+  explain: "uniq は隣どうししか見ないので、先に sort。"
+  variants:
+    - {f: "ips.txt"}
+    - {f: "agents.txt"}
+
+- id: rx-awk-col
+  command: "awk"
+  level: intermediate
+  prompt: "{f} の {n} 列目だけを表示する"
+  accept: ["awk '{print ${n}}' {f}"]
+  reject: ["awk '{print {n}}' {f}", "cut -f{n} {f}"]
+  explain: "空白がいくつ続いても1つの区切りになる。"
+  variants:
+    - {f: "access.log", n: "1"}
+    - {f: "ps.txt", n: "2"}
+
+- id: rx-cut
+  command: "cut"
+  level: intermediate
+  prompt: "{f} を {s} で区切り、{n} 番目の項目を表示する"
+  accept: ["cut -d'{s}' -f{n} {f}", "awk -F'{s}' '{print ${n}}' {f}"]
+  reject: ["cut -f{n} {f}"]
+  explain: "d=区切り、f=項目の番号。"
+  variants:
+    - {f: "/etc/passwd", s: ":", n: "1"}
+    - {f: "users.csv", s: ",", n: "3"}
+
+- id: rx-sed-i
+  command: "sed"
+  level: intermediate
+  prompt: "{f} の中の {a} をすべて {b} に、ファイルごと書き換える"
+  accept: ["sed -i 's/{a}/{b}/g' {f}"]
+  reject: ["sed 's/{a}/{b}/g' {f}", "sed -i 's/{a}/{b}/' {f}"]
+  explain: "-i を外せば、書き換えずに結果だけ見られる。"
+  variants:
+    - {f: "app.conf", a: "3000", b: "4000"}
+    - {f: ".env", a: "staging", b: "production"}
+
+- id: rx-jq
+  command: "jq"
+  level: intermediate
+  prompt: "{f} の {k} の値を、引用符なしで取り出す"
+  accept: ["jq -r {k} {f}"]
+  reject: ["jq {k} {f}", "cat {f}"]
+  explain: "-r（raw）で引用符が外れる。"
+  variants:
+    - {f: "package.json", k: ".version"}
+    - {f: "config.json", k: ".db.host"}
+
+- id: rx-top-ip
+  command: "awk"
+  level: advanced
+  prompt: "access.log の1列目を数え、多い順に上位10件を表示する"
+  accept: ["awk '{print $1}' access.log | sort | uniq -c | sort -rn | head", "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -n 10", "cut -d' ' -f1 access.log | sort | uniq -c | sort -rn | head", "cut -d' ' -f1 access.log | sort | uniq -c | sort -rn | head -n 10"]
+  reject: ["awk '{print $1}' access.log | uniq -c | sort -rn | head"]
+  explain: "アクセスが急増したときの最初の1行。"
+
+- id: rx-sed-range
+  command: "sed"
+  level: advanced
+  prompt: "{f} の {a} 行目から {b} 行目までを表示する"
+  accept: ["sed -n '{a},{b}p' {f}"]
+  reject: ["sed '{a},{b}p' {f}", "sed -n '{a},{b}d' {f}"]
+  explain: "-n がないと全部の行も出る。"
+  variants:
+    - {f: "app.log", a: "100", b: "120"}
+    - {f: "schema.sql", a: "20", b: "60"}
+
+- id: rx-no-comment
+  command: "grep"
+  level: advanced
+  prompt: "{f} から、コメント行と空行を除いて表示する"
+  accept: ["grep -vE '^#|^$' {f}", "grep -Ev '^(#|$)' {f}", "grep -v -e '^#' -e '^$' {f}", "grep -vE '^(#|$)' {f}", "grep -vE '^$|^#' {f}"]
+  reject: ["grep -v '#' {f}", "grep -E '^#|^$' {f}"]
+  explain: "効いている設定だけが見える。"
+  variants:
+    - {f: "/etc/ssh/sshd_config"}
+    - {f: "redis.conf"}
+
+- id: rx-tee-append
+  command: "tee"
+  level: advanced
+  prompt: "{t} を、root の {f} に追記する（画面には出さない）"
+  accept: ["echo '{t}' | sudo tee -a {f} > /dev/null"]
+  reject: ["sudo echo '{t}' >> {f}", "echo '{t}' | sudo tee {f} > /dev/null"]
+  explain: "sudo echo >> は、>> を自分の権限で行うので失敗する。"
+  variants:
+    - {t: "10.0.0.9 db1", f: "/etc/hosts"}
+    - {t: "vm.swappiness=10", f: "/etc/sysctl.d/99-custom.conf"}
+
+- id: rx-grep-sed
+  command: "grep"
+  level: advanced
+  prompt: "{d} 以下で {a} を含むファイルだけを、{b} に書き換える"
+  accept: ["grep -rl {a} {d} | xargs sed -i 's/{a}/{b}/g'"]
+  reject: ["grep -r {a} {d} | xargs sed -i 's/{a}/{b}/g'"]
+  explain: "-l でファイル名だけを渡す。"
+  variants:
+    - {d: "conf", a: "db1", b: "db2"}
+    - {d: "app", a: "oldname", b: "newname"}

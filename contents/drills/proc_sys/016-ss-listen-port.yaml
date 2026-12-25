@@ -2,10 +2,15 @@ id: "drill-proc-sys-016"
 category: "proc_sys"
 title: "待ち受けているポート番号を調べる"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["ts-ss-lsof"]
 prompt: |
   このコンテナ内で TCP ポートを待ち受けているプロセスが1つあります。**そのポート番号** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      ss -ltnH | awk '{print $4}' | awk -F: '{print $NF}' | head -n1 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

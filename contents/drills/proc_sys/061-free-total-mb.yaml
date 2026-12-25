@@ -1,0 +1,49 @@
+id: "drill-proc-sys-061"
+category: "proc_sys"
+title: "メモリの合計を MB で調べる"
+difficulty: 2
+core: true
+estimated_seconds: 45
+related_docs: ["ts-df-du"]
+prompt: |
+  `free` を使って、搭載メモリの **合計を MB 単位の数字** で `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      free -m | awk '/^Mem:/{print $2}' > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(free -m | awk '/^Mem:/{print $2}')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "空きは free の列ではなく available の列で判断します。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  free -m | awk '/^Mem:/{print $2}' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  free -k | awk '/^Mem:/{print $2}' > answer.txt
+  LEARNER
+hints:
+  - "`free -m` の Mem 行、total の列です。"
+  - "`free -m | awk '/^Mem:/{print $2}' > answer.txt`"

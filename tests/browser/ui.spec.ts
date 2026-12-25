@@ -47,6 +47,16 @@ for (const scheme of ["dark", "light"] as const) {
     await shot(page, n("1-login"), b("1-login"));
     await signIn(page);
     await shot(page, n("2-dashboard"), b("2-dashboard"));
+    await page.getByRole("radio", { name: "初級" }).check();
+    await page.getByRole("button", { name: "反射トレーニングを始める" }).click();
+    await expect(page.getByRole("heading", { name: "反射トレーニング", level: 1 })).toBeVisible();
+    await shot(page, n("7-reflex"), b("7-reflex"));
+    await page.getByRole("button", { name: "初級を始める" }).click();
+    await page.locator(".reflex-line input").fill("ls -l");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".result")).toBeVisible();
+    await shot(page, n("8-reflex-mistake"), b("8-reflex-mistake"));
+    await page.getByRole("button", { name: "やめる" }).click();
     await page.getByRole("link", { name: "シナリオ" }).click();
     await shot(page, n("4-scenarios"), b("4-scenarios"));
     await page.getByRole("link", { name: "辞書" }).click();

@@ -2,10 +2,15 @@ id: "drill-file-ops-055"
 category: "file_ops"
 title: "圧縮されたログを展開せずに検索する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/logs/` の `app.log.*.gz`（gzip 圧縮済み）の中から `FATAL` を含む行を **すべて** 探し、その行を `/workspace/answer.txt` に書き出してください（ファイル名は付けない、順不同）。
+answer: |
+  端末で実行します。
+
+      zcat logs/app.log.*.gz | grep FATAL > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

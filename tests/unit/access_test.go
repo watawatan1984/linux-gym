@@ -92,9 +92,16 @@ func TestForcedPasswordChangeBlocksEverythingElse(t *testing.T) {
 	if u["must_change_password"] != true || u["role"] != "admin" {
 		t.Fatalf("login must report the forced change and the role: %v", u)
 	}
-	for _, path := range []string{"/api/dashboard", "/api/admin/users", "/api/dictionary"} {
-		if r := do(h, "GET", path, "", s); r.Code != 403 || !strings.Contains(r.Body.String(), "password_change_required") {
-			t.Errorf("%s before the change: %d %s", path, r.Code, r.Body)
+	blocked := []struct{ method, path string }{
+		{"GET", "/api/dashboard"},
+		{"GET", "/api/admin/users"},
+		{"GET", "/api/dictionary"},
+		{"POST", "/api/practice/log-report/start"},
+		{"POST", "/api/drills/sessions/example/answer"},
+	}
+	for _, route := range blocked {
+		if r := do(h, route.method, route.path, "", s); r.Code != 403 || !strings.Contains(r.Body.String(), "password_change_required") {
+			t.Errorf("%s %s before the change: %d %s", route.method, route.path, r.Code, r.Body)
 		}
 	}
 	if r := do(h, "GET", "/api/auth/me", "", s); r.Code != 200 {

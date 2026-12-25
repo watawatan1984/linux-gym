@@ -1,11 +1,15 @@
 id: "drill-proc-sys-024"
 category: "proc_sys"
 title: "直前のコマンドの終了コードを記録する"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 30
 related_docs: ["ts-ps-top"]
 prompt: |
   `grep -q never-match /etc/hostname` を実行し、**その終了コード** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      rc=0; grep -q never-match /etc/hostname || rc=$?; echo $rc > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

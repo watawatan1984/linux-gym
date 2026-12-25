@@ -1,0 +1,46 @@
+id: "drill-file-ops-074"
+category: "file_ops"
+title: "tar.gz を展開する"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["linux-tar"]
+prompt: |
+  `/workspace/release.tar.gz` を `/workspace` に展開してください（`release/` ができます）。
+answer: |
+  端末で実行します。
+
+      tar xzf release.tar.gz
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p /tmp/b/release/bin; echo 1.2 > /tmp/b/release/VERSION; echo x > /tmp/b/release/bin/app; tar -czf $W/release.tar.gz -C /tmp/b release
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/release/VERSION ] && [ -f $W/release/bin/app ] && ok "x=展開。圧縮形式は自動で判別されるので tar xf でも展開できます。"
+  ng "release/ が展開されていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar xzf release.tar.gz
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar tzf release.tar.gz
+  LEARNER
+hints:
+  - "作成の c を、展開の x に変えます。"
+  - "`tar xzf release.tar.gz`"

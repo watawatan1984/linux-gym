@@ -1,0 +1,49 @@
+id: "drill-perm-user-056"
+category: "perm_user"
+title: "いまのユーザー名を調べる"
+difficulty: 1
+core: true
+estimated_seconds: 15
+related_docs: []
+prompt: |
+  いまログインしているユーザーの名前を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      whoami > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(echo ubuntu)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "root で作業していないかを確かめる癖をつけましょう。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  whoami > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  hostname > answer.txt
+  LEARNER
+hints:
+  - "「私は誰」をそのまま英語にします。"
+  - "`whoami > answer.txt`"

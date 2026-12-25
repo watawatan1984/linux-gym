@@ -7,6 +7,7 @@ import (
 
 	"github.com/watawatan1984/linux-gym/src/application/ports"
 	"github.com/watawatan1984/linux-gym/src/domain/content"
+	"github.com/watawatan1984/linux-gym/src/domain/session"
 )
 
 // Dashboard is the home screen data.
@@ -17,10 +18,22 @@ type Dashboard struct {
 	StreakDays       int               `json:"streak_days"`
 	DueReviews       int               `json:"due_reviews"`
 	NewDrills        int               `json:"new_drills"`
+	DrillLevel       content.Level     `json:"drill_level"`
+	Levels           []LevelStat       `json:"levels"`
 	WeakCategories   []CategoryStat    `json:"weak_categories"`
 	Heatmap          []ports.DailyStat `json:"heatmap"`
 	ActiveSession    *ActiveSessionRef `json:"active_session,omitempty"`
 	ScenariosEnabled bool              `json:"scenarios_enabled"`
+}
+
+// LevelStat is the state of one 千本ノック class.
+type LevelStat struct {
+	Level  content.Level `json:"level"`
+	Total  int           `json:"total"`
+	Seen   int           `json:"seen"`
+	Due    int           `json:"due"`
+	AvgBox float64       `json:"avg_box"` // over the drills already seen
+	Reflex ReflexCount   `json:"reflex"`
 }
 
 // CategoryStat is mastery per drill category.
@@ -33,9 +46,21 @@ type CategoryStat struct {
 
 // ActiveSessionRef points the UI at a resumable session.
 type ActiveSessionRef struct {
-	ID     string `json:"id"`
-	Mode   string `json:"mode"`
-	Status string `json:"status"`
+	ID             string `json:"id"`
+	Mode           string `json:"mode"`
+	Status         string `json:"status"`
+	PracticeLesson string `json:"practice_lesson,omitempty"`
+}
+
+// SessionRef builds the resumable link metadata for a learner's active lab.
+func SessionRef(l session.Session) ActiveSessionRef {
+	ref := ActiveSessionRef{ID: l.ID, Mode: string(l.Mode), Status: string(l.Status)}
+	if l.Mode == session.ModeSandbox {
+		if _, ok := practiceFixtures[l.CurrentContentID]; ok {
+			ref.PracticeLesson = l.CurrentContentID
+		}
+	}
+	return ref
 }
 
 // Dashboard computes the home screen.
@@ -75,6 +100,11 @@ func (s *Service) Dashboard(ctx context.Context, user ports.User) (Dashboard, er
 	cat := s.catalog.Get()
 	type agg struct{ sum, seen, total int }
 	per := map[string]*agg{}
+	type levelAgg struct{ sum, seen, total, due int }
+	levels := map[content.Level]*levelAgg{}
+	for _, l := range content.Levels {
+		levels[l] = &levelAgg{}
+	}
 	for _, c := range content.DrillCategories {
 		per[string(c)] = &agg{}
 	}
@@ -84,6 +114,8 @@ func (s *Service) Dashboard(ctx context.Context, user ports.User) (Dashboard, er
 		}
 		a := per[string(dr.Category)]
 		a.total++
+		l := levels[dr.Level()]
+		l.total++
 		p, ok := prog[dr.ID]
 		if !ok {
 			d.NewDrills++
@@ -91,9 +123,27 @@ func (s *Service) Dashboard(ctx context.Context, user ports.User) (Dashboard, er
 		}
 		a.seen++
 		a.sum += p.Box
+		l.seen++
+		l.sum += p.Box
 		if !p.NextReviewAt.After(now) {
 			d.DueReviews++
+			l.due++
 		}
+	}
+	reflex, err := s.reflexCounts(ctx, user.ID)
+	if err != nil {
+		return d, err
+	}
+	for _, lv := range content.Levels {
+		a := levels[lv]
+		st := LevelStat{Level: lv, Total: a.total, Seen: a.seen, Due: a.due, Reflex: reflex[lv]}
+		if a.seen > 0 {
+			st.AvgBox = float64(a.sum) / float64(a.seen)
+		}
+		d.Levels = append(d.Levels, st)
+	}
+	if d.DrillLevel, err = drillLevel(user, ""); err != nil {
+		return d, err
 	}
 	for c, a := range per {
 		if a.total == 0 {
@@ -113,7 +163,8 @@ func (s *Service) Dashboard(ctx context.Context, user ports.User) (Dashboard, er
 		return a.Category < b.Category
 	})
 	if act, err := s.ActiveSession(ctx, user.ID); err == nil && act != nil {
-		d.ActiveSession = &ActiveSessionRef{ID: act.ID, Mode: string(act.Mode), Status: string(act.Status)}
+		ref := SessionRef(*act)
+		d.ActiveSession = &ref
 	}
 	return d, nil
 }

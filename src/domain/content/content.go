@@ -20,6 +20,36 @@ const (
 	ModeDictionary Mode = "dictionary"
 )
 
+// Level is a 千本ノック class the learner can choose.
+type Level string
+
+const (
+	LevelBeginner     Level = "beginner"
+	LevelIntermediate Level = "intermediate"
+	LevelAdvanced     Level = "advanced"
+)
+
+// Levels lists the classes from easiest to hardest.
+var Levels = []Level{LevelBeginner, LevelIntermediate, LevelAdvanced}
+
+// Valid reports whether l is one of Levels.
+func (l Level) Valid() bool {
+	return l == LevelBeginner || l == LevelIntermediate || l == LevelAdvanced
+}
+
+// LevelOf maps a drill difficulty to its class. The grading rubric is in
+// specs/feature-specs/20261225-drill-classes.md.
+func LevelOf(difficulty int) Level {
+	switch {
+	case difficulty <= 1:
+		return LevelBeginner
+	case difficulty == 2:
+		return LevelIntermediate
+	default:
+		return LevelAdvanced
+	}
+}
+
 // DrillCategory enumerates the drill categories defined in the product spec.
 type DrillCategory string
 
@@ -30,10 +60,13 @@ const (
 	CatProcSys  DrillCategory = "proc_sys"
 	CatVim      DrillCategory = "vim"
 	CatNano     DrillCategory = "nano"
+	CatGit      DrillCategory = "git"
+	CatNet      DrillCategory = "net"
+	CatOps      DrillCategory = "ops"
 )
 
 // DrillCategories lists every valid drill category in display order.
-var DrillCategories = []DrillCategory{CatFileOps, CatPermUser, CatTextPipe, CatProcSys, CatVim, CatNano}
+var DrillCategories = []DrillCategory{CatFileOps, CatPermUser, CatTextPipe, CatProcSys, CatOps, CatNet, CatGit, CatVim, CatNano}
 
 // ScenarioCategory enumerates scenario categories.
 type ScenarioCategory string
@@ -69,15 +102,20 @@ func ValidID(id string) bool {
 
 // Drill is one "千本ノック" exercise.
 type Drill struct {
-	ID               string        `yaml:"id" json:"id"`
-	Category         DrillCategory `yaml:"category" json:"category"`
-	Title            string        `yaml:"title" json:"title"`
-	Difficulty       int           `yaml:"difficulty" json:"difficulty"`
-	EstimatedSeconds int           `yaml:"estimated_seconds" json:"estimated_seconds"`
-	RelatedDocs      []string      `yaml:"related_docs" json:"related_docs"`
-	Prompt           string        `yaml:"prompt" json:"prompt"`
-	SetupScript      string        `yaml:"setup_script" json:"-"`
-	VerifyScript     string        `yaml:"verify_script" json:"-"`
+	ID         string        `yaml:"id" json:"id"`
+	Category   DrillCategory `yaml:"category" json:"category"`
+	Title      string        `yaml:"title" json:"title"`
+	Difficulty int           `yaml:"difficulty" json:"difficulty"`
+	// Core marks commands used daily in server work; new core drills are
+	// served before other new drills of the same class.
+	Core             bool     `yaml:"core,omitempty" json:"core"`
+	EstimatedSeconds int      `yaml:"estimated_seconds" json:"estimated_seconds"`
+	RelatedDocs      []string `yaml:"related_docs" json:"related_docs"`
+	Prompt           string   `yaml:"prompt" json:"prompt"`
+	// Answer is the learner-facing Markdown, shown only on request.
+	Answer       string `yaml:"answer" json:"-"`
+	SetupScript  string `yaml:"setup_script" json:"-"`
+	VerifyScript string `yaml:"verify_script" json:"-"`
 	// SolutionScript is never shown to learners nor sent to a learner's
 	// container. CI runs it to prove that verify_script can pass.
 	SolutionScript string `yaml:"solution_script" json:"-"`
@@ -87,6 +125,12 @@ type Drill struct {
 	Hints       []string `yaml:"hints" json:"-"`
 	Status      Status   `yaml:"status" json:"status"`
 }
+
+// Level is the class this drill belongs to.
+func (d *Drill) Level() Level { return LevelOf(d.Difficulty) }
+
+// HasAnswer reports whether this drill can reveal a learner-facing answer.
+func (d *Drill) HasAnswer() bool { return strings.TrimSpace(d.Answer) != "" }
 
 // HintLevel is a scenario hint level (1..3).
 type Hint struct {
@@ -392,6 +436,8 @@ type Catalog struct {
 	Drills     map[string]*Drill
 	Scenarios  map[string]*Scenario
 	Dictionary []DictionaryEntry
+	// Reflex holds the typing cards in file order.
+	Reflex []*ReflexCard
 	// Hashes maps item id to a SHA-256 of its source files (change detection).
 	Hashes map[string]string
 	// Paths maps item id to its path relative to the contents root.

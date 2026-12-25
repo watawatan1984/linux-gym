@@ -1,0 +1,51 @@
+id: "drill-file-ops-094"
+category: "file_ops"
+title: "新しいリリースを展開して切り替える"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: ["linux-tar"]
+prompt: |
+  `/workspace/app-3.tar.gz` を `/workspace/releases/3/` に展開し（中身が直接 `3/` に入るように）、`/workspace/current` のリンク先を `releases/3` に切り替えてください。
+answer: |
+  端末で実行します。
+
+      mkdir releases/3 && tar xzf app-3.tar.gz -C releases/3 --strip-components=1
+      ln -sfn releases/3 current
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/releases/2 /tmp/b/app-3; echo 2 > $W/releases/2/VERSION; ln -s releases/2 $W/current; echo 3 > /tmp/b/app-3/VERSION; tar -czf $W/app-3.tar.gz -C /tmp/b app-3
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/releases/3/VERSION ] || ng "releases/3/VERSION がありません（余分な階層があるか、展開されていません）。"
+  [ -e $W/releases/2/current ] || [ -L $W/releases/2/3 ] && ng "古いリリースの中にリンクができています（ln に -n が要ります）。"
+  [ "$(cat $W/current/VERSION)" = 3 ] && [ -f $W/releases/2/VERSION ] && ok "展開してからリンクを差し替えるので、戻すのも一瞬です。"
+  ng "current がまだ新しいリリースを指していません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir releases/3 && tar xzf app-3.tar.gz -C releases/3 --strip-components=1
+  ln -sfn releases/3 current
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir releases/3 && tar xzf app-3.tar.gz -C releases/3
+  ln -sfn releases/3 current
+  LEARNER
+hints:
+  - "--strip-components=1 で先頭の階層を外し、ln -sfn でリンクを差し替えます。"
+  - "`mkdir releases/3 && tar xzf app-3.tar.gz -C releases/3 --strip-components=1`、`ln -sfn releases/3 current`"

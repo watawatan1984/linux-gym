@@ -1,13 +1,18 @@
 // WebSocket terminal protocol (see docs/api-spec.md §Terminal).
 // client -> server: JSON text frames; server -> client: binary = PTY bytes,
-// text = status JSON.
+// text = status and guide messages.
+
+import type { ScenarioGuideResult } from "../api";
 
 export type ClientMsg =
   | { type: "input"; data: string }
   | { type: "resize"; cols: number; rows: number }
   | { type: "ping" };
 
-export type ServerStatus = { type: "status"; state: string; message?: string } | { type: "pong" };
+type ServerMessage =
+  | { type: "status"; state: string; message?: string }
+  | { type: "pong" }
+  | { type: "guide"; guide: ScenarioGuideResult };
 
 export const CloseCodes = {
   shellExited: 4000,
@@ -35,10 +40,11 @@ export function wsURL(sessionId: string, loc: { protocol: string; host: string }
 
 export function encode(msg: ClientMsg): string { return JSON.stringify(msg); }
 
-export function parseStatus(text: string): ServerStatus | null {
+export function parseServerMessage(text: string): ServerMessage | null {
   try {
-    const v = JSON.parse(text) as { type?: unknown };
-    if (v && (v.type === "status" || v.type === "pong")) return v as ServerStatus;
+    const msg = JSON.parse(text) as ServerMessage | null;
+    if (msg?.type === "status" || msg?.type === "pong") return msg;
+    if (msg?.type === "guide" && msg.guide?.state?.guide && typeof msg.guide.accepted === "boolean" && typeof msg.guide.message === "string") return msg;
   } catch { /* ignore */ }
   return null;
 }

@@ -2,10 +2,15 @@ id: "drill-proc-sys-022"
 category: "proc_sys"
 title: "CPU コア数を調べる"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["ts-ps-top"]
 prompt: |
   このコンテナで使える **CPU 数** を `/workspace/answer.txt` に書いてください（`nproc` の値）。
+answer: |
+  端末で実行します。
+
+      nproc > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

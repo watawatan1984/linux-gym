@@ -1,11 +1,15 @@
 id: "drill-perm-user-043"
 category: "perm_user"
 title: "所有者と権限を1行で報告する"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/config.yml` の **権限（数値）・所有者・グループ** を `644 ubuntu ubuntu` の形式で `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      stat -c '%a %U %G' config.yml > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

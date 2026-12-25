@@ -1,4 +1,4 @@
-from lib import drill
+from lib import drill, shell_answer
 C = "file_ops"
 def F(num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw):
     drill(C, num, slug, title, diff, secs, docs, prompt, setup, verify, sol, wrong, hints, **kw)
@@ -103,7 +103,7 @@ F(14, "find-delete-pattern", "条件に合うファイルだけを find で削�
   "rm -f build/*.o",
   ["rm *.o はサブディレクトリまで届きません。", "`find /workspace/build -type f -name '*.o' -delete`"])
 
-F(15, "ln-hardlink", "ハードリンクを作る", 2, 60, ["linux-ln"],
+F(15, "ln-hardlink", "ハードリンクを作る", 1, 60, ["linux-ln"],
   "`/workspace/data/master.db` の **ハードリンク** を `/workspace/backup/master.db` として作成してください（シンボリックリンクやコピーは不正解）。",
   "mkdir -p $W/data $W/backup; echo db > $W/data/master.db",
   """
@@ -129,7 +129,7 @@ F(16, "ln-relative-symlink", "相対パスのシンボリックリンクを作�
   "ln -s /workspace/opt/tool-1.4/tool bin/tool",
   ["リンク先はリンク自身の場所から見た相対パスで書きます。", "`ln -s ../opt/tool-1.4/tool /workspace/bin/tool`（または ln -sr）"])
 
-F(17, "fix-broken-symlink", "壊れたシンボリックリンクを見つけて削除する", 2, 60, ["linux-find", "linux-ln"],
+F(17, "fix-broken-symlink", "壊れたシンボリックリンクを見つけて削除する", 3, 60, ["linux-find", "linux-ln"],
   "`/workspace/links` 配下にはリンク先が存在しない **壊れたシンボリックリンク** が混ざっています。壊れたリンクだけをすべて削除してください。",
   "mkdir -p $W/links $W/targets; echo t > $W/targets/ok1; echo t > $W/targets/ok2; ln -s ../targets/ok1 $W/links/good1; ln -s ../targets/ok2 $W/links/good2; ln -s ../targets/gone1 $W/links/bad1; ln -s /nonexistent/x $W/links/bad2",
   """
@@ -159,7 +159,7 @@ F(19, "tar-xz-create", "xz 圧縮でアーカイブする", 2, 60, ["linux-tar"]
   """
   [ -f $W/reports.tar.xz ] || ng "reports.tar.xz がありません。"
   file -b $W/reports.tar.xz | grep -qi xz || ng "xz 形式ではありません: $(file -b $W/reports.tar.xz)"
-  list=$(tar -tJf $W/reports.tar.xz | sort); echo "$list" | grep -qx 'reports/2026-02.csv' || ng "アーカイブ内のパスが reports/... になっていません。"
+  list=$(tar -tJf $W/reports.tar.xz | sort); grep -qx 'reports/2026-02.csv' <<<"$list" || ng "アーカイブ内のパスが reports/... になっていません。"
   ok "tar -cJf で xz 圧縮できます（-z は gzip, -j は bzip2）。"
   """,
   "tar -cJf reports.tar.xz reports",
@@ -225,7 +225,7 @@ F(24, "ls-newest", "最も新しく更新されたファイルを調べる", 1, 
   "ls logs | tail -n1 > answer.txt",
   ["ls には更新日時順に並べるオプションがあります。", "`ls -t /workspace/logs | head -n 1 > /workspace/answer.txt`"])
 
-F(25, "hidden-files-count", "隠しファイルの数を数える", 1, 40, ["linux-ls"],
+F(25, "hidden-files-count", "隠しファイルの数を数える", 2, 40, ["linux-ls"],
   "`/workspace/home` 直下にある **隠しファイル（名前が `.` で始まる通常ファイル）** の数を数え、数字だけを `/workspace/answer.txt` に書いてください。",
   "mkdir -p $W/home/.config; for f in .bashrc .profile .vimrc .gitconfig visible.txt; do echo x > $W/home/$f; done",
   """
@@ -248,7 +248,7 @@ F(26, "mkdir-brace-tree", "ブレース展開でディレクトリ構成を一�
   "mkdir -p proj/{src,tests,docs}",
   ["ブレース展開 {a,b} は組み合わせて使えます。", "`mkdir -p /workspace/proj/{src,tests,docs}/{old,new}`"])
 
-F(27, "cp-noclobber", "既存ファイルを上書きせずにコピーする", 2, 60, ["linux-ls"],
+F(27, "cp-noclobber", "既存ファイルを上書きせずにコピーする", 1, 60, ["linux-ls"],
   "`/workspace/new/` の全ファイルを `/workspace/live/` にコピーしてください。ただし **live 側に既に同名ファイルがある場合は上書きしない** こと。",
   "mkdir -p $W/new $W/live; echo NEW > $W/new/a.conf; echo NEW > $W/new/b.conf; echo NEW > $W/new/c.conf; echo LIVE > $W/live/b.conf",
   """
@@ -260,7 +260,7 @@ F(27, "cp-noclobber", "既存ファイルを上書きせずにコピーする", 
   "cp new/* live/",
   ["cp には既存ファイルを上書きしないオプションがあります。", "`cp -n /workspace/new/* /workspace/live/`"])
 
-F(28, "rsync-mirror-delete", "rsync でディレクトリを完全に同期する", 3, 90, ["linux-rsync"],
+F(28, "rsync-mirror-delete", "rsync でディレクトリを完全に同期する", 2, 90, ["linux-rsync"],
   "`/workspace/src/` の中身を `/workspace/dst/` に同期してください。**dst にだけ存在する古いファイルは削除** し、src と dst の中身を完全に一致させること。",
   "mkdir -p $W/src/sub $W/dst; echo 1 > $W/src/a; echo 2 > $W/src/sub/b; echo stale > $W/dst/old.txt; echo old > $W/dst/a",
   """
@@ -284,7 +284,7 @@ F(29, "rsync-exclude", "rsync で一部を除外して同期する", 2, 90, ["li
   "rsync -a --exclude node_modules app/ deploy/",
   ["--exclude は何度でも指定できます。", "`rsync -a --exclude node_modules --exclude '*.log' /workspace/app/ /workspace/deploy/`"])
 
-F(30, "diff-dirs-report", "2つのディレクトリの差分ファイルを洗い出す", 2, 90, ["linux-rsync"],
+F(30, "diff-dirs-report", "2つのディレクトリの差分ファイルを洗い出す", 3, 90, ["linux-rsync"],
   "`/workspace/a` と `/workspace/b` を比べ、**中身が異なる、または片方にしか無い** ファイル名（パスではなく名前）を1行ずつ `/workspace/answer.txt` に書いてください（順不同）。",
   "mkdir -p $W/a $W/b; for f in same1 same2; do echo s > $W/a/$f; echo s > $W/b/$f; done; echo 1 > $W/a/changed; echo 2 > $W/b/changed; echo x > $W/a/only_a; echo y > $W/b/only_b",
   """
@@ -352,7 +352,7 @@ F(35, "find-exec-grep-l", "特定の文字列を含むファイルを探す", 2,
   "grep -rl 'PasswordAuthentication' /workspace/etc > answer.txt",
   ["grep には一致したファイル名だけを出すオプションがあります。", "`grep -rl 'PasswordAuthentication yes' /workspace/etc > /workspace/answer.txt`"])
 
-F(36, "mv-backup-suffix", "既存ファイルを退避しながら置き換える", 2, 60, ["linux-ls"],
+F(36, "mv-backup-suffix", "既存ファイルを退避しながら置き換える", 1, 60, ["linux-ls"],
   "`/workspace/new.conf` で `/workspace/app.conf` を置き換えてください。その際、**元の app.conf を `app.conf.bak` として残す** こと（new.conf は無くなってよい）。",
   "echo old-setting > $W/app.conf; echo new-setting > $W/new.conf",
   """
@@ -385,7 +385,8 @@ F(38, "checksum-verify", "チェックサムで壊れたファイルを見つけ
   """,
   "cd dist && sha256sum -c SHA256SUMS 2>/dev/null | awk -F: '/FAILED/{print $1}' > ../answer.txt || true",
   "echo app.tar > answer.txt",
-  ["sha256sum にはチェックサムファイルを検証する -c があります。", "`cd /workspace/dist && sha256sum -c SHA256SUMS`"])
+  ["sha256sum にはチェックサムファイルを検証する -c があります。", "`cd /workspace/dist && sha256sum -c SHA256SUMS`"],
+  answer=shell_answer("(cd dist && sha256sum -c SHA256SUMS) | awk -F: '$2 == \" FAILED\" {print $1}' > answer.txt"))
 
 F(39, "rename-spaces", "ファイル名の空白をアンダースコアに置き換える", 3, 120, ["linux-find"],
   "`/workspace/photos` 直下のファイル名に含まれる **空白をすべて `_` に** 変えてください（例: `my trip 1.jpg` → `my_trip_1.jpg`）。",
@@ -398,7 +399,7 @@ F(39, "rename-spaces", "ファイル名の空白をアンダースコアに置�
   "cd photos && for f in *' '*; do mv -- \"$f\" \"${f/ /_}\"; done",
   ["bash の ${変数// /_} で全ての空白を置換できます。", "`cd /workspace/photos && for f in *' '*; do mv -- \"$f\" \"${f// /_}\"; done`"])
 
-F(40, "bulk-rename-ext", "拡張子を一括で変更する", 2, 90, ["linux-find"],
+F(40, "bulk-rename-ext", "拡張子を一括で変更する", 3, 90, ["linux-find"],
   "`/workspace/docs` 直下の `*.txt` をすべて `*.md` にリネームしてください（中身はそのまま）。",
   "mkdir -p $W/docs; for f in intro setup faq; do echo \"# $f\" > $W/docs/$f.txt; done; echo keep > $W/docs/image.png",
   """
@@ -411,7 +412,7 @@ F(40, "bulk-rename-ext", "拡張子を一括で変更する", 2, 90, ["linux-fin
   "cd docs && for f in *.txt; do mv -- \"$f\" \"$f.md\"; done",
   ["${f%.txt} で末尾の .txt を取り除けます。", "`for f in *.txt; do mv \"$f\" \"${f%.txt}.md\"; done`"])
 
-F(41, "find-newer-than", "基準ファイルより新しいファイルを探す", 3, 90, ["linux-find"],
+F(41, "find-newer-than", "基準ファイルより新しいファイルを探す", 2, 90, ["linux-find"],
   "`/workspace/site` 配下で、`/workspace/last-deploy` より **後に更新された** ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。",
   "mkdir -p $W/site/css; for f in index.html about.html css/a.css css/b.css; do echo x > $W/site/$f; touch -d '5 days ago' $W/site/$f; done; touch -d '2 days ago' $W/last-deploy; touch -d '1 day ago' $W/site/about.html $W/site/css/b.css",
   """
@@ -468,7 +469,7 @@ F(45, "dd-create-file", "指定サイズのファイルを作る", 2, 60, ["ts-d
   "dd if=/dev/zero of=disk.img bs=1000000 count=10 status=none",
   ["1MiB は 1048576 バイトです。", "`dd if=/dev/zero of=/workspace/disk.img bs=1M count=10`（truncate -s 10M も可）"])
 
-F(46, "tree-depth-count", "ディレクトリの中のファイル総数を数える", 1, 40, ["linux-find"],
+F(46, "tree-depth-count", "ディレクトリの中のファイル総数を数える", 2, 40, ["linux-find"],
   "`/workspace/repo` 配下（サブディレクトリも含む）にある **通常ファイルの総数** を `/workspace/answer.txt` に書いてください。",
   "mkdir -p $W/repo/{a,b/c,d}; for f in a/1 a/2 b/3 b/c/4 b/c/5 d/6 7; do echo x > $W/repo/$f; done; ln -s 7 $W/repo/link7",
   """
@@ -516,7 +517,7 @@ F(49, "find-maxdepth", "直下だけを検索する", 2, 60, ["linux-find"],
   "find etc -type f -name '*.conf' -printf '%f\\n' > answer.txt",
   ["find の探索の深さを制限するオプションがあります。", "`find /workspace/etc -maxdepth 1 -type f -name '*.conf'`"])
 
-F(50, "tar-append-update", "既存の tar アーカイブにファイルを追加する", 3, 90, ["linux-tar"],
+F(50, "tar-append-update", "既存の tar アーカイブにファイルを追加する", 2, 90, ["linux-tar"],
   "`/workspace/bundle.tar`（非圧縮）に、`/workspace/extra.txt` を **追加** してください。既存の中身（a.txt, b.txt）は残すこと。アーカイブ内の名前は `extra.txt` にします。",
   "cd $W && echo a > a.txt && echo b > b.txt && tar -cf bundle.tar a.txt b.txt && rm a.txt b.txt && echo extra > extra.txt",
   """
@@ -527,7 +528,7 @@ F(50, "tar-append-update", "既存の tar アーカイブにファイルを追�
   "tar -cf bundle.tar extra.txt",
   ["-c は新規作成なので既存の中身が消えます。追記用のオプションがあります。", "`cd /workspace && tar -rf bundle.tar extra.txt`"])
 
-F(51, "basename-dirname", "パスからディレクトリ部分を取り出す", 1, 40, ["linux-ls"],
+F(51, "basename-dirname", "パスからディレクトリ部分を取り出す", 2, 40, ["linux-ls"],
   "`/workspace/path.txt` に1行のパスが書かれています。その **ディレクトリ部分** （例: `/a/b/c.txt` なら `/a/b`）を `/workspace/answer.txt` に書いてください。",
   "echo /srv/www/example.com/htdocs/index.php > $W/path.txt",
   """
@@ -552,7 +553,7 @@ F(52, "mktemp-dir", "安全な一時ディレクトリを作って使う", 2, 60
   "mkdir -p /workspace/tmp.fixed && touch /workspace/tmp.fixed/job.lock && echo /workspace/tmp.fixed > answer.txt",
   ["mktemp -d でディレクトリを作り、そのパスを変数に受け取ります。", "`d=$(mktemp -d -p /workspace); touch \"$d/job.lock\"; echo \"$d\" > /workspace/answer.txt`"])
 
-F(53, "cp-update-only", "新しいファイルだけを上書きコピーする", 3, 90, ["linux-rsync"],
+F(53, "cp-update-only", "新しいファイルだけを上書きコピーする", 2, 90, ["linux-rsync"],
   "`/workspace/incoming/` のファイルを `/workspace/data/` にコピーしてください。ただし **data 側の方が新しいファイルは上書きしない** こと。",
   "mkdir -p $W/incoming $W/data; for f in a b c; do echo in-$f > $W/incoming/$f; echo data-$f > $W/data/$f; done; touch -d '1 hour ago' $W/data/a $W/data/c; touch -d '2 hours ago' $W/incoming/a $W/incoming/b $W/incoming/c; touch -d '3 hours ago' $W/data/a; touch $W/data/b",
   """
@@ -565,7 +566,7 @@ F(53, "cp-update-only", "新しいファイルだけを上書きコピーする"
   "cp -p incoming/* data/",
   ["cp にはコピー元が新しい場合だけコピーするオプションがあります。", "`cp -pu /workspace/incoming/* /workspace/data/`"])
 
-F(54, "locate-largest-recursive", "配下で最大のファイルのパスを調べる", 2, 90, ["linux-find", "ts-df-du"],
+F(54, "locate-largest-recursive", "配下で最大のファイルのパスを調べる", 3, 90, ["linux-find", "ts-df-du"],
   "`/workspace/var` 配下（再帰）で **最もサイズが大きいファイル** のパスを `/workspace/answer.txt` に書いてください。",
   "mkdir -p $W/var/{log/nginx,lib/app,cache}; head -c 90000 /dev/zero > $W/var/log/nginx/access.log; head -c 120000 /dev/zero > $W/var/lib/app/data.db; head -c 40000 /dev/zero > $W/var/cache/blob; head -c 10 /dev/zero > $W/var/x",
   """
@@ -587,7 +588,7 @@ F(55, "zcat-search", "圧縮されたログを展開せずに検索する", 2, 6
   "zcat logs/app.log.1.gz | grep FATAL > answer.txt",
   ["zcat や zgrep は gzip を展開せずに読めます。", "`zgrep -h FATAL /workspace/logs/app.log.*.gz > /workspace/answer.txt`"])
 
-F(56, "install-dir-mode", "権限付きでディレクトリを作る", 2, 60, ["linux-chmod"],
+F(56, "install-dir-mode", "権限付きでディレクトリを作る", 1, 60, ["linux-chmod"],
   "`/workspace/secrets` ディレクトリを **作成と同時に権限 700** で作ってください（作ってから chmod でも構いませんが、結果が 700 であること）。中に何も入れないこと。",
   "true",
   """
@@ -631,11 +632,11 @@ F(59, "cmp-binary", "2つのファイルが同一か確かめる", 1, 40, ["linu
   [ "$(tr -d ' \\n' < $W/answer.txt 2>/dev/null)" = c.bin ] && ok "cmp や sha256sum でバイナリの同一性を確認できます。"
   ng "答えが違います。"
   """,
-  "for f in b.bin c.bin; do cmp -s a.bin $f && echo $f; done > answer.txt",
+  "cmp a.bin c.bin && echo c.bin > answer.txt",
   "echo b.bin > answer.txt",
   ["サイズが同じでも中身が同じとは限りません。", "`cmp -s /workspace/a.bin /workspace/c.bin && echo same`"])
 
-F(60, "ln-sfn-dir-switch", "ディレクトリへのリンクを安全に付け替える（入れ子防止）", 3, 90, ["linux-ln"],
+F(60, "ln-sfn-dir-switch", "ディレクトリへのリンクを安全に付け替える（入れ子防止）", 2, 90, ["linux-ln"],
   "`/workspace/www` は `releases/r1` を指すシンボリックリンクです。`releases/r2` を指すように付け替えてください。**`releases/r1/r2` のようなリンクが誤ってできていないこと** も確認されます。",
   "mkdir -p $W/releases/r1 $W/releases/r2; ln -s releases/r1 $W/www",
   """

@@ -2,10 +2,15 @@ id: "drill-proc-sys-007"
 category: "proc_sys"
 title: "SIGHUP で設定の再読み込みを指示する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   `config-daemon` は **SIGHUP を受け取ると設定を再読み込み** し、`/workspace/reload.log` に `reloaded` と書きます。プロセスを止めずに再読み込みさせてください。
+answer: |
+  端末で実行します。
+
+      pkill -HUP -x config-daemon
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

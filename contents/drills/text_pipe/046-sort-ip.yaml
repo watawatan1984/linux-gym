@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/ips.txt` の IPv4 アドレスを **数値として正しい順序（昇順）** で並べて `/workspace/answer.txt` に書いてください（`10.0.0.9` は `10.0.0.10` より前）。
+answer: |
+  端末で実行します。
+
+      sort -t. -k1,1n -k2,2n -k3,3n -k4,4n ips.txt > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -1,0 +1,47 @@
+id: "drill-file-ops-091"
+category: "file_ops"
+title: "新しい3世代だけ残して古い控えを消す"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/backup` にある `db-*.sql.gz` のうち、**更新日時が新しい3つだけ** を残し、残りを削除してください（ファイル名の順番は日時の順番と違います）。
+answer: |
+  端末で実行します。
+
+      cd backup && ls -t db-*.sql.gz | tail -n +4 | xargs rm --
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/backup; i=0; for n in e b g a d f c; do echo $n > $W/backup/db-$n.sql.gz; touch -d "2026-12-0$((i+1))" $W/backup/db-$n.sql.gz; i=$((i+1)); done; touch $W/backup/README
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/backup/README ] || ng "README まで消えています。"
+  [ "$(cd $W/backup && ls db-* | tr "\n" " ")" = "db-c.sql.gz db-d.sql.gz db-f.sql.gz " ] && ok "ls -t（新しい順）と tail -n +4（4行目から）の組み合わせです。"
+  ng "残っているのは $(cd $W/backup && ls db-* 2>/dev/null | tr "\n" " ") です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd backup && ls -t db-*.sql.gz | tail -n +4 | xargs rm --
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd backup && ls db-*.sql.gz | tail -n +4 | xargs rm --
+  LEARNER
+hints:
+  - "ls -t で新しい順に並べ、4つ目以降を xargs で rm に渡します。"
+  - "`cd backup && ls -t db-*.sql.gz | tail -n +4 | xargs rm --`"

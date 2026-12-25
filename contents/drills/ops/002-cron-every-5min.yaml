@@ -1,0 +1,51 @@
+id: "drill-ops-002"
+category: "ops"
+title: "5分ごとに実行する"
+difficulty: 1
+core: true
+estimated_seconds: 45
+related_docs: []
+prompt: |
+  `/workspace/crontab` に、**5分ごと** に `/usr/local/bin/check.sh` を実行する行を追加してください（いまある行は残す）。
+answer: |
+  端末で実行します。
+
+      echo '*/5 * * * * /usr/local/bin/check.sh' >> crontab
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '# m h dom mon dow command\n0 1 * * * /usr/local/bin/cleanup.sh\n' > $W/crontab
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/crontab ] || ng "crontab がありません。"
+  norm(){ grep -vE '^[[:space:]]*(#|$)' "$1" | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'; }
+  grep -qxF -- "0 1 * * * /usr/local/bin/cleanup.sh" <(norm $W/crontab) || ng "もとからあった行が変わっています。"
+  grep -qxF -- "*/5 * * * * /usr/local/bin/check.sh" <(norm $W/crontab) && ok "*/5 は「5で割り切れる分」という意味です。"
+  grep -qxF -- "0-59/5 * * * * /usr/local/bin/check.sh" <(norm $W/crontab) && ok "*/5 は「5で割り切れる分」という意味です。"
+  grep -qxF -- "0,5,10,15,20,25,30,35,40,45,50,55 * * * * /usr/local/bin/check.sh" <(norm $W/crontab) && ok "*/5 は「5で割り切れる分」という意味です。"
+  ng "いまの内容: $(norm $W/crontab | tail -n 1)"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '*/5 * * * * /usr/local/bin/check.sh' >> crontab
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '5 * * * * /usr/local/bin/check.sh' >> crontab
+  LEARNER
+hints:
+  - "分の欄に */間隔 と書きます。"
+  - "`echo '*/5 * * * * /usr/local/bin/check.sh' >> crontab`"

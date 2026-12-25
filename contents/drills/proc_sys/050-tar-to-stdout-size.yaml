@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-tar", "ts-df-du"]
 prompt: |
   `/workspace/data` を gzip 圧縮した tar に固めたときの **サイズ（バイト）** を、アーカイブファイルを作らずに（パイプで wc -c に渡して）求め、`/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      tar -czf - data | wc -c > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

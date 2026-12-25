@@ -1,11 +1,15 @@
 id: "drill-perm-user-024"
 category: "perm_user"
 title: "グループのメンバーを調べる"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-chown"]
 prompt: |
   グループ `sudo` に **所属しているユーザー名** を `/workspace/answer.txt` に1行ずつ書いてください（追加グループとして所属している人）。
+answer: |
+  端末で実行します。
+
+      getent group sudo | cut -d: -f4 | tr ',' '\n' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

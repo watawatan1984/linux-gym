@@ -7,6 +7,10 @@ related_docs: ["linux-find", "linux-chmod"]
 prompt: |
   `/workspace/app` 配下に「その他（other）」に書き込み権限が付いた **通常ファイル** が紛れています。
   それらのファイルから other の書き込み権限だけを外してください（他の権限ビットは変えないこと）。
+answer: |
+  端末で実行します。
+
+      find /workspace/app -type f -perm -o+w -exec chmod o-w {} +
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

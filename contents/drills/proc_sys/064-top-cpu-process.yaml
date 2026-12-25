@@ -1,0 +1,52 @@
+id: "drill-proc-sys-064"
+category: "proc_sys"
+title: "CPU を使い続けているプロセスを見つけて止める"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["ts-ps-top"]
+prompt: |
+  あるプロセスが CPU を使い切っています。**CPU 使用率が最も高いプロセスの名前** を `/workspace/answer.txt` に書き、そのプロセスを停止してください。
+answer: |
+  端末で実行します。
+
+      ps -eo comm --sort=-%cpu --no-headers | head -n 1 > answer.txt
+      pkill -x busy-indexer
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin; for n in busy-indexer calm-a calm-b; do cp /bin/bash $W/bin/$n; done; chown ubuntu:ubuntu $W/bin/*; setsid sudo -u ubuntu nice -n 10 $W/bin/busy-indexer -c 'while :; do :; done' </dev/null >/dev/null 2>&1 & for n in calm-a calm-b; do setsid sudo -u ubuntu $W/bin/$n -c 'while :; do read -t 5 <> <(:) || :; done' </dev/null >/dev/null 2>&1 & done; sleep 1; pgrep -x busy-indexer >/dev/null
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do pgrep -x busy-indexer >/dev/null || break; sleep 0.1; done
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  [ "$(tr -d " \n" < $W/answer.txt)" = busy-indexer ] || ng "名前が違います。"
+  pgrep -x busy-indexer >/dev/null && ng "まだ動いています。"
+  pgrep -x calm-a >/dev/null || ng "関係のないプロセスが止まっています。"
+  ok "ps aux --sort=-%cpu | head か top で上位を見ます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ps -eo comm --sort=-%cpu --no-headers | head -n 1 > answer.txt
+  pkill -x busy-indexer
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo calm-a > answer.txt; pkill -x calm-a
+  LEARNER
+hints:
+  - "`ps aux --sort=-%cpu | head` で上から見ます。"
+  - "`ps -eo comm --sort=-%cpu --no-headers | head -n 1 > answer.txt`、`pkill -x busy-indexer`"

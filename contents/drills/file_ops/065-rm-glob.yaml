@@ -1,0 +1,47 @@
+id: "drill-file-ops-065"
+category: "file_ops"
+title: "拡張子でまとめて消す"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace` 直下にある拡張子 `.tmp` のファイルをすべて削除してください。ほかのファイルは残します。
+answer: |
+  端末で実行します。
+
+      rm *.tmp
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  touch $W/a.tmp $W/b.tmp $W/c.tmp $W/keep.txt $W/tmp.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  n=$(find $W -maxdepth 1 -name "*.tmp" | wc -l); [ "$n" = 0 ] || ng ".tmp が $n 個残っています。"
+  [ -f $W/keep.txt ] && [ -f $W/tmp.conf ] || ng "消してはいけないファイルが消えています。"
+  ok "*.tmp はシェルが一致する名前に展開します。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm *.tmp
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm a.tmp
+  LEARNER
+hints:
+  - "* は「何文字でもよい」という意味です。"
+  - "`rm *.tmp`"

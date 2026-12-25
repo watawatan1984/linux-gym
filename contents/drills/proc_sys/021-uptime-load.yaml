@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |
   `/proc/loadavg` から **直近1分のロードアベレージ** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      cut -d' ' -f1 /proc/loadavg > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

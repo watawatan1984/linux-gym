@@ -2,11 +2,16 @@ id: "drill-text-pipe-004"
 category: "text_pipe"
 title: "sed で設定値をその場で書き換える"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/app.env` の `LOG_LEVEL=debug` を `LOG_LEVEL=info` に **sed でファイルを直接書き換えて** ください。
   ただし `DEBUG_TOOLBAR=debug` の行は変更しないでください。
+answer: |
+  端末で実行します。
+
+      sed -i 's/^LOG_LEVEL=debug$/LOG_LEVEL=info/' /workspace/app.env
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

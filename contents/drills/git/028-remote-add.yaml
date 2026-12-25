@@ -1,0 +1,54 @@
+id: "drill-git-028"
+category: "git"
+title: "リモートを登録する"
+difficulty: 2
+core: true
+estimated_seconds: 40
+related_docs: []
+prompt: |
+  `/workspace/repo` に、`/workspace/origin.git` を `origin` という名前のリモートとして登録し、`main` を push してください。
+answer: |
+  端末で実行します。
+
+      cd repo && git remote add origin /workspace/origin.git && git push -u origin main
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  git init -q --bare origin.git; mkdir repo; cd repo; git init -q; echo a > a; ci first
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  R=$W/repo; g(){ sudo -u ubuntu -H git -C "$R" "$@"; }
+  [ "$(g remote get-url origin 2>/dev/null)" = /workspace/origin.git ] || ng "origin が登録されていないか、場所が違います。"
+  [ "$(sudo -u ubuntu -H git -C $W/origin.git rev-parse -q --verify main)" = "$(g rev-parse main)" ] && ok "手元で始めたリポジトリを、後からサーバーにつなぐときの手順です。"
+  ng "main がまだ届いていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git remote add origin /workspace/origin.git && git push -u origin main
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git remote add upstream /workspace/origin.git && git push upstream main
+  LEARNER
+hints:
+  - "git remote add 名前 場所 の後に push します。"
+  - "`cd repo && git remote add origin /workspace/origin.git && git push -u origin main`"

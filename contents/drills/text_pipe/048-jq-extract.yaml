@@ -1,11 +1,16 @@
 id: "drill-text-pipe-048"
 category: "text_pipe"
 title: "JSON から値を取り出す"
-difficulty: 2
+difficulty: 3
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/status.json` から **`services` のうち `state` が `failed` のサービス名** を1行ずつ `/workspace/answer.txt` に書いてください（jq を使う）。
+answer: |
+  端末で実行します。
+
+      jq -r '.services[] | select(.state=="failed") | .name' status.json > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

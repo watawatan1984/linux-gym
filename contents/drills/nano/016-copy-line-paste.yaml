@@ -7,6 +7,18 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/hosts.allow` の `sshd: 10.0.0.0/8` の行を **コピーして直後にもう1行** 貼り付け、2行目の方を `sshd: 192.168.0.0/16` に書き換えて保存してください。
+answer: |
+  端末で実行します。
+
+      nano hosts.allow
+
+  1. 1行目で `Alt+6` を押して行をコピーします。
+
+  2. `Alt+G`、`2`、`Enter` の順に押して2行目の先頭へ移動し、`Ctrl+U` で貼り付けます。
+
+  3. 再び `Alt+G`、`2`、`Enter` の順に押し、複製した行で `Ctrl+K` を押します。`sshd: 192.168.0.0/16` と入力して `Enter` を押します。
+
+  4. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

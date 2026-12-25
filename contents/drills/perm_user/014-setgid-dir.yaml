@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-chmod", "linux-chown"]
 prompt: |
   `/workspace/team` ディレクトリのグループを `staff` にし、**中に作ったファイルが自動的に staff グループになる** よう setgid ビットを付けてください（ディレクトリの権限は 2775）。
+answer: |
+  端末で実行します。
+
+      sudo chgrp staff team && sudo chmod 2775 team
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

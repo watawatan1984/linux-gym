@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/app.log` に `time=NNNms` の形で処理時間があります。**最大の処理時間（数値だけ）** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      grep -o 'time=[0-9]*' app.log | cut -d= -f2 | sort -n | tail -n1 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

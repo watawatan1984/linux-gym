@@ -1,0 +1,71 @@
+id: "drill-net-001"
+category: "net"
+title: "Web ページの中身を取得する"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: ["ts-net-diag"]
+prompt: |
+  `http://localhost:8080/index.html` の中身を取得して `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      curl http://localhost:8080/index.html > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/.www; echo '<h1>dojo</h1>' > $W/.www/index.html; echo '<h1>moved here</h1>' > $W/.www/new.html; echo '{"status":"ok","queue":{"waiting":12}}' > $W/.www/health.json; seq 100 > $W/.www/data.csv; chown -R ubuntu:ubuntu $W/.www
+  cat > /tmp/httpd.pl <<'PERL'
+  use IO::Socket::INET; my ($p, $root) = @ARGV; $SIG{CHLD} = 'IGNORE'; $SIG{PIPE} = 'IGNORE';
+  my $s = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => $p, Listen => 16, ReuseAddr => 1) or die $!;
+  while (my $c = $s->accept) {
+    my $l = <$c> // ''; my ($m, $u) = split ' ', $l; $u //= '/'; my %h;
+    while (my $x = <$c>) { $x =~ s/\r?\n$//; last if $x eq ''; my ($k, $v) = split /:\s*/, $x, 2; $h{lc $k} = $v }
+    my $b = ''; read($c, $b, $h{'content-length'}) if $h{'content-length'};
+    my ($st, $ty, $o, $e) = ('200 OK', 'text/plain', '', ''); (my $f = "$root$u") =~ s/\?.*//;
+    if ($u eq '/echo') { $o = "$m " . ($h{'content-type'} // '-') . " $b\n" }
+    elsif ($u eq '/private') { if (($h{authorization} // '') eq 'Bearer dojo') { $o = "secret-7731\n" } else { $st = '401 Unauthorized'; $o = "token required\n" } }
+    elsif ($u eq '/slow') { sleep 5; $o = "slow\n" }
+    elsif ($u eq '/old') { $st = '301 Moved Permanently'; $e = "Location: /new.html\r\n"; $o = "moved\n" }
+    elsif ($u eq '/broken') { $st = '500 Internal Server Error'; $o = "error\n" }
+    elsif (-f $f) { open my $fh, '<', $f; local $/; $o = <$fh>; $ty = 'application/json' if $f =~ /json$/; $ty = 'text/html' if $f =~ /html$/ }
+    else { $st = '404 Not Found'; $o = "not found\n" }
+    print $c "HTTP/1.1 $st\r\nServer: dojo-web\r\nContent-Type: $ty\r\n${e}Content-Length: " . length($o) . "\r\nConnection: close\r\n\r\n" . ($m eq 'HEAD' ? '' : $o);
+    close $c;
+  }
+  PERL
+  chmod 644 /tmp/httpd.pl
+  httpd(){ setsid sudo -u ubuntu perl /tmp/httpd.pl "$1" "$2" </dev/null >/dev/null 2>&1 & for _ in $(seq 50); do ss -ltn | grep -q ":$1 " && return 0; sleep 0.1; done; echo "httpd did not start" >&2; return 1; }
+  httpd 8080 $W/.www
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(cat $W/.www/index.html)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "curl は取得した中身をそのまま標準出力に出します。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  curl http://localhost:8080/index.html > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  curl http://localhost:8080/ > answer.txt
+  LEARNER
+hints:
+  - "curl に URL を渡し、> で保存します。"
+  - "`curl http://localhost:8080/index.html > answer.txt`"

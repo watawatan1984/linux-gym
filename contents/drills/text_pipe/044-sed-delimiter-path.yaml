@@ -2,10 +2,15 @@ id: "drill-text-pipe-044"
 category: "text_pipe"
 title: "スラッシュを含むパスを sed で置換する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/app.conf` の `root /var/www/html;` を `root /srv/www/public;` に **ファイルを直接** 書き換えてください。
+answer: |
+  端末で実行します。
+
+      sed -i 's|/var/www/html|/srv/www/public|' app.conf
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

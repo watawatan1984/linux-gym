@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/pub` 配下のディレクトリが開けません（実行ビットなし）。**大文字 X を使って**、ディレクトリにだけ other の rx を付け、ファイルには other の r だけを付けてください（ファイルに x を付けない）。最終的にディレクトリは 755、ファイルは 644。
+answer: |
+  端末で実行します。
+
+      chmod -R o+rX pub
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

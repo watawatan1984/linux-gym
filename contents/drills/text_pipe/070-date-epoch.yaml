@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   ログに `1767225600` という UNIX 時刻があります。これを **UTC で `YYYY-MM-DD HH:MM:SS`** の形式に変換して `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      date -u -d @1767225600 '+%F %T' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -1,0 +1,76 @@
+# 反射トレーニングのカード。書き方は specs/feature-specs/20261225-reflex.md を参照。
+# accept の先頭が模範解答。reject は「ありがちな間違い」で、不合格になることを CI で確かめる。
+
+- id: rx-my-login
+  command: "mysql"
+  level: beginner
+  prompt: "MySQL に root で入る（パスワードは入力する）"
+  accept: ["mysql -u root -p"]
+  reject: ["mysql root", "mysql -p root"]
+  explain: "コマンドにパスワードを書かない。履歴に残る。"
+
+- id: rx-my-db
+  command: "mysql"
+  level: beginner
+  prompt: "MySQL のデータベース {d} に {u} で入る（パスワードは入力する）"
+  accept: ["mysql -u {u} -p {d}"]
+  reject: ["mysql -u {d} -p {u}", "mysql {d}"]
+  explain: "-p の後ろの単語は、パスワードではなくデータベース名。"
+  variants:
+    - {d: "shop", u: "app"}
+    - {d: "redmine", u: "rails"}
+
+- id: rx-my-dump
+  command: "mysqldump"
+  level: intermediate
+  prompt: "{d} を {d}.sql に書き出す（root、パスワードは入力）"
+  accept: ["mysqldump -u root -p {d} > {d}.sql"]
+  reject: ["mysqldump -u root -p {d} < {d}.sql", "mysql -u root -p {d} > {d}.sql"]
+  explain: "戻すときは mysql ... < ファイル。"
+  variants:
+    - {d: "shop"}
+    - {d: "redmine"}
+
+- id: rx-my-restore
+  command: "mysql"
+  level: intermediate
+  prompt: "{d}.sql を、データベース {d} に流し込む（root、パスワードは入力）"
+  accept: ["mysql -u root -p {d} < {d}.sql"]
+  reject: ["mysql -u root -p {d} > {d}.sql", "mysqldump -u root -p {d} < {d}.sql"]
+  explain: "向きを間違えると、控えのほうが空になる。"
+  variants:
+    - {d: "shop"}
+    - {d: "redmine"}
+
+- id: rx-my-e
+  command: "mysql"
+  level: intermediate
+  prompt: "MySQL に入らずに、1回だけ「{q}」を実行する（root、パスワードは入力）"
+  accept: ["mysql -u root -p -e '{q}'"]
+  reject: ["mysql -u root -p '{q}'"]
+  explain: "e は execute。"
+  variants:
+    - {q: "SHOW DATABASES"}
+    - {q: "SHOW PROCESSLIST"}
+
+- id: rx-my-dump-gz
+  command: "mysqldump"
+  level: advanced
+  prompt: "{d} を、書き込みを止めずに一貫した状態で書き出し、gzip で {d}.sql.gz に保存する（root、パスワードは入力）"
+  accept: ["mysqldump -u root -p --single-transaction {d} | gzip > {d}.sql.gz"]
+  reject: ["mysqldump -u root -p {d} | gzip > {d}.sql.gz", "mysqldump -u root -p --single-transaction {d} > {d}.sql.gz"]
+  explain: "InnoDB なら --single-transaction でロックを避けられる。"
+  variants:
+    - {d: "shop"}
+    - {d: "redmine"}
+
+- id: rx-my-restore-gz
+  command: "zcat"
+  level: advanced
+  prompt: "{d}.sql.gz を展開しながら、データベース {d} に流し込む（root、パスワードは入力）"
+  accept: ["zcat {d}.sql.gz | mysql -u root -p {d}", "gunzip -c {d}.sql.gz | mysql -u root -p {d}"]
+  reject: ["mysql -u root -p {d} < {d}.sql.gz", "gunzip {d}.sql.gz | mysql -u root -p {d}"]
+  explain: "展開したファイルの置き場所が要らない。"
+  variants:
+    - {d: "shop"}
+    - {d: "redmine"}

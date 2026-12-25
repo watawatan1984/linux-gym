@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-ln"]
 prompt: |
   `/workspace/current` は何段かのシンボリックリンクを経由しています。最終的な実体の **絶対パス** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      readlink -f current > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

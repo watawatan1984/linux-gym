@@ -1,0 +1,49 @@
+id: "drill-text-pipe-076"
+category: "text_pipe"
+title: "一致した行を行番号付きで表示する"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/nginx.conf` から `listen` を含む行を、**行番号付き** で `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      grep -n listen nginx.conf > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'user www;\nserver {\n  listen 80;\n  listen 443 ssl;\n  root /srv;\n}\n' > $W/nginx.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(grep -n listen $W/nginx.conf)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "行番号が分かれば vim +番号 ファイル で直接開けます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -n listen nginx.conf > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep listen nginx.conf > answer.txt
+  LEARNER
+hints:
+  - "番号の n です。"
+  - "`grep -n listen nginx.conf > answer.txt`"

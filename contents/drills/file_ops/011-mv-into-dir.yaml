@@ -2,10 +2,15 @@ id: "drill-file-ops-011"
 category: "file_ops"
 title: "複数ファイルをまとめてディレクトリへ移動する"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace` 直下にある `*.jpg` ファイルをすべて `/workspace/images/` へ移動してください。`*.txt` はそのまま残します。
+answer: |
+  端末で実行します。
+
+      mv *.jpg images/
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -7,6 +7,16 @@ related_docs: ["nano-save-exit"]
 prompt: |
   **nano** で編集してください。
   `/workspace/prod.conf` は **変更してはいけません**。`/workspace/prod.conf` の `debug=false` を手で変えたあと、保存せずに終了する練習をし、最後に `/workspace/checked` という空ファイルを作ってください（`touch`）。
+answer: |
+  端末で実行します。
+
+      nano prod.conf
+
+  1. 先頭行で `Ctrl+E` を押し、末尾に文字を1つ入力します。
+
+  2. `Ctrl+X` を押し、変更を保存するか聞かれたら `N` を押します。
+
+  3. 端末に戻ったら `touch /workspace/checked` を実行します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

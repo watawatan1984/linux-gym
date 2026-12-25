@@ -1,0 +1,49 @@
+id: "drill-text-pipe-090"
+category: "text_pipe"
+title: "同じ値の数を数えて多い順に並べる"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: []
+prompt: |
+  `/workspace/agents.txt` の同じ行を数え、**多い順** に `/workspace/answer.txt` に保存してください（`uniq -c` の形式のまま）。
+answer: |
+  端末で実行します。
+
+      sort agents.txt | uniq -c | sort -rn > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '%s\n' Safari Chrome Chrome Firefox Safari Chrome Chrome Safari Chrome > $W/agents.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(sort $W/agents.txt | uniq -c | sort -rn)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sort | uniq -c | sort -rn はログ調査で最もよく使う並びです。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort agents.txt | uniq -c | sort -rn > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  uniq -c agents.txt | sort -rn > answer.txt
+  LEARNER
+hints:
+  - "uniq は隣どうしの重複しか数えないので、先に sort します。"
+  - "`sort agents.txt | uniq -c | sort -rn > answer.txt`"

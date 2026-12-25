@@ -7,6 +7,18 @@ related_docs: ["vim-visual-split"]
 prompt: |
   **vim** で編集してください。
   `/workspace/report.md` の `<!-- draft start -->` から `<!-- draft end -->` まで（両端含む）を削除して保存してください。
+answer: |
+  端末で実行します。
+
+      vim report.md
+
+  1. `/draft start` と入力して `Enter` を押し、開始行へ移動します。
+
+  2. `V` を押して行選択を開始し、`/draft end` と入力して `Enter` を押します。
+
+  3. `d` を押し、選んだ両端の行ごと削除します。
+
+  4. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

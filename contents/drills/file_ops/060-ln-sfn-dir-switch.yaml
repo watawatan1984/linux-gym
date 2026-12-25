@@ -1,11 +1,15 @@
 id: "drill-file-ops-060"
 category: "file_ops"
 title: "ディレクトリへのリンクを安全に付け替える（入れ子防止）"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-ln"]
 prompt: |
   `/workspace/www` は `releases/r1` を指すシンボリックリンクです。`releases/r2` を指すように付け替えてください。**`releases/r1/r2` のようなリンクが誤ってできていないこと** も確認されます。
+answer: |
+  端末で実行します。
+
+      ln -sfn releases/r2 www
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

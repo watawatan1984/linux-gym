@@ -1,11 +1,16 @@
 id: "drill-perm-user-002"
 category: "perm_user"
 title: "公開ディレクトリの所有者を再帰的に変更する"
-difficulty: 2
+difficulty: 1
+core: true
 estimated_seconds: 45
 related_docs: ["linux-chown"]
 prompt: |
   `/workspace/www` 配下のファイルとディレクトリをすべて、所有者 `root`・グループ `ubuntu` に変更してください（sudo が使えます）。
+answer: |
+  端末で実行します。
+
+      sudo chown -R root:ubuntu /workspace/www
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

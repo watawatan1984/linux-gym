@@ -2,10 +2,15 @@ id: "drill-perm-user-007"
 category: "perm_user"
 title: "記号指定でグループに書き込み権限を足す"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/shared.txt`（現在 644）に、**他の権限は変えずに** グループの書き込み権限だけを追加してください。
+answer: |
+  端末で実行します。
+
+      chmod g+w shared.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

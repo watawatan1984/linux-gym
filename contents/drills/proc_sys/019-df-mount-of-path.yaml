@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-df-du"]
 prompt: |
   `/workspace` が載っている **ファイルシステムの種類**（例: ext4, tmpfs）を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      df --output=fstype /workspace | tail -n1 | tr -d ' ' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

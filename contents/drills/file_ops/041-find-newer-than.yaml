@@ -1,11 +1,15 @@
 id: "drill-file-ops-041"
 category: "file_ops"
 title: "基準ファイルより新しいファイルを探す"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/site` 配下で、`/workspace/last-deploy` より **後に更新された** ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      find /workspace/site -type f -newer /workspace/last-deploy > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

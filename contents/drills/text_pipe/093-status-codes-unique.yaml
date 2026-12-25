@@ -1,0 +1,49 @@
+id: "drill-text-pipe-093"
+category: "text_pipe"
+title: "出てきたステータスコードの種類を調べる"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/access.log`（3列目がステータス）に出てくるステータスコードを、**重複なし・小さい順** で `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      awk '{print $3}' access.log | sort -u > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'a / 200\nb / 404\nc / 200\nd / 301\ne / 502\nf / 404\n' > $W/access.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf '200\n301\n404\n502\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "sort -u は sort | uniq と同じ結果です。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{print $3}' access.log | sort -u > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{print $3}' access.log | uniq > answer.txt
+  LEARNER
+hints:
+  - "列を取り出してから、並べ替えと重複の削除を行います。"
+  - "`awk '{print $3}' access.log | sort -u > answer.txt`"

@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |
   **umask を 077 にしたシェルで** `/workspace/private/key.txt` を作成してください（chmod は使わない）。結果の権限は 600 になります。
+answer: |
+  端末で実行します。
+
+      umask 077 && echo secret > private/key.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

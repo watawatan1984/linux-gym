@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
-import { backoff, encode, isTerminalClose, parseStatus, wsURL } from "../terminal/protocol";
+import type { ScenarioGuideResult } from "../api";
+import { backoff, encode, isTerminalClose, parseServerMessage, wsURL } from "../terminal/protocol";
 import { VirtualKeyBar } from "./VirtualKeyBar";
 
 /** Dark terminal palette, readable on --term-bg (#0d0e12) in both page themes. */
@@ -20,17 +21,23 @@ interface Props {
   /** Bumped by the parent whenever the server replaces the shell (next item / reset). */
   generation: number;
   onState?: (s: ConnState) => void;
+  onGuide?: (result: ScenarioGuideResult) => void;
+  onReconnect?: () => void;
+  /** A displayed shell command the learner can insert and submit separately. */
+  practiceCommand?: string;
 }
 
 // xterm.js bound to the server PTY over WebSocket, with automatic
 // reconnect (the server kills learner shells between drill items).
-export function TerminalPane({ sessionId, generation, onState }: Props) {
+export function TerminalPane({ sessionId, generation, onState, onGuide, onReconnect, practiceCommand }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const ws = useRef<WebSocket | null>(null);
+  const callbacks = useRef({ onGuide, onReconnect });
   const [state, setState] = useState<ConnState>("connecting");
 
   useEffect(() => { onState?.(state); }, [state, onState]);
+  useEffect(() => { callbacks.current = { onGuide, onReconnect }; }, [onGuide, onReconnect]);
 
   useEffect(() => {
     if (!host.current) return;
@@ -45,6 +52,7 @@ export function TerminalPane({ sessionId, generation, onState }: Props) {
     }).catch(() => undefined);
 
     let disposed = false;
+    let hasConnected = false;
     let attempt = 0;
     let timer: number | undefined;
     const send = (s: string) => { if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(s); };
@@ -57,15 +65,25 @@ export function TerminalPane({ sessionId, generation, onState }: Props) {
       const sock = new WebSocket(wsURL(sessionId));
       sock.binaryType = "arraybuffer";
       ws.current = sock;
+      let reportReconnect = hasConnected;
       sock.onopen = () => {
         attempt = 0;
         try { fit.fit(); } catch { /* not visible yet */ }
         sock.send(encode({ type: "resize", cols: t.cols, rows: t.rows }));
       };
       sock.onmessage = (ev) => {
+        if (disposed || ws.current !== sock) return;
         if (ev.data instanceof ArrayBuffer) { t.write(new Uint8Array(ev.data)); return; }
-        const st = parseStatus(String(ev.data));
-        if (st?.type === "status" && st.state === "connected") setState("connected");
+        const msg = parseServerMessage(String(ev.data));
+        if (msg?.type === "status" && msg.state === "connected") {
+          setState("connected");
+          hasConnected = true;
+          if (reportReconnect) {
+            reportReconnect = false;
+            callbacks.current.onReconnect?.();
+          }
+        }
+        if (msg?.type === "guide") callbacks.current.onGuide?.(msg.guide);
       };
       sock.onclose = (ev) => {
         if (disposed) return;
@@ -94,9 +112,20 @@ export function TerminalPane({ sessionId, generation, onState }: Props) {
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(encode({ type: "input", data: seq }));
     term.current?.focus();
   };
+  const canInsert = state === "connected" && !!practiceCommand && !/[^\x20-\x7e]/.test(practiceCommand);
 
   return (
     <div className="terminal-pane">
+      {practiceCommand !== undefined && (
+        <div className="toolbar practice-terminal-actions">
+          <button type="button" className="primary" onClick={() => sendKey(practiceCommand)} disabled={!canInsert}>
+            端末に入力
+          </button>
+          <button type="button" onClick={() => sendKey("\r")} disabled={state !== "connected"}>
+            Enter
+          </button>
+        </div>
+      )}
       <div className="terminal-host" ref={host} onClick={() => term.current?.focus()} aria-label="ターミナル（クリックして入力）" role="application" />
       <VirtualKeyBar onKey={sendKey} />
     </div>

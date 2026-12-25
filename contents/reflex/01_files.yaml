@@ -1,0 +1,315 @@
+# 反射トレーニングのカード。書き方は specs/feature-specs/20261225-reflex.md を参照。
+# accept の先頭が模範解答。reject は「ありがちな間違い」で、不合格になることを CI で確かめる。
+
+- id: rx-ls-all
+  command: "ls"
+  level: beginner
+  prompt: "隠しファイルも含めて、詳しい一覧を表示する"
+  accept: ["ls -la", "ls -lA"]
+  reject: ["ls -l", "ls -a"]
+  explain: "l=詳しく、a=隠しファイルも。"
+
+- id: rx-pwd
+  command: "pwd"
+  level: beginner
+  prompt: "いまいるディレクトリのパスを表示する"
+  accept: ["pwd"]
+  reject: ["ls"]
+  explain: "print working directory の略。"
+
+- id: rx-cd-dir
+  command: "cd"
+  level: beginner
+  prompt: "{dir} へ移動する"
+  accept: ["cd {dir}"]
+  reject: ["ls {dir}"]
+  explain: "移動は cd、戻るのは cd -。"
+  variants:
+    - {dir: "/var/log"}
+    - {dir: "/etc/nginx"}
+    - {dir: "/srv/app"}
+
+- id: rx-cd-up
+  command: "cd"
+  level: beginner
+  prompt: "1つ上のディレクトリへ移動する"
+  accept: ["cd .."]
+  reject: ["cd .", "cd ../.."]
+  explain: ".. は1つ上、. はいまの場所。"
+
+- id: rx-cd-back
+  command: "cd"
+  level: beginner
+  prompt: "直前にいたディレクトリへ戻る"
+  accept: ["cd -"]
+  reject: ["cd .."]
+  explain: "2つの場所を行き来するときに速い。"
+
+- id: rx-mkdir-p
+  command: "mkdir"
+  level: beginner
+  prompt: "途中の階層ごと {dir} を作る"
+  accept: ["mkdir -p {dir}"]
+  reject: ["mkdir {dir}"]
+  explain: "-p は、途中がなければ作り、あってもエラーにしない。"
+  variants:
+    - {dir: "app/config/env"}
+    - {dir: "logs/2026/12"}
+    - {dir: "releases/v2/bin"}
+
+- id: rx-cp-file
+  command: "cp"
+  level: beginner
+  prompt: "{f} を {f}.bak という名前でコピーする"
+  accept: ["cp {f} {f}.bak", "cp {f}{,.bak}"]
+  reject: ["mv {f} {f}.bak", "cp {f}.bak {f}"]
+  explain: "設定を変える前の習慣にする。"
+  variants:
+    - {f: "app.conf"}
+    - {f: "nginx.conf"}
+    - {f: ".env"}
+
+- id: rx-cp-r
+  command: "cp"
+  level: beginner
+  prompt: "ディレクトリ {d} を中身ごと {d}.old にコピーする"
+  accept: ["cp -r {d} {d}.old", "cp -a {d} {d}.old", "cp -r {d}{,.old}", "cp -a {d}{,.old}"]
+  reject: ["cp {d} {d}.old"]
+  explain: "ディレクトリには -r。日時や権限も保つなら -a。"
+  variants:
+    - {d: "config"}
+    - {d: "public"}
+
+- id: rx-mv-rename
+  command: "mv"
+  level: beginner
+  prompt: "{a} の名前を {b} に変える"
+  accept: ["mv {a} {b}"]
+  reject: ["cp {a} {b}", "mv {b} {a}"]
+  explain: "改名も移動も mv。"
+  variants:
+    - {a: "old.txt", b: "new.txt"}
+    - {a: "app.log", b: "app.log.1"}
+    - {a: "draft.md", b: "README.md"}
+
+- id: rx-rm
+  command: "rm"
+  level: beginner
+  prompt: "{f} を削除する"
+  accept: ["rm {f}"]
+  reject: ["rmdir {f}"]
+  explain: "取り消しはない。名前をよく見てから Enter。"
+  variants:
+    - {f: "core.dump"}
+    - {f: "debug.log"}
+
+- id: rx-rm-r
+  command: "rm"
+  level: beginner
+  prompt: "ディレクトリ {d} を中身ごと削除する"
+  accept: ["rm -r {d}", "rm -rf {d}"]
+  reject: ["rm {d}", "rmdir {d}"]
+  explain: "-f は確認もエラーも出さないので、パスを必ず確かめる。"
+  variants:
+    - {d: "tmp"}
+    - {d: "old-release"}
+
+- id: rx-touch
+  command: "touch"
+  level: beginner
+  prompt: "空のファイル {f} を作る"
+  accept: ["touch {f}"]
+  reject: ["mkdir {f}"]
+  explain: "あるファイルなら更新日時だけが変わる。"
+  variants:
+    - {f: ".gitkeep"}
+    - {f: "memo.txt"}
+
+- id: rx-tar-czf
+  command: "tar"
+  level: beginner
+  prompt: "{d} を {d}.tar.gz に固める（gzip）"
+  accept: ["tar czf {d}.tar.gz {d}"]
+  reject: ["tar cf {d}.tar.gz {d}", "tar czf {d} {d}.tar.gz"]
+  explain: "c=作成 z=gzip f=ファイル名。"
+  variants:
+    - {d: "logs"}
+    - {d: "site"}
+
+- id: rx-tar-xzf
+  command: "tar"
+  level: beginner
+  prompt: "{f} を展開する"
+  accept: ["tar xzf {f}", "tar xf {f}"]
+  reject: ["tar czf {f}", "tar tzf {f}"]
+  explain: "x=展開。形式は自動で判別される。"
+  variants:
+    - {f: "release.tar.gz"}
+    - {f: "backup.tar.gz"}
+
+- id: rx-ls-newest
+  command: "ls"
+  level: intermediate
+  prompt: "新しい順に、詳しい一覧を表示する"
+  accept: ["ls -lt"]
+  reject: ["ls -l", "ls -lS"]
+  explain: "t=更新時刻順。r を足すと逆順になる。"
+
+- id: rx-ln-s
+  command: "ln"
+  level: intermediate
+  prompt: "{t} を指すシンボリックリンク {l} を作る"
+  accept: ["ln -s {t} {l}"]
+  reject: ["ln {t} {l}", "ln -s {l} {t}"]
+  explain: "ln -s 実体 リンク名 の順。"
+  variants:
+    - {t: "/srv/app/releases/v2", l: "current"}
+    - {t: "/opt/tool/bin/tool", l: "tool"}
+
+- id: rx-find-name
+  command: "find"
+  level: intermediate
+  prompt: "{d} の下から、名前が {n} に合うファイルを探す"
+  accept: ["find {d} -name '{n}'", "find {d} -type f -name '{n}'"]
+  reject: ["find {d} -name {n}", "find '{n}' {d}"]
+  explain: "* を引用符で囲まないと、シェルが先に展開してしまう。"
+  variants:
+    - {d: ".", n: "*.log"}
+    - {d: "/etc", n: "*.conf"}
+
+- id: rx-tar-list
+  command: "tar"
+  level: intermediate
+  prompt: "{f} の中身を、展開せずに一覧表示する"
+  accept: ["tar tzf {f}", "tar tf {f}"]
+  reject: ["tar xzf {f}"]
+  explain: "t=一覧。展開する前に確かめる。"
+  variants:
+    - {f: "backup.tar.gz"}
+    - {f: "upload.tar.gz"}
+
+- id: rx-tar-c-dir
+  command: "tar"
+  level: intermediate
+  prompt: "{f} を {d} の中に展開する"
+  accept: ["tar xzf {f} -C {d}", "tar xf {f} -C {d}"]
+  reject: ["tar xzf {f} {d}"]
+  explain: "-C は「そこへ移ってから」。"
+  variants:
+    - {f: "app.tar.gz", d: "/srv/app"}
+    - {f: "site.tar.gz", d: "/var/www"}
+
+- id: rx-rsync-a
+  command: "rsync"
+  level: intermediate
+  prompt: "{s} の中身を {d} に同期する（権限や日時を保つ）"
+  accept: ["rsync -a {s}/ {d}/", "rsync -av {s}/ {d}/", "rsync -a {s}/ {d}", "rsync -av {s}/ {d}"]
+  reject: ["rsync -av {s} {d}", "rsync -v {s}/ {d}/"]
+  explain: "コピー元の末尾の / は「中身だけ」。"
+  variants:
+    - {s: "dist", d: "/var/www/html"}
+    - {s: "public", d: "/mnt/backup/public"}
+
+- id: rx-chown-r
+  command: "chown"
+  level: intermediate
+  prompt: "{d} 以下すべての所有者とグループを {u} にする"
+  accept: ["sudo chown -R {u}:{u} {d}"]
+  reject: ["chown -R {u}:{u} {d}", "sudo chown {u}:{u} {d}"]
+  explain: "-R は大文字。パスの打ち間違いに注意。"
+  variants:
+    - {d: "/var/www/html", u: "www-data"}
+    - {d: "/srv/app", u: "deploy"}
+
+- id: rx-chmod-x
+  command: "chmod"
+  level: beginner
+  prompt: "{f} に実行権限を付ける"
+  accept: ["chmod +x {f}", "chmod a+x {f}", "chmod 755 {f}"]
+  reject: ["chmod -x {f}", "chmod 644 {f}"]
+  explain: "付けたら ./名前 で実行できる。"
+  variants:
+    - {f: "deploy.sh"}
+    - {f: "start.sh"}
+
+- id: rx-chmod-644
+  command: "chmod"
+  level: beginner
+  prompt: "{f} を「所有者は読み書き、ほかは読み取りだけ」にする"
+  accept: ["chmod 644 {f}", "chmod u=rw,go=r {f}"]
+  reject: ["chmod 755 {f}", "chmod 664 {f}"]
+  explain: "6=読み書き、4=読み取り。"
+  variants:
+    - {f: "index.html"}
+    - {f: "app.conf"}
+
+- id: rx-chmod-600
+  command: "chmod"
+  level: beginner
+  prompt: "{f} を所有者だけが読み書きできるようにする"
+  accept: ["chmod 600 {f}", "chmod u=rw,go= {f}"]
+  reject: ["chmod 700 {f}", "chmod 644 {f}"]
+  explain: "鍵と .env は 600。"
+  variants:
+    - {f: ".env"}
+    - {f: "~/.ssh/id_ed25519"}
+
+- id: rx-find-delete-old
+  command: "find"
+  level: advanced
+  prompt: "{d} の *.gz のうち、30日より前に更新されたものを消す"
+  accept: ["find {d} -name '*.gz' -mtime +30 -delete", "find {d} -type f -name '*.gz' -mtime +30 -delete"]
+  reject: ["find {d} -name '*.gz' -mtime -30 -delete", "find {d} -delete -name '*.gz' -mtime +30"]
+  explain: "先に -delete なしで一覧を確かめる。-delete は必ず最後。"
+  variants:
+    - {d: "/var/log"}
+    - {d: "/backup"}
+
+- id: rx-find-big
+  command: "find"
+  level: advanced
+  prompt: "/ の下で 100MB を超えるファイルを探す（ほかのファイルシステムは見ない）"
+  accept: ["sudo find / -xdev -type f -size +100M", "sudo find / -xdev -type f -size +100M 2>/dev/null"]
+  reject: ["sudo find / -type f -size +100M", "sudo find / -xdev -type f -size 100M"]
+  explain: "-xdev がないと /proc やマウント先まで見に行く。"
+
+- id: rx-find-xargs
+  command: "find"
+  level: advanced
+  prompt: "カレント以下の *.tmp を、空白を含む名前でも安全に xargs で消す"
+  accept: ["find . -name '*.tmp' -print0 | xargs -0 rm", "find . -type f -name '*.tmp' -print0 | xargs -0 rm", "find . -name '*.tmp' -print0 | xargs -0 rm -f", "find . -type f -name '*.tmp' -print0 | xargs -0 rm -f"]
+  reject: ["find . -name '*.tmp' | xargs rm"]
+  explain: "-print0 と xargs -0 は必ず組で使う。"
+
+- id: rx-ln-sfn
+  command: "ln"
+  level: advanced
+  prompt: "ディレクトリへのリンク current を {t} に付け替える"
+  accept: ["ln -sfn {t} current"]
+  reject: ["ln -sf {t} current", "ln -s {t} current"]
+  explain: "-n がないと、リンク先のディレクトリの中に作られる。"
+  variants:
+    - {t: "releases/v3"}
+    - {t: "releases/20261225"}
+
+- id: rx-rsync-delete-dry
+  command: "rsync"
+  level: advanced
+  prompt: "{s} を {d} に、余分を削除しつつ同期する。その前の空実行（名前を表示）"
+  accept: ["rsync -avn --delete {s}/ {d}/", "rsync -avn --delete {s}/ {d}"]
+  reject: ["rsync -av --delete {s}/ {d}/", "rsync -avn {s}/ {d}/"]
+  explain: "-n（dry run）で deleting の行を確かめてから本番。"
+  variants:
+    - {s: "dist", d: "/var/www/html"}
+    - {s: "data", d: "/mnt/backup/data"}
+
+- id: rx-rsync-ssh
+  command: "rsync"
+  level: advanced
+  prompt: "{s} の中身を、{h} の {d} へ圧縮しながら送る（権限・日時を保つ）"
+  accept: ["rsync -az {s}/ {h}:{d}/", "rsync -avz {s}/ {h}:{d}/", "rsync -az {s}/ {h}:{d}", "rsync -avz {s}/ {h}:{d}"]
+  reject: ["rsync -z {s}/ {h}:{d}/"]
+  explain: "a=まとめて保つ、z=転送中だけ圧縮。"
+  variants:
+    - {s: "dist", h: "deploy@web1", d: "/srv/app"}
+    - {s: "release", h: "app@10.0.0.5", d: "/var/www"}

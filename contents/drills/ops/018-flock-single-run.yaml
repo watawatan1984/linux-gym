@@ -1,0 +1,53 @@
+id: "drill-ops-018"
+category: "ops"
+title: "二重に動かないようにする"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: []
+prompt: |
+  `/workspace/job.sh` は cron から毎分呼ばれますが、前の回が終わる前に次が始まってしまいます。`/workspace/run.sh` を作り、**`flock` を使って** `job.sh` を1つだけ動かし、**すでに動いているときは待たずに終わる** ようにしてください。ロックファイルは `/workspace/job.lock` です。
+answer: |
+  端末で実行します。
+
+      printf '#!/bin/bash\nexec flock -n /workspace/job.lock /workspace/job.sh\n' > run.sh
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/bash\necho start >> /workspace/runs.txt\nsleep 1.5\n' > $W/job.sh; chmod 755 $W/job.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/run.sh ] || ng "run.sh がありません。"
+  rm -f $W/runs.txt; sudo -u ubuntu bash $W/run.sh >/dev/null 2>&1 & a=$!
+  for _ in $(seq 40); do [ -f $W/runs.txt ] && break; sleep 0.05; done
+  s=$(date +%s%N); sudo -u ubuntu timeout 1 bash $W/run.sh >/dev/null 2>&1 && r=0 || r=$?; e=$(( ($(date +%s%N) - s) / 1000000 ))
+  wait $a || true
+  [ "$(wc -l < $W/runs.txt 2>/dev/null || echo 0)" = 1 ] || ng "job.sh が $(wc -l < $W/runs.txt 2>/dev/null || echo 0) 回動きました（1回のはずです）。"
+  [ "$r" = 124 ] || [ "$e" -gt 900 ] && ng "2つ目が待っています（-n を付けると待たずに終わります）。"
+  grep -q "job.lock" $W/run.sh || ng "ロックファイルは /workspace/job.lock にしてください。"
+  ok "cron の行に直接 flock -n ロック コマンド と書くこともできます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf '#!/bin/bash\nexec flock -n /workspace/job.lock /workspace/job.sh\n' > run.sh
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf '#!/bin/bash\nexec flock /workspace/job.lock /workspace/job.sh\n' > run.sh
+  LEARNER
+hints:
+  - "flock -n ロックファイル コマンド の形です。"
+  - "`printf '#!/bin/bash\\nexec flock -n /workspace/job.lock /workspace/job.sh\\n' > run.sh`"

@@ -1,0 +1,51 @@
+id: "drill-ops-017"
+category: "ops"
+title: "途中で失敗したら止まるスクリプトにする"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: []
+prompt: |
+  `/workspace/deploy.sh` は、ビルドに失敗しても最後まで進んで `DEPLOYED` と出してしまいます。**どこかで失敗したらそこで止まり、0 以外で終わる** ように直してください（成功するときの動きは変えない）。
+answer: |
+  端末で実行します。
+
+      sed -i '1a set -euo pipefail' deploy.sh
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/bash\ncd /workspace/app\n./build.sh | tee build.log\necho DEPLOYED > deployed.txt\n' > $W/deploy.sh; mkdir $W/app; printf '#!/bin/bash\necho building\nexit "${BUILD_RC:-1}"\n' > $W/app/build.sh; chmod 755 $W/deploy.sh $W/app/build.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  grep -q "build.sh" $W/deploy.sh && grep -q "tee build.log" $W/deploy.sh || ng "ビルドとログの行は残してください。"
+  rm -f $W/app/deployed.txt
+  sudo -u ubuntu env BUILD_RC=1 $W/deploy.sh >/dev/null 2>&1 && ng "ビルドに失敗しても 0 で終わっています。"
+  [ -e $W/app/deployed.txt ] && ng "失敗しても DEPLOYED まで進んでいます（パイプの途中の失敗は pipefail が要ります）。"
+  sudo -u ubuntu env BUILD_RC=0 $W/deploy.sh >/dev/null 2>&1 || ng "成功するはずのときに失敗しています。"
+  [ -e $W/app/deployed.txt ] && ok "set -euo pipefail は、運用スクリプトの最初の行の定番です。"
+  ng "成功しても DEPLOYED まで進んでいません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '1a set -euo pipefail' deploy.sh
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '1a set -e' deploy.sh
+  LEARNER
+hints:
+  - "2行目に set の行を足します。パイプの途中の失敗を拾うオプションも要ります。"
+  - "`sed -i '1a set -euo pipefail' deploy.sh`"

@@ -1,0 +1,49 @@
+id: "drill-ops-012"
+category: "ops"
+title: "障害の時間帯のログだけを取り出す"
+difficulty: 2
+core: true
+estimated_seconds: 75
+related_docs: ["ts-journalctl"]
+prompt: |
+  `/workspace/app.log`（各行の先頭が `HH:MM:SS`）から **14:05:00 から 14:09:59 まで** の行を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      awk '$1 >= "14:05:00" && $1 <= "14:09:59"' app.log > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  for t in 13:59:58 14:04:59 14:05:00 14:06:12 14:07:45 14:09:59 14:10:00 15:06:00; do echo "$t event"; done > $W/app.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf '14:05:00 event\n14:06:12 event\n14:07:45 event\n14:09:59 event\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "形がそろった時刻は、文字列のまま大小を比べられます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '$1 >= "14:05:00" && $1 <= "14:09:59"' app.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep '14:0' app.log > answer.txt
+  LEARNER
+hints:
+  - "awk で1列目を、始まりと終わりの時刻と比べます。"
+  - "`awk '$1 >= \"14:05:00\" && $1 <= \"14:09:59\"' app.log > answer.txt`"

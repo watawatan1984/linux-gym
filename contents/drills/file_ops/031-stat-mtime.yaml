@@ -6,6 +6,10 @@ estimated_seconds: 40
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/release.txt` の **最終更新日** を `YYYY-MM-DD` 形式で `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      date -r release.txt +%F > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -1,0 +1,54 @@
+id: "drill-git-012"
+category: "git"
+title: "コミットをリモートに送る"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: []
+prompt: |
+  `/workspace/repo` の `main` にあるコミットを、リモート（origin）に送ってください。
+answer: |
+  端末で実行します。
+
+      cd repo && git push
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  git init -q --bare origin.git; git clone -q origin.git repo 2>/dev/null; cd repo; echo 1 > a; ci first; git push -q -u origin main; cd ..
+  cd repo; echo 3 > c; ci 'Add c'
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  R=$W/repo; g(){ sudo -u ubuntu -H git -C "$R" "$@"; }
+  [ "$(sudo -u ubuntu -H git -C $W/origin.git rev-parse main)" = "$(g rev-parse main)" ] && ok "push するまで、ほかの人には見えません。"
+  ng "リモートにまだ届いていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git push
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git fetch
+  LEARNER
+hints:
+  - "pull の反対です。"
+  - "`cd repo && git push`"

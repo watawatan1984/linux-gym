@@ -1,0 +1,47 @@
+id: "drill-ops-003"
+category: "ops"
+title: "設定ファイルの値を1つ変える"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: []
+prompt: |
+  `/workspace/.env` の `DB_HOST` の値を `db.internal` に変えてください（ほかの行はそのまま）。エディタを使っても構いません。
+answer: |
+  端末で実行します。
+
+      sed -i 's/^DB_HOST=.*/DB_HOST=db.internal/' .env
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'APP_ENV=production\nDB_HOST=localhost\nDB_PORT=3306\n' > $W/.env
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/.env ] || ng ".env がありません。"
+  [ "$(cat $W/.env)" = "$(printf "APP_ENV=production\nDB_HOST=db.internal\nDB_PORT=3306")" ] && ok "sed -i でも、vim や nano でも、結果が合っていれば正解です。"
+  ng "内容が違います: $(tr "\n" " " < $W/.env)"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/^DB_HOST=.*/DB_HOST=db.internal/' .env
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo DB_HOST=db.internal >> .env
+  LEARNER
+hints:
+  - "nano .env で開いて直すか、sed の置換を使います。"
+  - "`sed -i 's/^DB_HOST=.*/DB_HOST=db.internal/' .env`"

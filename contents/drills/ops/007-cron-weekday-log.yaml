@@ -1,0 +1,54 @@
+id: "drill-ops-007"
+category: "ops"
+title: "平日だけ実行してログを残す"
+difficulty: 2
+core: true
+estimated_seconds: 90
+related_docs: []
+prompt: |
+  `/workspace/crontab` に、**月曜から金曜の 9時** に `/usr/local/bin/report.sh` を実行し、標準出力とエラー出力の両方を `/var/log/report.log` に **追記** する行を追加してください（いまある行は残す）。
+answer: |
+  端末で実行します。
+
+      echo '0 9 * * 1-5 /usr/local/bin/report.sh >> /var/log/report.log 2>&1' >> crontab
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '# m h dom mon dow command\n0 1 * * * /usr/local/bin/cleanup.sh\n' > $W/crontab
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/crontab ] || ng "crontab がありません。"
+  norm(){ grep -vE '^[[:space:]]*(#|$)' "$1" | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'; }
+  grep -qxF -- "0 1 * * * /usr/local/bin/cleanup.sh" <(norm $W/crontab) || ng "もとからあった行が変わっています。"
+  grep -qxF -- "0 9 * * 1-5 /usr/local/bin/report.sh >> /var/log/report.log 2>&1" <(norm $W/crontab) && ok "cron の失敗は画面に出ないので、必ずログに残します。"
+  grep -qxF -- "0 9 * * mon-fri /usr/local/bin/report.sh >> /var/log/report.log 2>&1" <(norm $W/crontab) && ok "cron の失敗は画面に出ないので、必ずログに残します。"
+  grep -qxF -- "0 9 * * 1,2,3,4,5 /usr/local/bin/report.sh >> /var/log/report.log 2>&1" <(norm $W/crontab) && ok "cron の失敗は画面に出ないので、必ずログに残します。"
+  grep -qxF -- "0 9 * * MON-FRI /usr/local/bin/report.sh >> /var/log/report.log 2>&1" <(norm $W/crontab) && ok "cron の失敗は画面に出ないので、必ずログに残します。"
+  grep -qxF -- "0 9 * * 1-5 /usr/local/bin/report.sh >>/var/log/report.log 2>&1" <(norm $W/crontab) && ok "cron の失敗は画面に出ないので、必ずログに残します。"
+  grep -qxF -- "0 9 * * 1-5 /usr/local/bin/report.sh &>> /var/log/report.log" <(norm $W/crontab) && ok "cron の失敗は画面に出ないので、必ずログに残します。"
+  ng "いまの内容: $(norm $W/crontab | tail -n 1)"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '0 9 * * 1-5 /usr/local/bin/report.sh >> /var/log/report.log 2>&1' >> crontab
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '0 9 * * 1-5 /usr/local/bin/report.sh > /var/log/report.log' >> crontab
+  LEARNER
+hints:
+  - "曜日は5番目の欄で、1-5 が月から金です。"
+  - "`echo '0 9 * * 1-5 /usr/local/bin/report.sh >> /var/log/report.log 2>&1' >> crontab`"

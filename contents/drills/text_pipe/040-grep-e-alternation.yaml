@@ -2,10 +2,15 @@ id: "drill-text-pipe-040"
 category: "text_pipe"
 title: "複数の単語のどれかを含む行を探す"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/app.log` から `timeout` または `deadlock` を含む行を `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      grep -E 'timeout|deadlock' app.log > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

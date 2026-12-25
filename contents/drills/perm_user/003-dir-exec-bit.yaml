@@ -1,12 +1,18 @@
 id: "drill-perm-user-003"
 category: "perm_user"
 title: "ディレクトリだけに 755、ファイルだけに 644 を付ける"
-difficulty: 3
+difficulty: 2
+core: true
 estimated_seconds: 90
 related_docs: ["linux-chmod", "linux-find"]
 prompt: |
   `/workspace/docs` 配下の権限がばらばらです。**ディレクトリはすべて 755、通常ファイルはすべて 644** に揃えてください。
   （`chmod -R 755` で全部に実行権限を付けるのは不正解です）
+answer: |
+  端末で実行します。
+
+      find /workspace/docs -type d -exec chmod 755 {} +
+      find /workspace/docs -type f -exec chmod 644 {} +
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

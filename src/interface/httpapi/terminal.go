@@ -44,6 +44,11 @@ type statusMsg struct {
 	Message string `json:"message,omitempty"`
 }
 
+type guideMsg struct {
+	Type  string                  `json:"type"`
+	Guide app.ScenarioGuideResult `json:"guide"`
+}
+
 func clampSize(cols, rows int) (uint16, uint16, bool) {
 	if cols < 10 || cols > 500 || rows < 5 || rows > 200 {
 		return 0, 0, false
@@ -90,8 +95,22 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	var wmu sync.Mutex
+	write := func(typ websocket.MessageType, b []byte) error {
+		wmu.Lock()
+		defer wmu.Unlock()
+		wctx, wcancel := context.WithTimeout(ctx, 10*time.Second)
+		defer wcancel()
+		return c.Write(wctx, typ, b)
+	}
+	writeText := func(m any) { b, _ := json.Marshal(m); _ = write(websocket.MessageText, b) }
+	// The sandbox reports guide results synchronously during Read. Relay the
+	// terminal bytes first so the learner can see the output before the feedback.
+	var guideResults []app.ScenarioGuideResult
 	id := r.PathValue("id")
-	sh, err := s.svc.OpenTerminal(ctx, p.User, id, cols, rows, s.clientIP(r))
+	sh, err := s.svc.OpenTerminalWithGuide(ctx, p.User, id, cols, rows, s.clientIP(r), func(result app.ScenarioGuideResult) {
+		guideResults = append(guideResults, result)
+	})
 	if err != nil {
 		switch {
 		case errors.Is(err, app.ErrNotFound):
@@ -108,16 +127,7 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	}
 	defer sh.Close()
 
-	var wmu sync.Mutex
-	write := func(typ websocket.MessageType, b []byte) error {
-		wmu.Lock()
-		defer wmu.Unlock()
-		wctx, wcancel := context.WithTimeout(ctx, 10*time.Second)
-		defer wcancel()
-		return c.Write(wctx, typ, b)
-	}
-	status := func(m statusMsg) { b, _ := json.Marshal(m); _ = write(websocket.MessageText, b) }
-	status(statusMsg{Type: "status", State: "connected"})
+	writeText(statusMsg{Type: "status", State: "connected"})
 
 	// PTY -> browser (binary frames, raw bytes).
 	go func() {
@@ -130,8 +140,12 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 			}
+			for _, result := range guideResults {
+				writeText(guideMsg{Type: "guide", Guide: result})
+			}
+			guideResults = guideResults[:0]
 			if err != nil {
-				status(statusMsg{Type: "status", State: "closed", Message: "shell exited"})
+				writeText(statusMsg{Type: "status", State: "closed", Message: "shell exited"})
 				wmu.Lock()
 				c.Close(closeShellExited, "shell exited")
 				wmu.Unlock()
@@ -191,7 +205,7 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 				_ = sh.Resize(ctx, cc, rr)
 			}
 		case "ping":
-			status(statusMsg{Type: "pong"})
+			writeText(statusMsg{Type: "pong"})
 		}
 	}
 }

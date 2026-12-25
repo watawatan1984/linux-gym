@@ -7,6 +7,18 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/users.txt` の各行 `name` を `"name",` の形（ダブルクォートで囲み末尾にカンマ）に変換して保存してください。マクロ（q）を使う練習です。
+answer: |
+  端末で実行します。
+
+      vim users.txt
+
+  1. `gg0`、`qa` の順に押し、レジスタ `a` への記録を開始します。
+
+  2. `I` を押して `"` を入力し、`Esc` を押します。続けて `A` を押して `",` と入力し、`Esc` を押します。
+
+  3. `j` で次の行に移動して `q` で記録を止め、`3@a` で残り3行に適用します。
+
+  4. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

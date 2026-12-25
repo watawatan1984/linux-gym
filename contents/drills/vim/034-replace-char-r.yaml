@@ -2,11 +2,20 @@ id: "drill-vim-034"
 category: "vim"
 title: "1文字だけ置き換える（r）"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/mode.txt` の `chmod 655 script.sh` を `chmod 755 script.sh` に直して保存してください。
+answer: |
+  端末で実行します。
+
+      vim mode.txt
+
+  1. `f6` で `6` に移動し、`r7` で `7` に置き換えます。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

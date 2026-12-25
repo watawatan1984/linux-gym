@@ -2,10 +2,15 @@ id: "drill-text-pipe-045"
 category: "text_pipe"
 title: "コメントアウトされた設定を有効化する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/sysctl.conf` の `#net.ipv4.ip_forward=1` の行の **先頭の `#` を外して** 有効化してください（他のコメント行は変えない）。
+answer: |
+  端末で実行します。
+
+      sed -i 's/^#net\.ipv4\.ip_forward=1$/net.ipv4.ip_forward=1/' sysctl.conf
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

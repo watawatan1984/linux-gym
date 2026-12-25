@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/audit.log`（640, ubuntu:ubuntu）を、**グループを変えずに** ユーザー `www-data` だけが読めるようにしてください（ACL を使う）。
+answer: |
+  端末で実行します。
+
+      setfacl -m u:www-data:r audit.log
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail
@@ -20,7 +24,7 @@ verify_script: |
   ng(){ echo "$*"; exit 1; }
   trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
   W=/workspace
-  acl=$(getfacl -cp $W/audit.log 2>/dev/null); echo "$acl" | grep -q "^user:www-data:r--" || ng "www-data への ACL がありません。"
+  acl=$(getfacl -cp $W/audit.log 2>/dev/null); grep -q "^user:www-data:r--" <<<"$acl" || ng "www-data への ACL がありません。"
   [ "$(stat -c %G $W/audit.log)" = ubuntu ] || ng "グループは変えないでください。"
   sudo -u www-data cat $W/audit.log >/dev/null 2>&1 || ng "www-data が読めません（mask を確認）。"
   ok "setfacl -m u:www-data:r で個別に権限を足せます（getfacl で確認）。"

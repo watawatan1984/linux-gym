@@ -1,0 +1,47 @@
+id: "drill-file-ops-072"
+category: "file_ops"
+title: "空白を含む名前のファイルを消す"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/old report.txt`（名前に空白があります）を削除してください。`old` と `report.txt` は別のファイルなので残します。
+answer: |
+  端末で実行します。
+
+      rm 'old report.txt'
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo 1 > "$W/old report.txt"; echo 2 > $W/old; echo 3 > $W/report.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/old ] && [ -f $W/report.txt ] || ng "別のファイルを消しています（空白で2つの引数に分かれました）。"
+  [ -e "$W/old report.txt" ] && ng "old report.txt が残っています。"
+  ok "空白を含む名前は引用符で囲みます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm 'old report.txt'
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm old report.txt
+  LEARNER
+hints:
+  - "名前全体を引用符で囲みます。"
+  - "`rm 'old report.txt'`"

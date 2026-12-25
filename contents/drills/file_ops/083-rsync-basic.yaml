@@ -1,0 +1,48 @@
+id: "drill-file-ops-083"
+category: "file_ops"
+title: "rsync でディレクトリの中身をコピーする"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["linux-rsync"]
+prompt: |
+  `/workspace/src/` の **中身** を、更新日時と権限を保ったまま `/workspace/dst/` に rsync でコピーしてください。`dst/src/` ができてはいけません。
+answer: |
+  端末で実行します。
+
+      rsync -a src/ dst/
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/src/css $W/dst; echo i > $W/src/index.html; echo c > $W/src/css/a.css; chmod 640 $W/src/index.html; touch -d 2026-01-02 $W/src/index.html
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -e $W/dst/src ] && ng "dst/src/ ができています（コピー元の末尾に / を付けます）。"
+  [ -f $W/dst/css/a.css ] || ng "中のディレクトリがコピーされていません。"
+  [ "$(stat -c "%a %Y" $W/src/index.html)" = "$(stat -c "%a %Y" $W/dst/index.html 2>/dev/null)" ] && ok "-a は権限・日時・リンクを保ちます。元の末尾の / は「中身だけ」の意味です。"
+  ng "権限か更新日時が保たれていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -a src/ dst/
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -a src dst/
+  LEARNER
+hints:
+  - "コピー元の末尾の / があるかないかで結果が変わります。"
+  - "`rsync -a src/ dst/`"

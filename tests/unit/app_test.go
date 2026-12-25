@@ -15,7 +15,7 @@ var ctx = context.Background()
 
 func TestDrillSetLifecycle(t *testing.T) {
 	e := newEnv(t, nil)
-	v, err := e.svc.StartDrillSet(ctx, e.user, "1.2.3.4")
+	v, err := e.svc.StartDrillSet(ctx, e.user, "", "1.2.3.4")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestDrillSetLifecycle(t *testing.T) {
 
 func TestScriptsAreNeverExposed(t *testing.T) {
 	e := newEnv(t, nil)
-	v, err := e.svc.StartDrillSet(ctx, e.user, "")
+	v, err := e.svc.StartDrillSet(ctx, e.user, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,8 +103,8 @@ func TestScriptsAreNeverExposed(t *testing.T) {
 
 func TestOneActiveSessionPerUserAndCapacity(t *testing.T) {
 	e := newEnv(t, nil)
-	a, _ := e.svc.StartDrillSet(ctx, e.user, "")
-	b, err := e.svc.StartDrillSet(ctx, e.user, "")
+	a, _ := e.svc.StartDrillSet(ctx, e.user, "", "")
+	b, err := e.svc.StartDrillSet(ctx, e.user, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,10 +116,10 @@ func TestOneActiveSessionPerUserAndCapacity(t *testing.T) {
 		t.Fatalf("expected exactly one container, got %d", e.drill.count())
 	}
 	bob, carol := e.newUser(t, "bob"), e.newUser(t, "carol")
-	if _, err := e.svc.StartDrillSet(ctx, bob, ""); err != nil {
+	if _, err := e.svc.StartDrillSet(ctx, bob, "", ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svc.StartDrillSet(ctx, carol, ""); !errors.Is(err, app.ErrLimitReached) {
+	if _, err := e.svc.StartDrillSet(ctx, carol, "", ""); !errors.Is(err, app.ErrLimitReached) {
 		t.Fatalf("capacity must be enforced, got %v", err)
 	}
 	// Ownership: bob cannot touch alice's session.
@@ -137,7 +137,7 @@ func TestOneActiveSessionPerUserAndCapacity(t *testing.T) {
 func TestProvisioningFailureCleansUp(t *testing.T) {
 	e := newEnv(t, nil)
 	e.drill.failSetup = true
-	if _, err := e.svc.StartDrillSet(ctx, e.user, ""); !errors.Is(err, app.ErrSandboxFailed) {
+	if _, err := e.svc.StartDrillSet(ctx, e.user, "", ""); !errors.Is(err, app.ErrSandboxFailed) {
 		t.Fatalf("want sandbox failure, got %v", err)
 	}
 	if e.drill.count() != 0 {
@@ -149,14 +149,14 @@ func TestProvisioningFailureCleansUp(t *testing.T) {
 	}
 	e.drill.failSetup = false
 	e.drill.failCreate = errors.New("daemon down")
-	if _, err := e.svc.StartDrillSet(ctx, e.user, ""); err == nil {
+	if _, err := e.svc.StartDrillSet(ctx, e.user, "", ""); err == nil {
 		t.Fatal("create failure must surface")
 	}
 }
 
 func TestReaperIdleAndMaxLifetimeAndRetry(t *testing.T) {
 	e := newEnv(t, nil)
-	v, _ := e.svc.StartDrillSet(ctx, e.user, "")
+	v, _ := e.svc.StartDrillSet(ctx, e.user, "", "")
 	e.clock.add(29 * time.Minute)
 	if r := e.svc.Reap(ctx); r.Terminated != 0 {
 		t.Fatal("not idle yet")
@@ -175,7 +175,7 @@ func TestReaperIdleAndMaxLifetimeAndRetry(t *testing.T) {
 		t.Fatalf("reaped: %+v", l)
 	}
 	// Max lifetime even when active; failed teardown is retried later.
-	v2, _ := e.svc.StartDrillSet(ctx, e.user, "")
+	v2, _ := e.svc.StartDrillSet(ctx, e.user, "", "")
 	for i := 0; i < 9; i++ {
 		e.clock.add(29 * time.Minute)
 		e.svc.Touch(ctx, v2.SessionID)
@@ -196,12 +196,12 @@ func TestReaperIdleAndMaxLifetimeAndRetry(t *testing.T) {
 
 func TestReconcileAfterCrash(t *testing.T) {
 	e := newEnv(t, nil)
-	v, _ := e.svc.StartDrillSet(ctx, e.user, "")
+	v, _ := e.svc.StartDrillSet(ctx, e.user, "", "")
 	// Orphan instance created outside our DB (e.g. crash mid-provisioning).
 	e.drill.Create(ctx, sandboxSpec("lg-orphan", "nope"))
 	// Session whose instance disappeared (host reboot).
 	bob := e.newUser(t, "bob")
-	v2, _ := e.svc.StartDrillSet(ctx, bob, "")
+	v2, _ := e.svc.StartDrillSet(ctx, bob, "", "")
 	delete(e.drill.instances, "lg-"+v2.SessionID[:20])
 	res, err := e.svc.Reconcile(ctx)
 	if err != nil {
@@ -223,9 +223,9 @@ func TestReconcileAfterCrash(t *testing.T) {
 // instead of leaving the learner with a dead terminal until the idle timeout.
 func TestReaperClosesSessionsWhoseInstanceDied(t *testing.T) {
 	e := newEnv(t, nil)
-	v, _ := e.svc.StartDrillSet(ctx, e.user, "")
+	v, _ := e.svc.StartDrillSet(ctx, e.user, "", "")
 	bob := e.newUser(t, "bob")
-	v2, _ := e.svc.StartDrillSet(ctx, bob, "")
+	v2, _ := e.svc.StartDrillSet(ctx, bob, "", "")
 	// The runtime cannot be listed (daemon down): never guess, keep sessions.
 	e.drill.listErr = errors.New("daemon down")
 	if r := e.svc.Reap(ctx); r.Terminated != 0 {
@@ -247,7 +247,7 @@ func TestReaperClosesSessionsWhoseInstanceDied(t *testing.T) {
 		t.Fatal("stopped instance must be destroyed")
 	}
 	// A healthy session is untouched.
-	v3, _ := e.svc.StartDrillSet(ctx, e.user, "")
+	v3, _ := e.svc.StartDrillSet(ctx, e.user, "", "")
 	if r := e.svc.Reap(ctx); r.Terminated != 0 {
 		t.Fatalf("healthy session reaped: %+v", r)
 	}
@@ -259,7 +259,7 @@ func TestReaperClosesSessionsWhoseInstanceDied(t *testing.T) {
 // Reconcile must not keep a session whose container exists but is stopped.
 func TestReconcileTreatsStoppedInstanceAsDead(t *testing.T) {
 	e := newEnv(t, nil)
-	v, _ := e.svc.StartDrillSet(ctx, e.user, "")
+	v, _ := e.svc.StartDrillSet(ctx, e.user, "", "")
 	e.drill.stop("lg-" + v.SessionID[:20])
 	res, err := e.svc.Reconcile(ctx)
 	if err != nil {
@@ -431,7 +431,7 @@ func TestDashboardStreakUsesConfiguredTimezone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.StreakDays != 2 || d.TodaySolved != 0 || d.NewDrills != 12 {
+	if d.StreakDays != 2 || d.TodaySolved != 0 || d.NewDrills != 18 {
 		t.Fatalf("dashboard: %+v", d)
 	}
 	_ = e.store.AddDailyStat(ctx, e.user.ID, "2026-12-20", 1, 0, 60)

@@ -1,0 +1,62 @@
+id: "drill-vim-051"
+category: "vim"
+title: "文字を挿入して保存する（i と :wq）"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["vim-modes-save"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/title` の `Gym` の前に `Linux ` を挿入して、`Linux Gym` にして保存してください。
+answer: |
+  端末で実行します。
+
+      vim title
+
+  1. `i` を押し、`Linux `（最後に空白）と入力して `Esc` を押します。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/title)"
+  cat > /workspace/title <<'DOJO_EOF'
+  Gym
+  since 2026
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/title ] || ng "/workspace/title がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  Linux Gym
+  since 2026
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/title; then rm -f "$exp"; ok "i で挿入、Esc で戻る、:wq で保存。この3つが vim の基本です。"; fi
+  rm -f "$exp"
+  ng "title の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1s/^/Linux /' -c wq /workspace/title
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1s/$/ Linux/' -c wq /workspace/title
+  LEARNER
+hints:
+  - "ファイルを開いた直後の位置で i を押します。"
+  - "`i` → `Linux ` → `Esc` → `:wq`"

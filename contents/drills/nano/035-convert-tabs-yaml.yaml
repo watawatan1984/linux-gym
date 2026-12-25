@@ -7,6 +7,16 @@ related_docs: ["nano-search-replace"]
 prompt: |
   **nano** で編集してください。
   `/workspace/config.yml` は行頭に **タブ文字** が入っていて YAML として読めません。行頭のタブ1つを **スペース2つ** に置き換えて保存してください。
+answer: |
+  端末で実行します。
+
+      nano config.yml
+
+  1. `Alt+G`、`2`、`Enter` の順に押して2行目の先頭へ移動します。`Delete` を1回押してタブを消し、スペースを2つ入力します。
+
+  2. `Alt+G`、`3`、`Enter`、`Ctrl+A` の順に押し、3行目の先頭でもタブをスペース2つに置き換えます。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

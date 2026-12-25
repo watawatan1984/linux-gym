@@ -1,0 +1,51 @@
+id: "drill-proc-sys-063"
+category: "proc_sys"
+title: "サービスが起動するまで待つ"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: ["ts-ss-lsof"]
+prompt: |
+  `/workspace/start-app.sh` は、起動してから数秒後に 7070 番で待ち受けを始めます。これを裏で起動し、**ポートが開くのを待ってから** 時刻に関係なく `ready` と `/workspace/answer.txt` に書く1つのコマンド列を実行してください。
+answer: |
+  端末で実行します。
+
+      nohup ./start-app.sh >/dev/null 2>&1 &
+      until nc -z 127.0.0.1 7070; do sleep 0.5; done; echo ready > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/bash\nsleep 2\ndate +%%s%%N > /workspace/opened\nexec nc -lk 127.0.0.1 7070\n' > $W/start-app.sh; chmod 755 $W/start-app.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] && grep -qx ready $W/answer.txt || ng "answer.txt に ready がありません。"
+  [ -f $W/opened ] || ng "ポートが開く前に書いています。"
+  [ "$(stat -c %Y $W/answer.txt)" -ge "$(stat -c %Y $W/opened)" ] && [ $W/answer.txt -nt $W/opened ] && ok "until 条件; do sleep 1; done は、起動順のある仕組みでよく使います。"
+  ng "ポートが開く前に書いています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./start-app.sh >/dev/null 2>&1 &
+  until nc -z 127.0.0.1 7070; do sleep 0.5; done; echo ready > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./start-app.sh >/dev/null 2>&1 &
+  echo ready > answer.txt
+  LEARNER
+hints:
+  - "until nc -z 127.0.0.1 7070; do sleep 1; done で待ちます。"
+  - "`nohup ./start-app.sh >/dev/null 2>&1 &`、`until nc -z 127.0.0.1 7070; do sleep 0.5; done; echo ready > answer.txt`"

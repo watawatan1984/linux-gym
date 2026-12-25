@@ -2,10 +2,15 @@ id: "drill-text-pipe-054"
 category: "text_pipe"
 title: "画面に出しつつファイルにも保存する"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |
   `seq 1 5` の出力を **画面に表示しつつ** `/workspace/seq.txt` にも保存してください（tee を使う）。
+answer: |
+  端末で実行します。
+
+      seq 1 5 | tee seq.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

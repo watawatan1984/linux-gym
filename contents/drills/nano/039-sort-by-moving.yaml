@@ -7,6 +7,16 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/priority.txt` の行を `P1` → `P2` → `P3` の順になるよう、行を切り取り・貼り付けで並べ替えて保存してください。
+answer: |
+  端末で実行します。
+
+      nano priority.txt
+
+  1. 1行目の `P3 cleanup` を `Ctrl+K` で切り取ります。
+
+  2. `Alt+/` で末尾の空行に移動し、`Ctrl+U` で貼り付けます。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

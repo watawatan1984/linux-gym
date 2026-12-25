@@ -1,11 +1,15 @@
 id: "drill-perm-user-027"
 category: "perm_user"
 title: "実行はできるが読めないディレクトリの意味を確かめる"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/vault` を **中のファイル名は一覧できないが、名前を知っていれば中のファイルを開ける** 状態にしてください（other に x だけ、r なし。結果 711）。
+answer: |
+  端末で実行します。
+
+      chmod 711 vault
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

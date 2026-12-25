@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["ts-df-du", "linux-find"]
 prompt: |
   ディスクが急に減っています。`/workspace/var` 配下で **直近1分以内に更新された** ファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください。
+answer: |
+  問題を開いてから1分以内に実行します。1分以上たっていたら、環境リセットを押してから実行します。
+
+      find /workspace/var -type f -mmin -1 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

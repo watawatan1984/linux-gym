@@ -2,10 +2,15 @@ id: "drill-proc-sys-048"
 category: "proc_sys"
 title: "端末を閉じても動き続けるように起動する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   `/workspace/bin/long-sync 86400` を、**SIGHUP を受けても止まらないように**（nohup で）バックグラウンド起動してください。
+answer: |
+  端末で実行します。
+
+      nohup ./bin/long-sync 86400 >/dev/null 2>&1 &
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

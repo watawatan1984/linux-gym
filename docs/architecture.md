@@ -76,7 +76,7 @@ src/application/     ユースケース
 src/infrastructure/  外部とのやり取り
 src/interface/       HTTP・WebSocket
 web/                 React SPA（ビルド成果物は web/static/app に出力してバイナリに埋め込む）
-contents/            教材（drills・scenarios・dictionary）
+contents/            教材（drills・reflex・scenarios・dictionary）
 images/              学習環境のイメージ（drill: Dockerfile、incus: ベースイメージ作成スクリプト）
 deploy/              systemd・インストーラ・udev・Caddy 例・設定例
 tests/               unit / integration（実 Docker）/ e2e（実 HTTP+WS+Docker）

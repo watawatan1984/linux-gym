@@ -112,12 +112,19 @@ func (s *Server) table() []routeDef {
 		usr("GET /api/drills/sessions/{id}", s.drillState),
 		usr("POST /api/drills/sessions/{id}/verify", s.drillVerify),
 		usr("POST /api/drills/sessions/{id}/hint", s.drillHint),
+		usr("POST /api/drills/sessions/{id}/answer", s.drillAnswer),
 		usr("POST /api/drills/sessions/{id}/skip", s.drillSkip),
 		usr("POST /api/drills/sessions/{id}/reset", s.drillReset),
+
+		usr("GET /api/reflex", s.reflexOverview),
+		usr("POST /api/reflex/rounds", s.startReflexRound),
+		usr("POST /api/reflex/cards/{card}/attempts", s.reflexAttempt),
+		usr("POST /api/reflex/cards/{card}/reveal", s.reflexReveal),
 
 		usr("GET /api/scenarios", s.listScenarios),
 		usr("POST /api/scenarios/{contentId}/start", s.startScenario),
 		usr("GET /api/scenarios/sessions/{id}", s.scenarioState),
+		usr("POST /api/scenarios/sessions/{id}/guide", s.scenarioGuide),
 		usr("POST /api/scenarios/sessions/{id}/hint", s.scenarioHint),
 		usr("POST /api/scenarios/sessions/{id}/verify", s.scenarioVerify),
 		usr("POST /api/scenarios/sessions/{id}/quiz", s.scenarioQuiz),
@@ -126,6 +133,7 @@ func (s *Server) table() []routeDef {
 		usr("GET /api/dictionary", s.dictionaryList),
 		usr("GET /api/dictionary/{id}", s.dictionaryGet),
 		usr("POST /api/sandbox", s.startSandbox),
+		usr("POST /api/practice/{lesson}/start", s.startPractice),
 
 		{Route{"GET /ws/terminal/{id}", AccessTerminal}, http.HandlerFunc(s.terminal), nil},
 

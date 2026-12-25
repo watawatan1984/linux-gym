@@ -130,8 +130,11 @@ sudo bash -c 'set -a; . /etc/linuxgym/linuxgym.env; set +a; linuxgym scenarios:t
 ## 6. 更新
 
 ### 6.1 アプリの更新
+> 教材が新しい道具を使うようになった版では、**先に §6.2 でドリル用イメージを作り直し**、`LINUXGYM_DRILL_IMAGE` を書き換えてからインストーラを実行します。古いイメージのままだと `doctor` が `drill image … is too old` で止まり、サービスのログにも同じ内容が出ます。2026-12-25 の版（クラス分け）で git・curl・openssl・ssh を足したので、それより前のイメージは作り直しが必要です。
+
 ```bash
 sudo ./deploy/install.sh --binary dist/linuxgym-linux-arm64   # チェックサム不一致なら停止する
+sudo systemctl restart linuxgym                               # 動いているサービスは再起動で新しい版に切り替わる
 ```
 - マイグレーションはサービス起動前に自動で適用されます。適用済みファイルの改変や、新しいスキーマを古いバイナリで開くことは起動拒否されます。
 - 稼働中の学習セッションは再起動後も残ります（起動時の突合で再接続できる状態に戻ります）。
@@ -140,7 +143,7 @@ sudo ./deploy/install.sh --binary dist/linuxgym-linux-arm64   # チェックサ�
 
 ### 6.2 ドリル用イメージの更新
 1. §3-2 と同じ手順で新しいイメージを作り、新しい digest を控える。
-2. CI と同じ品質ゲートを本番イメージで通す: `sudo linuxgym-admin contents:test -dir /opt/linuxgym/contents -image <新digest>`（検証用コンテナを `-workers` 個（既定 4）作って全ドリルを並列に回し、終わると削除します。320 問で数分です。実行中にサービスを再起動すると、起動時の突合で検証用コンテナが消されて失敗するので、その場合はやり直してください）
+2. CI と同じ品質ゲートを本番イメージで通す: `sudo linuxgym-admin contents:test -dir /opt/linuxgym/contents -image <新digest>`（検証用コンテナを `-workers` 個（既定 4）作って全ドリルを並列に回し、終わると削除します。520 問で数分です。実行中にサービスを再起動すると、起動時の突合で検証用コンテナが消されて失敗するので、その場合はやり直してください）
 3. 設定の `LINUXGYM_DRILL_IMAGE` を書き換えて `sudo systemctl restart linuxgym`。進行中のセッションは古いイメージのまま終わるまで動きます。
 4. 古いイメージは、それを使うコンテナがなくなってから削除する: `docker ps -a --filter label=io.linuxgym.app=linuxgym`
 

@@ -7,6 +7,14 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/args.txt` の3行を **1行（空白区切り）** にまとめて保存してください。
+answer: |
+  端末で実行します。
+
+      vim args.txt
+
+  1. `gg` で先頭行へ移動し、`3J` で3行を1行につなげます。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

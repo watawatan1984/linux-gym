@@ -1,11 +1,15 @@
 id: "drill-file-ops-027"
 category: "file_ops"
 title: "既存ファイルを上書きせずにコピーする"
-difficulty: 2
+difficulty: 1
 estimated_seconds: 60
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/new/` の全ファイルを `/workspace/live/` にコピーしてください。ただし **live 側に既に同名ファイルがある場合は上書きしない** こと。
+answer: |
+  端末で実行します。
+
+      cp -n new/* live/
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

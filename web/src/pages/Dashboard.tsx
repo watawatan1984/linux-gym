@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { api, type DailyStat, type Dashboard as D } from "../api";
+import { api, classLabel, type ClassLevel, type DailyStat, type Dashboard as D } from "../api";
+import { ClassPicker } from "../components/ClassPicker";
 import { navigate } from "../router";
 import { errorText } from "../util";
 
 export const catLabel: Record<string, string> = {
-  file_ops: "ファイル操作", perm_user: "権限・ユーザー", text_pipe: "テキスト処理", proc_sys: "プロセス・リソース", vim: "Vim", nano: "nano",
+  file_ops: "ファイル操作", perm_user: "権限・ユーザー", text_pipe: "テキスト処理", proc_sys: "プロセス・リソース", ops: "サーバー運用", net: "通信・SSH", git: "Git", vim: "Vim", nano: "nano",
 };
 
 /** Heatmap level 0-4 for one day. */
@@ -42,12 +43,13 @@ export function Dashboard() {
   const [d, setD] = useState<D | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { api.dashboard().then(setD).catch((e) => setErr(errorText(e))); }, []);
+  const [level, setLevel] = useState<ClassLevel>("beginner");
+  useEffect(() => { api.dashboard().then((r) => { setLevel(r.drill_level); setD(r); }).catch((e) => setErr(errorText(e))); }, []);
   const start = async () => {
     setBusy(true);
     setErr("");
     try {
-      const v = await api.startDrillSet();
+      const v = await api.startDrillSet(level);
       navigate(`/drills/${v.session_id}`);
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
@@ -55,9 +57,11 @@ export function Dashboard() {
   const pct = Math.min(100, Math.round((d.today_solved / Math.max(1, d.daily_goal)) * 100));
   const left = Math.max(0, d.daily_goal - d.today_solved);
   const heat = heatDays(d.heatmap, new Date());
+  const reflex = d.levels.find((l) => l.level === level)?.reflex ?? { total: 0, mastered: 0, learning: 0, due: 0 };
   const resume = d.active_session
     ? d.active_session.mode === "drill" ? `/drills/${d.active_session.id}`
-      : d.active_session.mode === "scenario" ? `/scenarios/play/${d.active_session.id}` : `/sandbox/${d.active_session.id}`
+      : d.active_session.mode === "scenario" ? `/scenarios/play/${d.active_session.id}`
+        : d.active_session.practice_lesson ? `/practice/${d.active_session.practice_lesson}/${d.active_session.id}` : `/sandbox/${d.active_session.id}`
     : "";
   return (
     <main className="page">
@@ -72,12 +76,30 @@ export function Dashboard() {
           </div>
           <p className="sub">{left > 0 ? `あと ${left} 問で今日の目標です。` : "今日の目標を達成しました。"}</p>
         </div>
+        <ClassPicker value={level} onChange={setLevel}
+          detail={(l) => {
+            const c = d.levels.find((x) => x.level === l);
+            return c && <><span>全 {c.total} 問</span><span>未出題 {c.total - c.seen}</span><span>復習 {c.due}</span></>;
+          }} />
         <div className="cta">
           <button type="button" className="primary lg" disabled={busy} onClick={start}>{busy ? "環境を準備中…" : "次の10問を始める"}</button>
           {resume && <button type="button" className="lg" onClick={() => navigate(resume)}>進行中のセッションを再開</button>}
         </div>
       </section>
       {err && <p className="msg error" role="alert">{err}</p>}
+      <div className="grid-2 entries">
+        <section className="panel entry" aria-labelledby="reflex-entry-title">
+          <h2 id="reflex-entry-title">反射トレーニング</h2>
+          <p>よく使うコマンドを、見本なしで考えずに打てるまで繰り返します。正解は千本ノックの本数に入ります。</p>
+          <p className="entry-count num">{classLabel[level]}: 反射で打てる <strong>{reflex.mastered}</strong> / {reflex.total} 枚{reflex.due > 0 && `（復習 ${reflex.due}）`}</p>
+          <button type="button" className="primary" onClick={() => navigate(`/reflex/${level}`)}>反射トレーニングを始める</button>
+        </section>
+        <section className="panel entry" aria-labelledby="practice-entry-title">
+          <h2 id="practice-entry-title">基礎コマンド練習</h2>
+          <p>基本操作から、コマンドを組み合わせる実務練習まで。見本を見ながら端末で試せます。千本ノックの本数には入りません。</p>
+          <button type="button" onClick={() => navigate("/practice")}>基礎練習を始める</button>
+        </section>
+      </div>
       <dl className="stats">
         <div className="stat"><dt>連続学習</dt><dd className="num">{d.streak_days}<small>日</small></dd></div>
         <div className="stat"><dt>復習待ち</dt><dd className="num">{d.due_reviews}<small>問</small></dd></div>

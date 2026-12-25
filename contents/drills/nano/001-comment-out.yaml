@@ -6,6 +6,14 @@ estimated_seconds: 45
 related_docs: ["nano-save-exit"]
 prompt: |
   `/workspace/cron.conf` を **nano** で開き、`0 3 * * * /usr/local/bin/backup.sh` の行の先頭に `#` を付けてコメントアウトし、保存して終了してください（`^O` → Enter → `^X`）。
+answer: |
+  端末で実行します。
+
+      nano cron.conf
+
+  1. `Alt+G`、`2`、`Enter` の順に押して2行目の先頭に移動し、`#` を入力します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

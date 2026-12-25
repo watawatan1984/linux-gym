@@ -7,6 +7,16 @@ related_docs: ["nano-search-replace"]
 prompt: |
   **nano** で編集してください。
   `/workspace/app.env` の `localhost` を **すべて** `db.internal` に置き換えて保存してください。
+answer: |
+  端末で実行します。
+
+      nano app.env
+
+  1. `Ctrl+\` を押し、`localhost` を入力して `Enter` を押します。
+
+  2. `db.internal` と入力して `Enter` を押し、置換の確認で `A` を押します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

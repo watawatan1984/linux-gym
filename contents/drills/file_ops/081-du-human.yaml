@@ -1,0 +1,48 @@
+id: "drill-file-ops-081"
+category: "file_ops"
+title: "ディレクトリの大きさを読みやすく表示する"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace/uploads` の合計サイズを、`12M` のような読みやすい単位で `/workspace/answer.txt` に保存してください（`du` の出力のままでよい）。
+answer: |
+  端末で実行します。
+
+      du -sh uploads > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/uploads; head -c 12M /dev/zero > $W/uploads/a.bin
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  [ "$(wc -l < $W/answer.txt)" -le 1 ] || ng "合計の1行だけにしてください。"
+  grep -Eq "^1[23]M" $W/answer.txt && ok "du -sh は s=合計だけ、h=読みやすい単位 です。"
+  ng "読みやすい単位になっていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  du -sh uploads > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  du -s uploads > answer.txt
+  LEARNER
+hints:
+  - "s（合計だけ）と h（読みやすい単位）を付けます。"
+  - "`du -sh uploads > answer.txt`"

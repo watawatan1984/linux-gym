@@ -2,10 +2,15 @@ id: "drill-proc-sys-005"
 category: "proc_sys"
 title: "同名プロセスをまとめて停止する"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |
   `stale-cron` という名前のプロセスが複数残っています。**すべて** 停止してください（`keep-alive` は止めない）。
+answer: |
+  端末で実行します。
+
+      pkill -x stale-cron
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

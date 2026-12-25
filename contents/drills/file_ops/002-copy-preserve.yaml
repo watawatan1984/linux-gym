@@ -2,10 +2,15 @@ id: "drill-file-ops-002"
 category: "file_ops"
 title: "設定ファイルを日時付きでバックアップする"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/nginx.conf` を、**更新日時（タイムスタンプ）を保持したまま** `/workspace/nginx.conf.bak` としてコピーしてください。
+answer: |
+  端末で実行します。
+
+      cp -p /workspace/nginx.conf /workspace/nginx.conf.bak
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

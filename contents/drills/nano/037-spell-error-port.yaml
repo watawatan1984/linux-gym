@@ -7,6 +7,14 @@ related_docs: ["nano-search-replace"]
 prompt: |
   **nano** で編集してください。
   設定チェックで `line 17: unknown directive "listn"` と言われました。`/workspace/site.conf` の **17行目** を `listen 8080;` に直して保存してください。
+answer: |
+  端末で実行します。
+
+      nano +17 site.conf
+
+  1. 17行目で `Ctrl+A`、`Ctrl+K` の順に押し、`listen 8080;` と入力して `Enter` を押します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

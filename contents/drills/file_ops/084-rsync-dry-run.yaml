@@ -1,0 +1,48 @@
+id: "drill-file-ops-084"
+category: "file_ops"
+title: "消える前に rsync の結果を確かめる"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["linux-rsync"]
+prompt: |
+  `rsync -a --delete new/ live/` を実行すると何が起きるかを、**実際には変更せず** に調べ、出力を `/workspace/answer.txt` に保存してください（ファイル名が出るようにします）。
+answer: |
+  端末で実行します。
+
+      rsync -avn --delete new/ live/ > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/new $W/live; echo 222 > $W/new/a.txt; echo 1 > $W/live/a.txt; echo x > $W/live/only-live.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/live/only-live.txt ] && grep -qx 1 $W/live/a.txt || ng "live が変更されています（-n を付け忘れていませんか）。"
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  grep -q "deleting only-live.txt" $W/answer.txt && grep -q "a.txt" $W/answer.txt && ok "--delete の前には必ず -n（dry run）で確かめます。"
+  ng "削除の予定が出力にありません（-v と --delete を付けます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -avn --delete new/ live/ > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -an new/ live/ > answer.txt
+  LEARNER
+hints:
+  - "-n は実行せず予定だけ、-v は名前を表示します。"
+  - "`rsync -avn --delete new/ live/ > answer.txt`"

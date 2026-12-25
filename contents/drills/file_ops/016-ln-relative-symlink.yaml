@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-ln"]
 prompt: |
   `/workspace/bin/tool` に、`/workspace/opt/tool-1.4/tool` を指す **相対パス** のシンボリックリンクを作ってください（リンク先の文字列が `/` で始まらないこと）。
+answer: |
+  端末で実行します。
+
+      ln -s ../opt/tool-1.4/tool bin/tool
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

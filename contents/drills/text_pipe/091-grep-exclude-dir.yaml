@@ -1,0 +1,48 @@
+id: "drill-text-pipe-091"
+category: "text_pipe"
+title: "特定のディレクトリを除いて検索する"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/app` の下から `API_KEY` を含むファイル名を探し、`vendor` ディレクトリは **除いて** `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      grep -rl --exclude-dir=vendor API_KEY app > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/app/{src,vendor/lib,conf}; echo 'API_KEY=1' > $W/app/src/a.rb; echo 'API_KEY' > $W/app/vendor/lib/b.rb; echo 'x API_KEY' > $W/app/conf/c.yml
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  grep -q vendor $W/answer.txt && ng "vendor の中が混ざっています。"
+  [ "$(sed "s#.*/##" $W/answer.txt | sort | tr "\n" " ")" = "a.rb c.yml " ] && ok "--exclude-dir は node_modules や .git を外すときにも使います。"
+  ng "ファイル名の一覧になっていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -rl --exclude-dir=vendor API_KEY app > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -rl API_KEY app > answer.txt
+  LEARNER
+hints:
+  - "--exclude-dir=名前 を付けます。"
+  - "`grep -rl --exclude-dir=vendor API_KEY app > answer.txt`"

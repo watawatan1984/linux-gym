@@ -1,0 +1,49 @@
+id: "drill-ops-028"
+category: "ops"
+title: "混ざったログから1つのサービスだけを取り出す"
+difficulty: 2
+core: true
+estimated_seconds: 75
+related_docs: ["ts-journalctl"]
+prompt: |
+  `/workspace/compose.log` は `docker compose logs` の出力です。**`db-1` の行だけ** を、先頭の `db-1  | ` を取り除いて `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      grep '^db-1 ' compose.log | sed 's/^db-1 *| //' > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'web-1  | GET / 200\ndb-1   | ready for connections\nweb-1  | calling db-1 | retry\ndb-1   | Aborted connection 12\nweb-1  | GET /login 500\n' > $W/compose.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf 'ready for connections\nAborted connection 12\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "動いている環境なら docker compose logs --no-log-prefix db で同じものが見られます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep '^db-1 ' compose.log | sed 's/^db-1 *| //' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep db-1 compose.log > answer.txt
+  LEARNER
+hints:
+  - "行の先頭が db-1 の行を選び、sed で先頭の部分を消します。"
+  - "`grep '^db-1 ' compose.log | sed 's/^db-1 *| //' > answer.txt`"

@@ -1,11 +1,15 @@
 id: "drill-proc-sys-018"
 category: "proc_sys"
 title: "利用可能なメモリ量を調べる"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["ts-df-du"]
 prompt: |
   `/proc/meminfo` から **MemAvailable の値（kB の数字だけ）** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      awk '/^MemAvailable:/{print $2}' /proc/meminfo > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

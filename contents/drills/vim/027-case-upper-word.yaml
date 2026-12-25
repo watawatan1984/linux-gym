@@ -1,12 +1,20 @@
 id: "drill-vim-027"
 category: "vim"
 title: "単語を大文字にする（gU）"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/sql.txt` の `select` を大文字の `SELECT` に変えて保存してください（他は変えない）。
+answer: |
+  端末で実行します。
+
+      vim sql.txt
+
+  1. `gg0` でファイル先頭に移動し、`gUiw` で `select` を大文字にします。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

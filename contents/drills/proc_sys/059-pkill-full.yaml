@@ -1,0 +1,56 @@
+id: "drill-proc-sys-059"
+category: "proc_sys"
+title: "引数で見分けてプロセスを止める"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `job --name nightly` だけを停止してください。同じ `job` でも `--name hourly` は動かし続けます。
+answer: |
+  端末で実行します。
+
+      pkill -f 'job --name nightly'
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  cat > $W/bin/job <<'EOF'
+  #!/bin/bash
+  sleep 86400 & wait
+  EOF
+  chmod 755 $W/bin/job; chown ubuntu:ubuntu $W/bin/job; for n in nightly hourly; do setsid sudo -u ubuntu $W/bin/job --name $n </dev/null >/dev/null 2>&1 & done; for _ in $(seq 50); do [ "$(pgrep -cx job)" = 2 ] && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do [ "$(ps -C job -o args= | grep -c nightly || true)" = 0 ] && break; sleep 0.1; done
+  ps -C job -o args= | grep -q hourly || ng "hourly まで止まっています。"
+  ps -C job -o args= | grep -q nightly && ng "nightly がまだ動いています。"
+  ok "-f は名前だけでなく、引数まで含めて一致を見ます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -f 'job --name nightly'
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill -x job
+  LEARNER
+hints:
+  - "pkill に、コマンドライン全体を見る f を付けます。"
+  - "`pkill -f 'job --name nightly'`"

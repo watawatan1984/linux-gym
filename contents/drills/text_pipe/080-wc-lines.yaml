@@ -1,0 +1,46 @@
+id: "drill-text-pipe-080"
+category: "text_pipe"
+title: "行数を数える"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: []
+prompt: |
+  `/workspace/users.txt` の **行数** を `/workspace/answer.txt` に保存してください（ファイル名が付いてもよい）。
+answer: |
+  端末で実行します。
+
+      wc -l users.txt > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  seq -f 'user%g' 137 > $W/users.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] && [ "$(awk "{print \$1; exit}" $W/answer.txt)" = 137 ] && ok "wc -l は行数、-w は単語数、-c はバイト数です。"
+  ng "行数が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  wc -l users.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  wc -c users.txt > answer.txt
+  LEARNER
+hints:
+  - "wc に l を付けます。"
+  - "`wc -l users.txt > answer.txt`"

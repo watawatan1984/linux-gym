@@ -1,0 +1,53 @@
+id: "drill-git-010"
+category: "git"
+title: "リポジトリを手元に複製する"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: []
+prompt: |
+  `/workspace/origin.git` を `/workspace/app` という名前で clone してください。
+answer: |
+  端末で実行します。
+
+      git clone /workspace/origin.git app
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  git init -q --bare origin.git; git clone -q origin.git seed 2>/dev/null; cd seed; echo hi > README.md; ci first; git push -q origin main; cd ..; rm -rf seed
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  R=$W/app; [ -f $R/README.md ] || ng "app/README.md がありません。"
+  [ "$(sudo -u ubuntu -H git -C $R remote get-url origin)" = /workspace/origin.git ] && ok "clone は、履歴ごと複製して origin も登録します。"
+  ng "clone で作ったリポジトリではありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  git clone /workspace/origin.git app
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mkdir app && echo hi > app/README.md && git -C app init -q && git -C app remote add origin /tmp/x
+  LEARNER
+hints:
+  - "git clone 元 名前 の順です。"
+  - "`git clone /workspace/origin.git app`"

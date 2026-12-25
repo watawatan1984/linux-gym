@@ -1,11 +1,15 @@
 id: "drill-file-ops-050"
 category: "file_ops"
 title: "既存の tar アーカイブにファイルを追加する"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-tar"]
 prompt: |
   `/workspace/bundle.tar`（非圧縮）に、`/workspace/extra.txt` を **追加** してください。既存の中身（a.txt, b.txt）は残すこと。アーカイブ内の名前は `extra.txt` にします。
+answer: |
+  端末で実行します。
+
+      tar -rf bundle.tar extra.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

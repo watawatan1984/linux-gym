@@ -1,12 +1,20 @@
 id: "drill-nano-031"
 category: "nano"
 title: "自動インデントを有効にする"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 45
 related_docs: ["nano-options"]
 prompt: |
   **nano** の設定ファイルを編集してください。
   `~/.nanorc` に **改行時に前の行のインデントを引き継ぐ** 設定（`set autoindent`）を追加してください。
+answer: |
+  端末で実行します。
+
+      nano ~/.nanorc
+
+  1. `set autoindent` と入力します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

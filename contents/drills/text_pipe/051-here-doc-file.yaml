@@ -1,7 +1,7 @@
 id: "drill-text-pipe-051"
 category: "text_pipe"
 title: "ヒアドキュメントで複数行のファイルを作る"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
@@ -9,6 +9,13 @@ prompt: |
 
       ubuntu soft nofile 65536
       # managed by $CONFIG_TOOL
+answer: |
+  端末で実行します。
+
+      cat > limits.conf <<'EOF'
+      ubuntu soft nofile 65536
+      # managed by $CONFIG_TOOL
+      EOF
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

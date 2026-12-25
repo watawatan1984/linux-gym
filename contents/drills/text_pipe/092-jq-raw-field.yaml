@@ -1,0 +1,49 @@
+id: "drill-text-pipe-092"
+category: "text_pipe"
+title: "JSON の配列から値だけを取り出す"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: []
+prompt: |
+  `/workspace/servers.json` の各要素の `host` を、引用符なしで1行ずつ `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      jq -r '.[].host' servers.json > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo '[{"host":"web1","cpu":2},{"host":"web2","cpu":4},{"host":"db1","cpu":8}]' > $W/servers.json
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf 'web1\nweb2\ndb1\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "-r（raw）を付けると引用符が外れ、次のコマンドに渡せます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq -r '.[].host' servers.json > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq '.[].host' servers.json > answer.txt
+  LEARNER
+hints:
+  - ".[] で配列を1つずつ取り出し、-r で引用符を外します。"
+  - "`jq -r '.[].host' servers.json > answer.txt`"

@@ -7,6 +7,10 @@ related_docs: ["linux-find"]
 prompt: |
   `/workspace/logs` 直下の `*.log.1`〜`*.log.9` のようなローテーション済みファイルだけを `/workspace/archive/` に移動してください。
   現行の `*.log` は残してください。
+answer: |
+  端末で実行します。
+
+      mv /workspace/logs/*.log.[1-9] /workspace/archive/
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

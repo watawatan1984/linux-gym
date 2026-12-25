@@ -2,10 +2,15 @@ id: "drill-text-pipe-018"
 category: "text_pipe"
 title: "バックアップを取りながら sed で書き換える"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/my.cnf` の `max_connections = 100` を `max_connections = 300` に変更してください。**変更前の内容を `my.cnf.orig` として残す** こと（sed -i の機能を使う）。
+answer: |
+  端末で実行します。
+
+      sed -i.orig 's/^max_connections = 100$/max_connections = 300/' my.cnf
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

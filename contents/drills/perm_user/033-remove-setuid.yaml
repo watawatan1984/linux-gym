@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/bin/backup` に不要な setuid ビットが付いています（4755）。**setuid だけを外して** 755 にしてください。
+answer: |
+  端末で実行します。
+
+      chmod u-s bin/backup
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -185,7 +185,7 @@ func (s *Server) activeSession(w http.ResponseWriter, r *http.Request, p app.Pri
 		writeJSON(w, http.StatusOK, map[string]any{"session": nil})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"session": app.ActiveSessionRef{ID: l.ID, Mode: string(l.Mode), Status: string(l.Status)}})
+	writeJSON(w, http.StatusOK, map[string]any{"session": app.SessionRef(*l)})
 }
 
 func (s *Server) endSession(w http.ResponseWriter, r *http.Request, p app.Principal) {
@@ -197,7 +197,13 @@ func (s *Server) endSession(w http.ResponseWriter, r *http.Request, p app.Princi
 }
 
 func (s *Server) startDrillSet(w http.ResponseWriter, r *http.Request, p app.Principal) {
-	v, err := s.svc.StartDrillSet(r.Context(), p.User, s.clientIP(r))
+	var in struct {
+		Level string `json:"level"`
+	}
+	if r.ContentLength != 0 && !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.StartDrillSet(r.Context(), p.User, in.Level, s.clientIP(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -232,6 +238,21 @@ func (s *Server) drillHint(w http.ResponseWriter, r *http.Request, p app.Princip
 	writeJSON(w, http.StatusOK, v)
 }
 
+func (s *Server) drillAnswer(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		ContentID string `json:"content_id"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	answer, err := s.svc.RevealDrillAnswer(r.Context(), p.User, r.PathValue("id"), in.ContentID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, answer)
+}
+
 func (s *Server) drillSkip(w http.ResponseWriter, r *http.Request, p app.Principal) {
 	v, err := s.svc.SkipDrill(r.Context(), p.User, r.PathValue("id"), s.clientIP(r))
 	if err != nil {
@@ -243,6 +264,58 @@ func (s *Server) drillSkip(w http.ResponseWriter, r *http.Request, p app.Princip
 
 func (s *Server) drillReset(w http.ResponseWriter, r *http.Request, p app.Principal) {
 	v, err := s.svc.ResetDrill(r.Context(), p.User, r.PathValue("id"), s.clientIP(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) reflexOverview(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	v, err := s.svc.ReflexOverview(r.Context(), p.User)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) startReflexRound(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		Level string `json:"level"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.StartReflexRound(r.Context(), p.User, in.Level)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) reflexAttempt(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in app.ReflexAnswer
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.AnswerReflex(r.Context(), p.User, r.PathValue("card"), in)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) reflexReveal(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		Variant int `json:"variant"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.RevealReflex(r.Context(), p.User, r.PathValue("card"), in.Variant)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -268,7 +341,14 @@ func (s *Server) startScenario(w http.ResponseWriter, r *http.Request, p app.Pri
 		writeError(w, http.StatusBadRequest, "bad_request", "invalid scenario id")
 		return
 	}
-	v, err := s.svc.StartScenario(r.Context(), p.User, id, s.clientIP(r))
+	var in struct {
+		Mode string `json:"mode"`
+	}
+	in.Mode = app.ScenarioModeNormal
+	if r.ContentLength != 0 && !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.StartScenarioWithMode(r.Context(), p.User, id, in.Mode, s.clientIP(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -283,6 +363,27 @@ func (s *Server) scenarioState(w http.ResponseWriter, r *http.Request, p app.Pri
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) scenarioGuide(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		Step       *int   `json:"step"`
+		Command    string `json:"command"`
+		Generation *int   `json:"generation"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	if in.Step == nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "missing guide step")
+		return
+	}
+	res, err := s.svc.SubmitScenarioGuide(r.Context(), p.User, r.PathValue("id"), *in.Step, in.Command, in.Generation)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (s *Server) scenarioHint(w http.ResponseWriter, r *http.Request, p app.Principal) {
@@ -358,6 +459,21 @@ func (s *Server) dictionaryGet(w http.ResponseWriter, r *http.Request, _ app.Pri
 
 func (s *Server) startSandbox(w http.ResponseWriter, r *http.Request, p app.Principal) {
 	l, err := s.svc.StartSandbox(r.Context(), p.User.ID, s.clientIP(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"session_id": l.ID, "status": l.Status})
+}
+
+func (s *Server) startPractice(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		ReplaceSessionID string `json:"replace_session_id"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	l, err := s.svc.StartPractice(r.Context(), p.User.ID, r.PathValue("lesson"), in.ReplaceSessionID, s.clientIP(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return

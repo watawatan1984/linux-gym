@@ -2,10 +2,15 @@ id: "drill-file-ops-035"
 category: "file_ops"
 title: "特定の文字列を含むファイルを探す"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-find", "linux-grep"]
 prompt: |
   `/workspace/etc` 配下（再帰）から `PasswordAuthentication yes` を含むファイルのパスを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      grep -rl 'PasswordAuthentication yes' /workspace/etc > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

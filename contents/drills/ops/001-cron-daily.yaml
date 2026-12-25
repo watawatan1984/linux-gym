@@ -1,0 +1,49 @@
+id: "drill-ops-001"
+category: "ops"
+title: "毎日決まった時刻に実行する"
+difficulty: 1
+core: true
+estimated_seconds: 45
+related_docs: []
+prompt: |
+  `/workspace/crontab` に、**毎日 3時30分** に `/usr/local/bin/backup.sh` を実行する行を追加してください（いまある行は残す）。
+answer: |
+  端末で実行します。
+
+      echo '30 3 * * * /usr/local/bin/backup.sh' >> crontab
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '# m h dom mon dow command\n0 1 * * * /usr/local/bin/cleanup.sh\n' > $W/crontab
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/crontab ] || ng "crontab がありません。"
+  norm(){ grep -vE '^[[:space:]]*(#|$)' "$1" | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'; }
+  grep -qxF -- "0 1 * * * /usr/local/bin/cleanup.sh" <(norm $W/crontab) || ng "もとからあった行が変わっています。"
+  grep -qxF -- "30 3 * * * /usr/local/bin/backup.sh" <(norm $W/crontab) && ok "左から、分・時・日・月・曜日です。"
+  ng "いまの内容: $(norm $W/crontab | tail -n 1)"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '30 3 * * * /usr/local/bin/backup.sh' >> crontab
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '3 30 * * * /usr/local/bin/backup.sh' >> crontab
+  LEARNER
+hints:
+  - "分が先、時が後です。使わない欄は * にします。"
+  - "`echo '30 3 * * * /usr/local/bin/backup.sh' >> crontab`"

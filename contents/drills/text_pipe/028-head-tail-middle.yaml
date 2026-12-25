@@ -1,11 +1,15 @@
 id: "drill-text-pipe-028"
 category: "text_pipe"
 title: "ファイルの途中の1行を取り出す"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/queue.txt` の **最後から3行目** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      tail -n 3 queue.txt | head -n 1 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

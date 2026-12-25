@@ -2,10 +2,15 @@ id: "drill-text-pipe-055"
 category: "text_pipe"
 title: "ファイルに追記する"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/history.log` の **既存の内容を残したまま**、末尾に `deploy v2.3.1` という1行を追加してください。
+answer: |
+  端末で実行します。
+
+      echo 'deploy v2.3.1' >> history.log
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

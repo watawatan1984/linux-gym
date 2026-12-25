@@ -1,0 +1,49 @@
+id: "drill-text-pipe-075"
+category: "text_pipe"
+title: "大文字と小文字を区別せずに探す"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/mail.log` から `warning` を含む行を、**大文字・小文字を区別せず** に `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      grep -i warning mail.log > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'ok\nWARNING: disk\nwarning: cpu\nWarning mem\nwarm\n' > $W/mail.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(grep -i warning $W/mail.log)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "-i は ignore case の i です。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -i warning mail.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep warning mail.log > answer.txt
+  LEARNER
+hints:
+  - "grep に -i を付けます。"
+  - "`grep -i warning mail.log > answer.txt`"

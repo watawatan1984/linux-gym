@@ -2,10 +2,15 @@ id: "drill-proc-sys-049"
 category: "proc_sys"
 title: "削除済みでも消えない容量を調べる"
 difficulty: 3
+core: true
 estimated_seconds: 120
 related_docs: ["ts-ss-lsof", "ts-df-du"]
 prompt: |
   削除されたのにプロセスが開いたままのファイルがあります。そのファイルの **サイズ（バイト）** を `/workspace/answer.txt` に書いてください。
+answer: |
+  `+L1` でリンク数が0のファイルを探し、`-Fs` の出力からサイズの行だけを取り出します。
+
+      lsof -nP +L1 -Fs | sed -n 's/^s//p' > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

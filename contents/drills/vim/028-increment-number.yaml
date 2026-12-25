@@ -7,6 +7,14 @@ related_docs: ["vim-edit-undo"]
 prompt: |
   **vim** で編集してください。
   `/workspace/version.txt` の `build=41` を **1増やして** `build=42` にし、保存してください（Ctrl-a を使う練習）。
+answer: |
+  端末で実行します。
+
+      vim version.txt
+
+  1. `2G0` で2行目の先頭へ移動し、`Ctrl+A` を押して `41` を1増やします。
+
+  2. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

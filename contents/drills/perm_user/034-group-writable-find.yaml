@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/conf` 配下で **グループに書き込み権限がある通常ファイル** の数を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      find conf -type f -perm -g+w | wc -l > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/users.txt`（`id 名前`）と `/workspace/roles.txt`（`id 役割`）を **id で結合** し、`id 名前 役割` の形式で `/workspace/answer.txt` に書いてください（id 昇順）。
+answer: |
+  端末で実行します。
+
+      join <(sort users.txt) <(sort roles.txt) > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

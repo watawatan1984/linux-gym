@@ -6,6 +6,10 @@ estimated_seconds: 30
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/conf.d/` に `a.conf` `b.conf` `c.conf` の3つの空ファイルを作成してください（ディレクトリは作成済み）。
+answer: |
+  端末で実行します。
+
+      touch conf.d/{a,b,c}.conf
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

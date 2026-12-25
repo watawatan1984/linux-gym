@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chown"]
 prompt: |
   `/workspace/data.img` の所有者とグループを **UID 1001・GID 1001**（このシステムに存在しない番号）にしてください。
+answer: |
+  端末で実行します。
+
+      sudo chown 1001:1001 data.img
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

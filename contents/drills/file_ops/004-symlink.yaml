@@ -2,11 +2,16 @@ id: "drill-file-ops-004"
 category: "file_ops"
 title: "current シンボリックリンクを張り替える"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-ln"]
 prompt: |
   `/workspace/releases/` に v1 と v2 があります。`/workspace/current` は現在 `releases/v1` を指すシンボリックリンクです。
   これを **`/workspace/releases/v2` を指すように張り替えて** ください（current をディレクトリやコピーにしてはいけません）。
+answer: |
+  端末で実行します。
+
+      ln -sfn /workspace/releases/v2 /workspace/current
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

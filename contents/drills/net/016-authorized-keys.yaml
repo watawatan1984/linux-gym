@@ -1,0 +1,59 @@
+id: "drill-net-016"
+category: "net"
+title: "公開鍵を登録して入れるようにする"
+difficulty: 2
+core: true
+estimated_seconds: 90
+related_docs: []
+prompt: |
+  `/workspace/mate.pub` は同僚の公開鍵です。同僚が `ubuntu` として入れるように `~/.ssh/authorized_keys` に **追加** してください（いま入っている鍵は残す）。
+answer: |
+  端末で実行します。
+
+      cat mate.pub >> ~/.ssh/authorized_keys
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'SSHD_SETUP'
+  mkdir -p ~/.sshd ~/.ssh ~/remote; chmod 700 ~/.ssh ~/.sshd
+  ssh-keygen -q -t ed25519 -N '' -f ~/.sshd/host
+  ssh-keygen -q -t ed25519 -N '' -C learner -f ~/.ssh/id_ed25519
+  cp ~/.ssh/id_ed25519.pub ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys
+  echo "[127.0.0.1]:2222 $(cut -d' ' -f1,2 ~/.sshd/host.pub)" > ~/.ssh/known_hosts
+  printf '%s\n' 'Port 2222' 'ListenAddress 127.0.0.1' "HostKey $HOME/.sshd/host" 'UsePAM no' "PidFile $HOME/.sshd/pid" 'PasswordAuthentication no' 'StrictModes no' 'Subsystem sftp internal-sftp' > ~/.sshd/config
+  setsid /usr/sbin/sshd -f ~/.sshd/config -E ~/.sshd/log </dev/null >/dev/null 2>&1
+  SSHD_SETUP
+  for _ in $(seq 50); do ss -ltn | grep -q ":2222 " && break; sleep 0.1; done
+  sudo -u ubuntu ssh-keygen -q -t ed25519 -N '' -C mate -f $W/.mate; mv $W/.mate.pub $W/mate.pub
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  K=/home/ubuntu/.ssh/authorized_keys; [ -f $K ] || ng "authorized_keys がありません。"
+  grep -q "learner$" $K || ng "もとの鍵が消えています（>> で追加します）。"
+  [ "$(stat -c %a $K)" = 600 ] || ng "authorized_keys の権限は 600 にします。"
+  [ "$(sudo -u ubuntu -H ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -i $W/.mate -p 2222 ubuntu@127.0.0.1 echo hi </dev/null 2>/dev/null)" = hi ] && ok "ssh-copy-id は、これを自動で行うコマンドです。"
+  ng "同僚の鍵ではまだ入れません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat mate.pub >> ~/.ssh/authorized_keys
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat mate.pub > ~/.ssh/authorized_keys
+  LEARNER
+hints:
+  - "cat 公開鍵 >> ~/.ssh/authorized_keys で追記します。"
+  - "`cat mate.pub >> ~/.ssh/authorized_keys`"

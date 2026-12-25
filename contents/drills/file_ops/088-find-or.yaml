@@ -1,0 +1,47 @@
+id: "drill-file-ops-088"
+category: "file_ops"
+title: "2種類の拡張子をまとめて探す"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/media` の下から、拡張子が `.jpg` **または** `.png` のファイルをすべて探し、一覧を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      find media -name '*.jpg' -o -name '*.png' > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/media/{a,b}; touch $W/media/a/1.jpg $W/media/b/2.png $W/media/b/3.gif $W/media/4.jpg
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  [ "$(xargs -n1 basename < $W/answer.txt | sort | tr "\n" " ")" = "1.jpg 2.png 4.jpg " ] && ok "-o は「または」です。"
+  ng "一覧が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find media -name '*.jpg' -o -name '*.png' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find media -name '*.jpg' -name '*.png' > answer.txt || true; echo >> answer.txt
+  LEARNER
+hints:
+  - "条件の間に -o（または）を置きます。"
+  - "`find media -name '*.jpg' -o -name '*.png' > answer.txt`"

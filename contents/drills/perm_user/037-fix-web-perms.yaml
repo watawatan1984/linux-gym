@@ -2,10 +2,15 @@ id: "drill-perm-user-037"
 category: "perm_user"
 title: "Web 公開ディレクトリの権限を一括で整える"
 difficulty: 3
+core: true
 estimated_seconds: 120
 related_docs: ["linux-chmod", "linux-chown"]
 prompt: |
   `/workspace/htdocs` を Web サーバー（www-data）で配信します。**所有者 root・グループ www-data、ディレクトリ 750、ファイル 640** にそろえてください。
+answer: |
+  端末で実行します。
+
+      sudo chown -R root:www-data htdocs && sudo find htdocs -type d -exec chmod 750 {} + && sudo find htdocs -type f -exec chmod 640 {} +
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

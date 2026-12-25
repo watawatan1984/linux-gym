@@ -6,6 +6,16 @@ estimated_seconds: 60
 related_docs: ["vim-visual-split"]
 prompt: |
   `/workspace/compose.yaml` の 3〜4 行目（`image:` と `restart:`）が `web:` の配下になるよう、**スペース2つ分インデント** して保存してください。
+answer: |
+  端末で実行します。
+
+      vim compose.yaml
+
+  1. `:set expandtab shiftwidth=2` と入力して `Enter` を押します。
+
+  2. `:3,4>` と入力して `Enter` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

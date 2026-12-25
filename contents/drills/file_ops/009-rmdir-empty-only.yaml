@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/tree` 配下には空のディレクトリと中身のあるディレクトリが混在しています。**空のディレクトリだけ** をすべて削除してください（ファイルは1つも消さないこと）。
+answer: |
+  端末で実行します。
+
+      find tree -mindepth 1 -type d -empty -delete
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

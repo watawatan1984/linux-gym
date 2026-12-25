@@ -1,0 +1,300 @@
+id: "drill-vim-053"
+category: "vim"
+title: "検索して見つけた値を直す（/）"
+difficulty: 1
+core: true
+estimated_seconds: 45
+related_docs: ["vim-search-replace"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/php.ini` は長いファイルです。`upload_max_filesize` を `/` で探し、値を `2M` から `64M` に変えて保存してください。
+answer: |
+  端末で実行します。
+
+      vim php.ini
+
+  1. `/upload_max` と入力して `Enter` を押し、その行へ移動します。
+
+  2. `f2` で `2` へ移動し、`cw` を押して `64M` と入力し、`Esc` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/php.ini)"
+  cat > /workspace/php.ini <<'DOJO_EOF'
+  option_1 = 1
+  option_2 = 2
+  option_3 = 3
+  option_4 = 4
+  option_5 = 5
+  option_6 = 6
+  option_7 = 7
+  option_8 = 8
+  option_9 = 9
+  option_10 = 10
+  option_11 = 11
+  option_12 = 12
+  option_13 = 13
+  option_14 = 14
+  option_15 = 15
+  option_16 = 16
+  option_17 = 17
+  option_18 = 18
+  option_19 = 19
+  option_20 = 20
+  option_21 = 21
+  option_22 = 22
+  option_23 = 23
+  option_24 = 24
+  option_25 = 25
+  option_26 = 26
+  option_27 = 27
+  option_28 = 28
+  option_29 = 29
+  option_30 = 30
+  option_31 = 31
+  option_32 = 32
+  option_33 = 33
+  option_34 = 34
+  option_35 = 35
+  option_36 = 36
+  option_37 = 37
+  option_38 = 38
+  option_39 = 39
+  option_40 = 40
+  option_41 = 41
+  option_42 = 42
+  option_43 = 43
+  option_44 = 44
+  option_45 = 45
+  option_46 = 46
+  option_47 = 47
+  option_48 = 48
+  option_49 = 49
+  option_50 = 50
+  option_51 = 51
+  option_52 = 52
+  option_53 = 53
+  option_54 = 54
+  option_55 = 55
+  option_56 = 56
+  option_57 = 57
+  option_58 = 58
+  option_59 = 59
+  upload_max_filesize = 2M
+  option_60 = 60
+  option_61 = 61
+  option_62 = 62
+  option_63 = 63
+  option_64 = 64
+  option_65 = 65
+  option_66 = 66
+  option_67 = 67
+  option_68 = 68
+  option_69 = 69
+  option_70 = 70
+  option_71 = 71
+  option_72 = 72
+  option_73 = 73
+  option_74 = 74
+  option_75 = 75
+  option_76 = 76
+  option_77 = 77
+  option_78 = 78
+  option_79 = 79
+  option_80 = 80
+  option_81 = 81
+  option_82 = 82
+  option_83 = 83
+  option_84 = 84
+  option_85 = 85
+  option_86 = 86
+  option_87 = 87
+  option_88 = 88
+  option_89 = 89
+  option_90 = 90
+  option_91 = 91
+  option_92 = 92
+  option_93 = 93
+  option_94 = 94
+  option_95 = 95
+  option_96 = 96
+  option_97 = 97
+  option_98 = 98
+  option_99 = 99
+  option_100 = 100
+  option_101 = 101
+  option_102 = 102
+  option_103 = 103
+  option_104 = 104
+  option_105 = 105
+  option_106 = 106
+  option_107 = 107
+  option_108 = 108
+  option_109 = 109
+  option_110 = 110
+  option_111 = 111
+  option_112 = 112
+  option_113 = 113
+  option_114 = 114
+  option_115 = 115
+  option_116 = 116
+  option_117 = 117
+  option_118 = 118
+  option_119 = 119
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/php.ini ] || ng "/workspace/php.ini がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  option_1 = 1
+  option_2 = 2
+  option_3 = 3
+  option_4 = 4
+  option_5 = 5
+  option_6 = 6
+  option_7 = 7
+  option_8 = 8
+  option_9 = 9
+  option_10 = 10
+  option_11 = 11
+  option_12 = 12
+  option_13 = 13
+  option_14 = 14
+  option_15 = 15
+  option_16 = 16
+  option_17 = 17
+  option_18 = 18
+  option_19 = 19
+  option_20 = 20
+  option_21 = 21
+  option_22 = 22
+  option_23 = 23
+  option_24 = 24
+  option_25 = 25
+  option_26 = 26
+  option_27 = 27
+  option_28 = 28
+  option_29 = 29
+  option_30 = 30
+  option_31 = 31
+  option_32 = 32
+  option_33 = 33
+  option_34 = 34
+  option_35 = 35
+  option_36 = 36
+  option_37 = 37
+  option_38 = 38
+  option_39 = 39
+  option_40 = 40
+  option_41 = 41
+  option_42 = 42
+  option_43 = 43
+  option_44 = 44
+  option_45 = 45
+  option_46 = 46
+  option_47 = 47
+  option_48 = 48
+  option_49 = 49
+  option_50 = 50
+  option_51 = 51
+  option_52 = 52
+  option_53 = 53
+  option_54 = 54
+  option_55 = 55
+  option_56 = 56
+  option_57 = 57
+  option_58 = 58
+  option_59 = 59
+  upload_max_filesize = 64M
+  option_60 = 60
+  option_61 = 61
+  option_62 = 62
+  option_63 = 63
+  option_64 = 64
+  option_65 = 65
+  option_66 = 66
+  option_67 = 67
+  option_68 = 68
+  option_69 = 69
+  option_70 = 70
+  option_71 = 71
+  option_72 = 72
+  option_73 = 73
+  option_74 = 74
+  option_75 = 75
+  option_76 = 76
+  option_77 = 77
+  option_78 = 78
+  option_79 = 79
+  option_80 = 80
+  option_81 = 81
+  option_82 = 82
+  option_83 = 83
+  option_84 = 84
+  option_85 = 85
+  option_86 = 86
+  option_87 = 87
+  option_88 = 88
+  option_89 = 89
+  option_90 = 90
+  option_91 = 91
+  option_92 = 92
+  option_93 = 93
+  option_94 = 94
+  option_95 = 95
+  option_96 = 96
+  option_97 = 97
+  option_98 = 98
+  option_99 = 99
+  option_100 = 100
+  option_101 = 101
+  option_102 = 102
+  option_103 = 103
+  option_104 = 104
+  option_105 = 105
+  option_106 = 106
+  option_107 = 107
+  option_108 = 108
+  option_109 = 109
+  option_110 = 110
+  option_111 = 111
+  option_112 = 112
+  option_113 = 113
+  option_114 = 114
+  option_115 = 115
+  option_116 = 116
+  option_117 = 117
+  option_118 = 118
+  option_119 = 119
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/php.ini; then rm -f "$exp"; ok "n で次、N で前の一致に移ります。"; fi
+  rm -f "$exp"
+  ng "php.ini の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c /upload_max/s/2M/64M/ -c wq /workspace/php.ini
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c /upload_max/s/2M/6M/ -c wq /workspace/php.ini
+  LEARNER
+hints:
+  - "/ の後に探す文字を入れて Enter です。"
+  - "`/upload_max` → `Enter` → `$` で行末へ → 値を直す"

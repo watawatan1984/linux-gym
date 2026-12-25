@@ -1,0 +1,47 @@
+id: "drill-file-ops-095"
+category: "file_ops"
+title: "ファイル名にまとめて日付を付ける"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: []
+prompt: |
+  `/workspace/reports` にある `*.csv` の名前を、すべて `20261225-元の名前` に変えてください（例: `sales.csv` → `20261225-sales.csv`）。
+answer: |
+  端末で実行します。
+
+      cd reports && for f in *.csv; do mv -- "$f" "20261225-$f"; done
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/reports; echo 1 > $W/reports/sales.csv; echo 2 > $W/reports/stock.csv; echo 3 > "$W/reports/new users.csv"; echo n > $W/reports/note.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/reports/note.txt ] || ng "note.txt は対象外です。"
+  for n in sales stock "new users"; do [ -f "$W/reports/20261225-$n.csv" ] || ng "20261225-$n.csv がありません。"; done
+  ok "変数を引用符で囲んでおくと、空白を含む名前でも壊れません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd reports && for f in *.csv; do mv -- "$f" "20261225-$f"; done
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd reports && for f in *.csv; do mv -- $f 20261225-$f 2>/dev/null || true; done
+  LEARNER
+hints:
+  - "for f in *.csv で1つずつ mv します。変数は \"$f\" と囲みます。"
+  - "`cd reports && for f in *.csv; do mv -- \"$f\" \"20261225-$f\"; done`"

@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/inbox` 内に **今後作られるファイル** にも、ユーザー `www-data` の読み取り権限が自動で付くように **既定（default）ACL** を設定してください。
+answer: |
+  端末で実行します。
+
+      setfacl -d -m u:www-data:rX inbox
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

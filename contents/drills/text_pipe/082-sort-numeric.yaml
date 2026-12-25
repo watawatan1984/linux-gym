@@ -1,0 +1,49 @@
+id: "drill-text-pipe-082"
+category: "text_pipe"
+title: "数の大きさで並べ替える"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: []
+prompt: |
+  `/workspace/sizes.txt`（1行に1つの数）を **数として小さい順** に並べ替え、`/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      sort -n sizes.txt > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '100\n9\n25\n1000\n3\n' > $W/sizes.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(sort -n $W/sizes.txt)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "-n がないと 100 が 25 より前に来ます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort -n sizes.txt > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort sizes.txt > answer.txt
+  LEARNER
+hints:
+  - "数として比べるオプションを付けます。"
+  - "`sort -n sizes.txt > answer.txt`"

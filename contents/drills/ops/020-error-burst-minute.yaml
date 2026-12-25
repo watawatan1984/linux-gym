@@ -1,0 +1,49 @@
+id: "drill-ops-020"
+category: "ops"
+title: "エラーが急に増えた1分を特定する"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["ts-journalctl"]
+prompt: |
+  `/workspace/access.log` は `HH:MM:SS ステータス` の順です。**5xx が最も多かった1分** を `14:07` の形で `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      awk '$2 >= 500 {print substr($1,1,5)}' access.log | sort | uniq -c | sort -rn | head -n 1 | awk '{print $2}' > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  { for i in $(seq 10 19); do echo "14:05:$i 200"; echo "14:07:$i 503"; echo "14:09:$i 404"; done; for i in 1 2 3 4; do echo "14:08:0$i 500"; done; for i in $(seq 20 29); do echo "14:05:$i 200"; done; } | sort > $W/access.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(echo 14:07)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "その時刻の前後の変更（デプロイや設定変更）を次に調べます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '$2 >= 500 {print substr($1,1,5)}' access.log | sort | uniq -c | sort -rn | head -n 1 | awk '{print $2}' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -c1-5 access.log | sort | uniq -c | sort -rn | head -n 1 | awk '{print $2}' > answer.txt
+  LEARNER
+hints:
+  - "5xx の行だけを選び、時刻の先頭5文字で数えます。"
+  - "`awk '$2 >= 500 {print substr($1,1,5)}' access.log | sort | uniq -c | sort -rn | head -n 1 | awk '{print $2}' > answer.txt`"

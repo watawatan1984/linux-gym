@@ -7,6 +7,14 @@ related_docs: ["nano-options"]
 prompt: |
   **nano** で編集してください。
   `/workspace/deploy.sh` は Windows の改行（CRLF）です。nano の保存画面で **DOS 形式をオフ**（`Alt+D`）にして、LF 改行で保存し直してください。
+answer: |
+  端末で実行します。
+
+      nano deploy.sh
+
+  1. `Ctrl+O` を押し、保存画面で `Alt+D` を押して DOS 形式の表示を消します。
+
+  2. `Enter` を押して LF 改行で保存し、`Ctrl+X` で終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

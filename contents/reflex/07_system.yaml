@@ -1,0 +1,284 @@
+# 反射トレーニングのカード。書き方は specs/feature-specs/20261225-reflex.md を参照。
+# accept の先頭が模範解答。reject は「ありがちな間違い」で、不合格になることを CI で確かめる。
+
+- id: rx-df-h
+  command: "df"
+  level: beginner
+  prompt: "ディスクの空き容量を、読みやすい単位で表示する"
+  accept: ["df -h"]
+  reject: ["df", "du -h"]
+  explain: "「書き込めない」ときは最初に見る。"
+
+- id: rx-du-sh
+  command: "du"
+  level: beginner
+  prompt: "{d} の合計サイズを、読みやすい単位で表示する"
+  accept: ["du -sh {d}", "sudo du -sh {d}"]
+  reject: ["du {d}", "df -h {d}"]
+  explain: "s=合計だけ、h=読みやすく。"
+  variants:
+    - {d: "/var/log"}
+    - {d: "node_modules"}
+
+- id: rx-free-h
+  command: "free"
+  level: beginner
+  prompt: "メモリの使用量を、読みやすい単位で表示する"
+  accept: ["free -h"]
+  reject: ["free", "df -h"]
+  explain: "見るのは available の列。"
+
+- id: rx-ps-aux
+  command: "ps"
+  level: beginner
+  prompt: "全ユーザーのプロセスを詳しく一覧表示する"
+  accept: ["ps aux", "ps -ef"]
+  reject: ["ps", "top"]
+  explain: "ps -ef でも近い情報が出る。"
+
+- id: rx-top
+  command: "top"
+  level: beginner
+  prompt: "CPU とメモリの使用状況をリアルタイムで見る"
+  accept: ["top", "htop"]
+  reject: ["ps", "free"]
+  explain: "M でメモリ順、P で CPU 順、q で終了。"
+
+- id: rx-kill
+  command: "kill"
+  level: beginner
+  prompt: "PID {p} のプロセスに、終了をお願いする"
+  accept: ["kill {p}"]
+  reject: ["kill -9 {p}", "pkill {p}"]
+  explain: "まず普通の kill。効かなければ -9。"
+  variants:
+    - {p: "1234"}
+    - {p: "20817"}
+
+- id: rx-kill-9
+  command: "kill"
+  level: beginner
+  prompt: "終了しない PID {p} のプロセスを強制終了する"
+  accept: ["kill -9 {p}"]
+  reject: ["kill {p}", "kill -1 {p}"]
+  explain: "後片付けの機会がないので、最後の手段。"
+  variants:
+    - {p: "1234"}
+    - {p: "20817"}
+
+- id: rx-uptime
+  command: "uptime"
+  level: beginner
+  prompt: "起動してからの時間と負荷を見る"
+  accept: ["uptime", "w"]
+  reject: ["date", "top -u"]
+  explain: "load average は、1分・5分・15分の平均。"
+
+- id: rx-whoami
+  command: "whoami"
+  level: beginner
+  prompt: "いまのユーザー名を表示する"
+  accept: ["whoami", "id -un"]
+  reject: ["id", "who am i"]
+  explain: "root のまま作業していないかを確かめる。"
+
+- id: rx-sudo-i
+  command: "sudo"
+  level: beginner
+  prompt: "root のシェルに切り替える"
+  accept: ["sudo -i", "sudo su -"]
+  reject: ["sudo", "su root -c"]
+  explain: "終わったら exit。普段は1つずつ sudo。"
+
+- id: rx-apt-update
+  command: "apt"
+  level: beginner
+  prompt: "パッケージの一覧を最新にする"
+  accept: ["sudo apt update"]
+  reject: ["apt update", "sudo apt upgrade"]
+  explain: "一覧の更新だけで、入れ替えはしない。"
+
+- id: rx-apt-upgrade
+  command: "apt"
+  level: beginner
+  prompt: "入っているパッケージを更新する"
+  accept: ["sudo apt upgrade", "sudo apt full-upgrade", "sudo apt update && sudo apt upgrade"]
+  reject: ["sudo apt update", "apt upgrade"]
+  explain: "先に apt update。"
+
+- id: rx-apt-install
+  command: "apt"
+  level: beginner
+  prompt: "{p} をインストールする"
+  accept: ["sudo apt install {p}"]
+  reject: ["apt install {p}", "sudo apt update {p}"]
+  explain: "-y を付けると確認を省く。"
+  variants:
+    - {p: "nginx"}
+    - {p: "git"}
+    - {p: "htop"}
+
+- id: rx-history
+  command: "history"
+  level: beginner
+  prompt: "これまでに打ったコマンドの一覧を見る"
+  accept: ["history"]
+  reject: ["ls"]
+  explain: "検索は Ctrl+R。"
+
+- id: rx-ps-grep
+  command: "ps"
+  level: intermediate
+  prompt: "全プロセスの一覧から {n} を含む行を探す"
+  accept: ["ps aux | grep {n}", "ps -ef | grep {n}", "pgrep -a {n}", "pgrep -af {n}"]
+  reject: ["ps | grep {n}", "grep {n} ps"]
+  explain: "pgrep -a なら grep 自身が混ざらない。"
+  variants:
+    - {n: "nginx"}
+    - {n: "puma"}
+
+- id: rx-du-sort
+  command: "du"
+  level: intermediate
+  prompt: "カレントにあるものを、サイズの小さい順に読みやすく並べる"
+  accept: ["du -sh * | sort -h", "du -h -d 1 | sort -h"]
+  reject: ["du -sh * | sort -n", "du -h | sort"]
+  explain: "一番下が一番大きい。"
+
+- id: rx-usermod-ag
+  command: "usermod"
+  level: intermediate
+  prompt: "{u} を {g} グループに追加する（いまのグループは残す）"
+  accept: ["sudo usermod -aG {g} {u}", "sudo adduser {u} {g}", "sudo gpasswd -a {u} {g}"]
+  reject: ["sudo usermod -G {g} {u}", "usermod -aG {g} {u}"]
+  explain: "-a を忘れると、ほかのグループから外れる。"
+  variants:
+    - {u: "deploy", g: "docker"}
+    - {u: "alice", g: "sudo"}
+
+- id: rx-adduser
+  command: "adduser"
+  level: intermediate
+  prompt: "ユーザー {u} を、ホームディレクトリ付きで追加する"
+  accept: ["sudo adduser {u}", "sudo useradd -m {u}"]
+  reject: ["sudo useradd {u}", "adduser {u}"]
+  explain: "adduser は対話式で、パスワードまで設定できる。"
+  variants:
+    - {u: "deploy"}
+    - {u: "alice"}
+
+- id: rx-nohup
+  command: "nohup"
+  level: intermediate
+  prompt: "./{s} を、端末を閉じても止まらないように裏で動かす"
+  accept: ["nohup ./{s} &", "nohup ./{s} > /dev/null 2>&1 &", "nohup ./{s} > nohup.out 2>&1 &"]
+  reject: ["./{s} &", "nohup ./{s}"]
+  explain: "出力は nohup.out に残る。"
+  variants:
+    - {s: "import.sh"}
+    - {s: "batch.sh"}
+
+- id: rx-lsblk
+  command: "lsblk"
+  level: intermediate
+  prompt: "ディスクとパーティションを一覧で見る"
+  accept: ["lsblk", "lsblk -f"]
+  reject: ["df -h", "ls /dev"]
+  explain: "-f を付けると UUID と形式も出る。"
+
+- id: rx-dmesg
+  command: "dmesg"
+  level: intermediate
+  prompt: "カーネルのメッセージを、時刻を読める形で表示する"
+  accept: ["sudo dmesg -T"]
+  reject: ["dmesg", "sudo dmesg"]
+  explain: "OOM Killer やディスクの異常はここに出る。"
+
+- id: rx-watch
+  command: "watch"
+  level: intermediate
+  prompt: "{c} の結果を1秒ごとに更新して見る"
+  accept: ["watch -n 1 '{c}'"]
+  reject: ["watch {c}", "watch -n 10 '{c}'"]
+  explain: "変化を待つとき。終了は Ctrl+C。"
+  variants:
+    - {c: "df -h"}
+    - {c: "docker ps"}
+
+- id: rx-pkill-f
+  command: "pkill"
+  level: intermediate
+  prompt: "コマンドライン全体に {n} を含むプロセスを終了する"
+  accept: ["pkill -f {n}"]
+  reject: ["pkill {n}", "kill {n}"]
+  explain: "消す前に pgrep -af で対象を確かめる。"
+  variants:
+    - {n: "sidekiq"}
+    - {n: "import.py"}
+
+- id: rx-reboot
+  command: "reboot"
+  level: intermediate
+  prompt: "サーバーを再起動する"
+  accept: ["sudo reboot", "sudo systemctl reboot", "sudo shutdown -r now"]
+  reject: ["reboot", "sudo shutdown now"]
+  explain: "ホスト名を確かめてから。"
+
+- id: rx-apt-list-up
+  command: "apt"
+  level: intermediate
+  prompt: "更新できるパッケージの一覧を見る"
+  accept: ["apt list --upgradable"]
+  reject: ["sudo apt upgrade", "apt list"]
+  explain: "apt update の後に。"
+
+- id: rx-ps-mem
+  command: "ps"
+  level: advanced
+  prompt: "メモリの使用率が高い順に、プロセスの上位10件ほどを表示する"
+  accept: ["ps aux --sort=-%mem | head", "ps aux --sort=-rss | head", "ps aux --sort=-%mem | head -n 11", "ps aux --sort -%mem | head", "ps aux --sort -rss | head", "ps aux | sort -rnk 4 | head"]
+  reject: ["ps aux --sort=%mem | head", "ps aux | head"]
+  explain: "- を付けると大きい順。"
+
+- id: rx-lsof-deleted
+  command: "lsof"
+  level: advanced
+  prompt: "削除されたのに、まだ開かれているファイルを探す"
+  accept: ["sudo lsof +L1", "sudo lsof | grep deleted", "sudo lsof | grep \"(deleted)\""]
+  reject: ["lsof +L1", "sudo lsof -i"]
+  explain: "df と du の数字が合わないときの原因。"
+
+- id: rx-mount-a
+  command: "mount"
+  level: advanced
+  prompt: "/etc/fstab を書いた後、再起動せずにすべてマウントして確かめる"
+  accept: ["sudo mount -a"]
+  reject: ["mount -a", "sudo umount -a"]
+  explain: "間違ったまま再起動すると、起動しなくなることがある。"
+
+- id: rx-mdstat
+  command: "cat"
+  level: advanced
+  prompt: "ソフトウェア RAID の状態を見る"
+  accept: ["cat /proc/mdstat"]
+  reject: ["cat /proc/mounts", "mdadm"]
+  explain: "[UU] なら正常、[U_] なら1台外れている。"
+
+- id: rx-strace-p
+  command: "strace"
+  level: advanced
+  prompt: "動いている PID {p} のプロセスが、何をしているかを追いかける"
+  accept: ["sudo strace -p {p}"]
+  reject: ["strace -p {p}", "sudo strace {p}"]
+  explain: "止まって見えるプロセスの、待っている相手が分かる。"
+  variants:
+    - {p: "1234"}
+    - {p: "20817"}
+
+- id: rx-df-i
+  command: "df"
+  level: advanced
+  prompt: "空きがあるのに書き込めないとき、inode の使用率を見る"
+  accept: ["df -i", "df -ih"]
+  reject: ["df -h", "du -i"]
+  explain: "小さなファイルが大量にあると、先に尽きる。"

@@ -7,6 +7,16 @@ related_docs: ["vim-navigation"]
 prompt: |
   **vim** で編集してください。
   `/workspace/script.sh` の **先頭行** に `#!/bin/bash` を追加して保存してください。
+answer: |
+  端末で実行します。
+
+      vim script.sh
+
+  1. `gg` で先頭行へ移動し、`O` で上に新しい行を作ります。
+
+  2. `#!/bin/bash` と入力して `Esc` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

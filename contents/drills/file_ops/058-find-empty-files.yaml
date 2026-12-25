@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |
   `/workspace/uploads` 配下の **0バイトのファイル** をすべて削除してください（中身のあるファイルとディレクトリは残す）。
+answer: |
+  端末で実行します。
+
+      find uploads -type f -empty -delete
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

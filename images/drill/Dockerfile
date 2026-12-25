@@ -12,8 +12,10 @@ RUN apt-get update \
       sudo vim nano less file tree procps psmisc lsof iproute2 \
       coreutils findutils grep sed gawk diffutils tar gzip bzip2 xz-utils \
       zip unzip jq bc patch rsync netcat-openbsd acl zstd \
+      git curl openssl openssh-client openssh-server \
       bash-completion ca-certificates locales tzdata man-db manpages \
  && rm -rf /var/lib/apt/lists/* \
+ && rm -f /etc/ssh/ssh_host_* \
  && locale-gen C.UTF-8 en_US.UTF-8 ja_JP.UTF-8 >/dev/null
 
 # The learner logs in as the image's existing "ubuntu" user (uid 1000) with
@@ -36,5 +38,6 @@ ENV LANG=C.UTF-8 TZ=Asia/Tokyo
 WORKDIR /workspace
 LABEL org.opencontainers.image.title="linuxgym-drill" \
       org.opencontainers.image.source="https://github.com/watawatan1984/linux-gym" \
-      io.linuxgym.image="drill"
+      io.linuxgym.image="drill" \
+      io.linuxgym.drill-tools="2"
 CMD ["sleep", "infinity"]

@@ -2,10 +2,15 @@ id: "drill-text-pipe-005"
 category: "text_pipe"
 title: "awk でレスポンスサイズの合計を出す"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/access.log` の **最後の列（レスポンスバイト数）の合計** を計算し、数字だけを `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      awk '{s+=$NF} END {print s}' /workspace/access.log > /workspace/answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -1,11 +1,15 @@
 id: "drill-text-pipe-065"
 category: "text_pipe"
 title: "シェルで小数の計算をする"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   ディスク 500GB のうち 387GB を使用しています。**使用率（%）を小数点以下2桁** で計算し、数字だけを `/workspace/answer.txt` に書いてください（例: `12.34`）。
+answer: |
+  端末で実行します。
+
+      echo 'scale=2; 387*100/500' | bc > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

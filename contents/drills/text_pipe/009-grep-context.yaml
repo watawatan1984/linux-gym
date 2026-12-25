@@ -1,11 +1,16 @@
 id: "drill-text-pipe-009"
 category: "text_pipe"
 title: "一致した行の前後も表示する"
-difficulty: 2
+difficulty: 1
+core: true
 estimated_seconds: 60
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/trace.log` から `Exception` を含む行と、その **直後の2行** を `/workspace/answer.txt` に書き出してください。
+answer: |
+  端末で実行します。
+
+      grep -A 2 Exception trace.log > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

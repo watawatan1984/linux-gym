@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-chown"]
 prompt: |
   `/workspace/new.conf` の所有者とグループを、`/workspace/ref.conf` と **同じ** にしてください。
+answer: |
+  端末で実行します。
+
+      sudo chown --reference=ref.conf new.conf
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

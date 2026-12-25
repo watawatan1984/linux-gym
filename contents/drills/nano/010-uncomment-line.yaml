@@ -2,11 +2,20 @@ id: "drill-nano-010"
 category: "nano"
 title: "コメントアウトを外す"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["nano-save-exit"]
 prompt: |
   **nano** で編集してください。
   `/workspace/sshd_config` の `#PasswordAuthentication no` の先頭の `#` を外して保存してください。
+answer: |
+  端末で実行します。
+
+      nano sshd_config
+
+  1. `Alt+G`、`2`、`Enter` の順に押して2行目の先頭へ移動し、`Delete` で `#` を消します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

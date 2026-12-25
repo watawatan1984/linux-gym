@@ -1,0 +1,48 @@
+id: "drill-text-pipe-098"
+category: "text_pipe"
+title: "複数ファイルの文字列を一度に置き換える"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/conf` の下で `old-db.local` を含む **すべてのファイル** を、`new-db.local` に直接書き換えてください。含まないファイルの更新日時は変えません。
+answer: |
+  端末で実行します。
+
+      grep -rl old-db.local conf | xargs sed -i 's/old-db\.local/new-db.local/g'
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/conf/{a,b}; echo 'h=old-db.local' > $W/conf/a/1.conf; echo 'u=old-db.local:1 v=old-db.local' > $W/conf/b/2.conf; echo x > $W/conf/b/3.conf; touch -d 2026-01-01 $W/conf/b/3.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  grep -rq old-db.local $W/conf && ng "old-db.local が残っています。"
+  [ "$(grep -ro new-db.local $W/conf | wc -l)" = 3 ] || ng "置き換えた数が違います。"
+  [ "$(date -r $W/conf/b/3.conf +%F)" = 2026-01-01 ] && ok "grep -rl で対象を絞ってから sed -i に渡します。"
+  ng "関係のないファイルまで書き直しています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -rl old-db.local conf | xargs sed -i 's/old-db\.local/new-db.local/g'
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find conf -type f | xargs sed -i 's/old-db\.local/new-db.local/g'
+  LEARNER
+hints:
+  - "grep -rl でファイル名を出し、xargs で sed -i に渡します。"
+  - "`grep -rl old-db.local conf | xargs sed -i 's/old-db\\.local/new-db.local/g'`"

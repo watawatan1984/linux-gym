@@ -212,7 +212,12 @@ func (s *Service) touch(ctx context.Context, id string) {
 // StartSandbox starts a free-play container for the dictionary "try it" button.
 func (s *Service) StartSandbox(ctx context.Context, userID int64, ip string) (session.Session, error) {
 	defer s.locks.lock(userKey(userID))()
-	l, err := s.beginSession(ctx, userID, session.ModeSandbox, "docker", "", nil)
+	return s.startSandbox(ctx, userID, ip, "", "")
+}
+
+// startSandbox is called with the user's provisioning lock held.
+func (s *Service) startSandbox(ctx context.Context, userID int64, ip, contentID, setup string) (session.Session, error) {
+	l, err := s.beginSession(ctx, userID, session.ModeSandbox, "docker", contentID, nil)
 	if err != nil {
 		return l, err
 	}
@@ -226,9 +231,13 @@ func (s *Service) StartSandbox(ctx context.Context, userID int64, ip string) (se
 		s.failSession(l, err)
 		return session.Session{}, fmt.Errorf("%w: %v", ErrSandboxFailed, err)
 	}
-	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), labops.CleanupTimeout+5*time.Second)
+	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), labops.CleanupTimeout+labops.SetupTimeout+5*time.Second)
 	defer cancel()
-	if err := labops.ResetWorkspace(cctx, s.drillRT, refOf(l)); err != nil {
+	err = labops.ResetWorkspace(cctx, s.drillRT, refOf(l))
+	if err == nil && setup != "" {
+		err = labops.MustRun(cctx, s.drillRT, refOf(l), "practice setup", setup, labops.SetupTimeout)
+	}
+	if err != nil {
 		s.failSession(l, err)
 		return session.Session{}, fmt.Errorf("%w: %v", ErrSandboxFailed, err)
 	}

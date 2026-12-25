@@ -2,10 +2,15 @@ id: "drill-proc-sys-006"
 category: "proc_sys"
 title: "TERM を無視するプロセスを強制終了する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |
   `stubborn-job` は SIGTERM を無視するよう作られています。**このプロセスを確実に停止** してください。
+answer: |
+  端末で実行します。
+
+      pkill -KILL -x stubborn-job
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

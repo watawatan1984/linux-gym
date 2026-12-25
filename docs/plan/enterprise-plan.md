@@ -125,7 +125,7 @@ graph TB
 |---|---|---|---|
 | 単体 | `tests/unit` | SRS、教材検証、設定、マイグレーション改ざん検知、監査の追記専用、loop 割当の排他、Docker 設定の硬化、出力サニタイズ、メトリクス、HTTP 防御（CSRF/Origin/Cookie/CSP/SPA）、業務フロー（偽ランタイム）、Incus プロトコル | 必須（race 検出つき） |
 | 統合 | `tests/integration` | 実 Docker で隔離の実証（ネットワークなし・ルート読み取り専用・mknod 不可・sudo 可）、タイムアウトで確実に停止、出力上限、PTY | 必須 |
-| 教材品質（ドリル） | `tests/integration/content_drills_test.go` | 全 320 ドリルを 4 コンテナで並列実行し、誤合格（未回答・誤答）・誤不合格・リセット不良を検出 | 必須 |
+| 教材品質（ドリル） | `tests/integration/content_drills_test.go` | 全 520 ドリルを 4 コンテナで並列実行し、誤合格（未回答・誤答）・誤不合格・リセット不良を検出 | 必須 |
 | 教材品質（シナリオ） | `linuxgym scenarios:test`（CI `scenarios` ジョブ） | 実 Incus・btrfs・loop デバイスで全 10 シナリオを学習者と同じアプリ処理で通す（§7.2） | 必須 |
 | 実ホスト導入 | `scripts/ci/verify-systemd.sh`（CI `deploy` ジョブ） | `deploy/install.sh` で systemd に導入し、再起動・SIGKILL からの自動復旧・停止/起動・Docker 再起動の影響なし・バックアップ・DB 権限・`systemd-analyze security`（1.7 OK）を確認 | 必須 |
 | 実ブラウザ | `tests/browser`（Playwright、CI `deploy` ジョブ） | Chromium / Firefox / WebKit / モバイル（Pixel 7）で、ログイン、端末への入力と出力、模範解答の入力→採点合格、辞書・シナリオ画面、HttpOnly Cookie、再起動後のログイン | 必須 |

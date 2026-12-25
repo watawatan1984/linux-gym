@@ -6,6 +6,16 @@ estimated_seconds: 60
 related_docs: ["nano-cut-copy-undo"]
 prompt: |
   `/workspace/order.txt` の `step3` の行を `^K`（切り取り）と `^U`（貼り付け）で移動し、`step1`〜`step4` の順に並べて保存してください。
+answer: |
+  端末で実行します。
+
+      nano order.txt
+
+  1. `Alt+G`、`4`、`Enter` の順に押して `step3` の行へ移動し、`Ctrl+K` で切り取ります。
+
+  2. `Alt+G`、`3`、`Enter` の順に押して `step4` の行の先頭へ移動し、`Ctrl+U` で貼り付けます。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

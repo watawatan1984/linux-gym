@@ -1,11 +1,15 @@
 id: "drill-text-pipe-069"
 category: "text_pipe"
 title: "日付を指定の書式で出力する"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `date` コマンドで **2026-12-24 の曜日を英語の3文字（例: Mon）** で求め、`/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      LC_ALL=C date -d 2026-12-24 +%a > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -2,10 +2,15 @@ id: "drill-text-pipe-007"
 category: "text_pipe"
 title: "コメント行と空行を除いて設定を表示する"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |
   `/workspace/nginx.conf` から **`#` で始まる行と空行を除いた** 行だけを `/workspace/answer.txt` に書き出してください（順序はそのまま）。
+answer: |
+  端末で実行します。
+
+      grep -v -e '^#' -e '^$' nginx.conf > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

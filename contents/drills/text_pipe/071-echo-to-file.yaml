@@ -1,0 +1,46 @@
+id: "drill-text-pipe-071"
+category: "text_pipe"
+title: "1行をファイルに書き込む"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: []
+prompt: |
+  `/workspace/VERSION` というファイルを作り、`1.4.0` とだけ書いてください。
+answer: |
+  端末で実行します。
+
+      echo 1.4.0 > VERSION
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/VERSION ] && [ "$(cat $W/VERSION)" = 1.4.0 ] && ok "> は上書き、>> は追記です。"
+  ng "VERSION がないか、中身が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 1.4.0 > VERSION
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo VERSION 1.4.0 > VERSION
+  LEARNER
+hints:
+  - "echo の出力を > でファイルへ送ります。"
+  - "`echo 1.4.0 > VERSION`"

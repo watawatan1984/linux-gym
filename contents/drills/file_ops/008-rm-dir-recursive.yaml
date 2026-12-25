@@ -2,10 +2,15 @@ id: "drill-file-ops-008"
 category: "file_ops"
 title: "中身ごとディレクトリを削除する"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["linux-ls"]
 prompt: |
   `/workspace/old-release` ディレクトリを中のファイルごと削除してください。`/workspace/current-release` は残してください。
+answer: |
+  端末で実行します。
+
+      rm -r old-release
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

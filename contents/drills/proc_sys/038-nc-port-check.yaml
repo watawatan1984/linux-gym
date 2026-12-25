@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["ts-net-diag"]
 prompt: |
   127.0.0.1 の 6379 番と 6380 番のうち、**接続を受け付けるポート番号** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      nc -z -w1 127.0.0.1 6380 && echo 6380 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail
@@ -33,7 +37,7 @@ solution_script: |
   set -euo pipefail
   sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
   cd /workspace
-  for p in 6379 6380; do nc -z -w1 127.0.0.1 $p && echo $p; done > answer.txt
+  nc -z -w1 127.0.0.1 6380 && echo 6380 > answer.txt
   LEARNER
 wrong_script: |
   #!/usr/bin/env bash

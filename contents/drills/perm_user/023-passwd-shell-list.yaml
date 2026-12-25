@@ -6,6 +6,10 @@ estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/etc/passwd` から、ログインシェルが **`/bin/bash`** のユーザー名だけを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      awk -F: '$7=="/bin/bash"{print $1}' /etc/passwd > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

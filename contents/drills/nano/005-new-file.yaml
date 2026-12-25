@@ -2,6 +2,7 @@ id: "drill-nano-005"
 category: "nano"
 title: "nanoで新しい設定ファイルを作成する"
 difficulty: 1
+core: true
 estimated_seconds: 60
 related_docs: ["nano-save-exit"]
 prompt: |
@@ -9,6 +10,14 @@ prompt: |
 
       Authorized access only.
       Contact: ops@example.com
+answer: |
+  端末で実行します。
+
+      nano motd
+
+  1. `Authorized access only.` と入力して `Enter` を押し、次の行に `Contact: ops@example.com` と入力します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

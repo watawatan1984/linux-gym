@@ -1,11 +1,15 @@
 id: "drill-proc-sys-011"
 category: "proc_sys"
 title: "低い優先度でコマンドを起動する"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |
   `/workspace/bin/compress-job` を **nice 値 15** で、引数 `86400` を付けてバックグラウンド起動してください（端末を閉じても止まらないよう nohup も付けると良い）。
+answer: |
+  端末で実行します。
+
+      nohup nice -n 15 ./bin/compress-job 86400 >/dev/null 2>&1 &
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

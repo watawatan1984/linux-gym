@@ -2,10 +2,21 @@ id: "drill-nano-002"
 category: "nano"
 title: "nanoで検索置換する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["nano-search-replace"]
 prompt: |
   `/workspace/smb.conf` の `read only = yes` を **nano の置換機能（`^\`）** ですべて `read only = no` に置き換えて保存してください。
+answer: |
+  端末で実行します。
+
+      nano smb.conf
+
+  1. `Ctrl+\` を押し、`read only = yes` と入力して `Enter` を押します。
+
+  2. `read only = no` と入力して `Enter` を押し、置換の確認で `A` を押します。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

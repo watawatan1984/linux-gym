@@ -1,11 +1,15 @@
 id: "drill-text-pipe-049"
 category: "text_pipe"
 title: "JSON 配列の要素数を数える"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/users.json`（ユーザーの配列）の **要素数** を数字だけで `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      jq length users.json > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

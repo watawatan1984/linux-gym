@@ -1,0 +1,49 @@
+id: "drill-ops-011"
+category: "ops"
+title: "イメージに入れないものを指定する"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: []
+prompt: |
+  `/workspace/app` の `.dockerignore` を作り、`node_modules`、`.git`、`.env` をイメージに **入れない** ようにしてください（1行に1つ）。
+answer: |
+  端末で実行します。
+
+      printf 'node_modules\n.git\n.env\n' > app/.dockerignore
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/app/{node_modules,src,.git}; touch $W/app/.env $W/app/Dockerfile
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  F=$W/app/.dockerignore; [ -f $F ] || ng "app/.dockerignore がありません。"
+  n=$(sed -E "s#^\*\*/##; s#^/##; s#/\$##; s/[[:space:]]*\$//" $F | sort -u)
+  for k in node_modules .git .env; do grep -qxF "$k" <<<"$n" || ng "$k の行がありません。"; done
+  grep -qxE "src|Dockerfile|\*" <<<"$n" && ng "必要なものまで除いています。"
+  ok "ビルドが速くなり、秘密の値がイメージに残るのも防げます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf 'node_modules\n.git\n.env\n' > app/.dockerignore
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf 'node_modules\n.env\n' > .dockerignore; cp .dockerignore app/
+  LEARNER
+hints:
+  - ".gitignore と同じ書き方です。"
+  - "`printf 'node_modules\\n.git\\n.env\\n' > app/.dockerignore`"

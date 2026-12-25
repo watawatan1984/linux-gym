@@ -7,6 +7,16 @@ related_docs: ["nano-cut-copy-undo"]
 prompt: |
   **nano** で編集してください。
   `/workspace/sudoers.d.txt` の **先頭2行**（`Defaults` で始まる行）を切り取り、ファイルの **末尾** に移動して保存してください。
+answer: |
+  端末で実行します。
+
+      nano sudoers.d.txt
+
+  1. 先頭で `Ctrl+K` を続けて2回押し、2行を切り取ります。
+
+  2. `Alt+/` で末尾の空行に移動し、`Ctrl+U` で2行を貼り付けます。
+
+  3. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

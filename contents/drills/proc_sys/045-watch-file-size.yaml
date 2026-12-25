@@ -6,6 +6,10 @@ estimated_seconds: 120
 related_docs: ["ts-df-du"]
 prompt: |
   `/workspace/run/growing.log` には何かが書き込み続けています。**書き込んでいるプロセスの名前** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      lsof -Fc /workspace/run/growing.log | sed -n 's/^c//p' | head -n1 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

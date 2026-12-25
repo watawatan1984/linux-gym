@@ -1,0 +1,47 @@
+id: "drill-file-ops-063"
+category: "file_ops"
+title: "ファイルをディレクトリへ移動する"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/report.pdf` を `/workspace/archive/` の中へ移動してください。
+answer: |
+  端末で実行します。
+
+      mv report.pdf archive/
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/archive; echo pdf > $W/report.pdf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -e $W/report.pdf ] && ng "report.pdf がまだ元の場所にあります。"
+  [ -f $W/archive/report.pdf ] && ok "移動先にディレクトリを書くと、その中へ入ります。"
+  ng "archive/report.pdf がありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mv report.pdf archive/
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mv report.pdf report2.pdf
+  LEARNER
+hints:
+  - "mv ファイル ディレクトリ/ と書きます。"
+  - "`mv report.pdf archive/`"

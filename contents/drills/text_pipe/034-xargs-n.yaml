@@ -1,11 +1,15 @@
 id: "drill-text-pipe-034"
 category: "text_pipe"
 title: "xargs で1件ずつコマンドに渡す"
-difficulty: 2
+difficulty: 3
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |
   `/workspace/dirs.txt` に1行1つディレクトリ名が書かれています。**それぞれを `/workspace/out/` の下に作成** してください（xargs を使う練習）。
+answer: |
+  端末で実行します。
+
+      xargs -I{} mkdir -p out/{} < dirs.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

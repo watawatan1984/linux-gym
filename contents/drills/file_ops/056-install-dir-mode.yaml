@@ -1,11 +1,15 @@
 id: "drill-file-ops-056"
 category: "file_ops"
 title: "権限付きでディレクトリを作る"
-difficulty: 2
+difficulty: 1
 estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/secrets` ディレクトリを **作成と同時に権限 700** で作ってください（作ってから chmod でも構いませんが、結果が 700 であること）。中に何も入れないこと。
+answer: |
+  端末で実行します。
+
+      mkdir -m 700 secrets
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

@@ -6,6 +6,10 @@ estimated_seconds: 90
 related_docs: ["linux-chown", "linux-ln"]
 prompt: |
   `/workspace/link` は `/workspace/target` へのシンボリックリンクです。**リンク先ではなくリンク自体** の所有者を `www-data` にしてください（target の所有者は ubuntu のまま）。
+answer: |
+  端末で実行します。
+
+      sudo chown -h www-data link
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail

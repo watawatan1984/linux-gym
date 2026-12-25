@@ -1,0 +1,48 @@
+id: "drill-net-026"
+category: "net"
+title: "ホスト名と IP アドレスを対応付ける"
+difficulty: 1
+core: true
+estimated_seconds: 35
+related_docs: ["ts-net-diag"]
+prompt: |
+  `/workspace/hosts`（`/etc/hosts` の写し）に、`db.internal` が `10.0.0.5` を指す行を **追加** してください（いまある行は残す）。
+answer: |
+  端末で実行します。
+
+      echo '10.0.0.5 db.internal' >> hosts
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '127.0.0.1 localhost\n10.0.0.4 web.internal\n' > $W/hosts
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  F=$W/hosts; [ -f $F ] || ng "hosts がありません。"
+  grep -qx "127.0.0.1 localhost" $F && grep -qx "10.0.0.4 web.internal" $F || ng "もとからあった行が変わっています。"
+  grep -Eqx "10\.0\.0\.5[[:space:]]+db\.internal[[:space:]]*" $F && ok "DNS を変える前の動作確認にも使います。終わったら消し忘れに注意します。"
+  ng "最後の行: $(tail -n 1 $F)"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '10.0.0.5 db.internal' >> hosts
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 'db.internal 10.0.0.5' >> hosts
+  LEARNER
+hints:
+  - "IP アドレス、空白、名前の順に書きます。"
+  - "`echo '10.0.0.5 db.internal' >> hosts`"

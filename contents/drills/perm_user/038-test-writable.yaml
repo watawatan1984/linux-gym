@@ -1,11 +1,15 @@
 id: "drill-perm-user-038"
 category: "perm_user"
 title: "書き込めるかを test コマンドで判定する"
-difficulty: 2
+difficulty: 3
 estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |
   `/workspace/targets/` の中で、ユーザー ubuntu が **書き込めない** ファイルの名前を1行ずつ `/workspace/answer.txt` に書いてください（順不同）。
+answer: |
+  端末で実行します。
+
+      cd targets && for f in *; do [ -w "$f" ] || echo "$f"; done > ../answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail
