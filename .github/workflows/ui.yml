@@ -95,8 +95,14 @@ jobs:
           echo "::add-mask::$tok"
           run() { # name, extra args...
             local name="$1"; shift
-            npx -y lighthouse@13.9.1 http://localhost:8080/ --quiet --output=json --output-path="$LINUXGYM_UI_DIR/lh-$name.json" \
-              --only-categories=performance,accessibility,best-practices --chrome-flags="--headless=new --no-sandbox" "$@"
+            # Lighthouse exits non-zero only when it could not record the page
+            # (NO_NAVSTART and the like), never for a low score: record again.
+            for try in 1 2 3; do
+              npx -y lighthouse@13.9.1 http://localhost:8080/ --quiet --output=json --output-path="$LINUXGYM_UI_DIR/lh-$name.json" \
+                --only-categories=performance,accessibility,best-practices --chrome-flags="--headless=new --no-sandbox" "$@" && return 0
+              echo "::warning::Lighthouse could not record $name (try $try)"
+            done
+            return 1
           }
           run login-mobile
           run login-desktop --preset=desktop
