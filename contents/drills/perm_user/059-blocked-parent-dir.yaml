@@ -1,0 +1,50 @@
+id: "drill-perm-user-059"
+category: "perm_user"
+title: "読めない原因の階層を突き止める"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["linux-chmod"]
+prompt: |
+  `www-data` が `/workspace/srv/app/public/index.html` を読めません。ファイル自体は 644 です。**原因になっている1つのディレクトリの権限だけ** を直し、`www-data` が読めるようにしてください（ほかのディレクトリの権限は変えない）。
+answer: |
+  端末で実行します。
+
+      namei -l srv/app/public/index.html
+      chmod 755 srv/app
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/srv/app/public; echo ok > $W/srv/app/public/index.html; chmod 755 $W/srv $W/srv/app/public; chmod 700 $W/srv/app; chmod 644 $W/srv/app/public/index.html
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(sudo -u www-data cat $W/srv/app/public/index.html 2>/dev/null)" = ok ] || ng "www-data はまだ読めません。"
+  [ "$(stat -c %a $W/srv $W/srv/app/public | tr "\n" " ")" = "755 755 " ] || ng "関係のないディレクトリの権限が変わっています。"
+  [ $((0$(stat -c %a $W/srv/app) & 2)) -eq 0 ] && ok "途中のディレクトリに x がないと、その先へ進めません。namei -l で一度に確かめられます。"
+  ng "誰でも書き込める権限になっています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  namei -l srv/app/public/index.html
+  chmod 755 srv/app
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 777 srv/app/public/index.html
+  LEARNER
+hints:
+  - "namei -l パス で、途中の階層の権限を一度に表示できます。"
+  - "`namei -l srv/app/public/index.html`、`chmod 755 srv/app`"

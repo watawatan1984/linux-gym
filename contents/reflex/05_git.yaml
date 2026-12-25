@@ -1,0 +1,232 @@
+# 反射トレーニングのカード。書き方は specs/feature-specs/20261225-reflex.md を参照。
+# accept の先頭が模範解答。reject は「ありがちな間違い」で、不合格になることを CI で確かめる。
+
+- id: rx-g-status
+  command: "git"
+  level: beginner
+  prompt: "いまの変更の状態を確かめる"
+  accept: ["git status"]
+  reject: ["git log"]
+  explain: "迷ったらまず status。"
+
+- id: rx-g-add-all
+  command: "git"
+  level: beginner
+  prompt: "カレント以下の変更をすべてステージに載せる"
+  accept: ["git add .", "git add -A"]
+  reject: ["git add", "git commit ."]
+  explain: "載せすぎたら git restore --staged。"
+
+- id: rx-g-commit-m
+  command: "git"
+  level: beginner
+  prompt: "「{msg}」というメッセージでコミットする"
+  accept: ["git commit -m '{msg}'"]
+  reject: ["git commit '{msg}'", "git add -m '{msg}'"]
+  explain: "-m を付けないとエディタが開く。"
+  variants:
+    - {msg: "Fix login"}
+    - {msg: "Add search"}
+
+- id: rx-g-push
+  command: "git"
+  level: beginner
+  prompt: "コミットをリモートに送る"
+  accept: ["git push"]
+  reject: ["git pull"]
+  explain: "初回だけ -u origin ブランチ名。"
+
+- id: rx-g-pull
+  command: "git"
+  level: beginner
+  prompt: "リモートの変更を取り込む"
+  accept: ["git pull"]
+  reject: ["git push", "git fetch"]
+  explain: "fetch と merge をまとめて行う。"
+
+- id: rx-g-log
+  command: "git"
+  level: beginner
+  prompt: "コミットの履歴を1行ずつ表示する"
+  accept: ["git log --oneline"]
+  reject: ["git log", "git status"]
+  explain: "終了は q。"
+
+- id: rx-g-diff
+  command: "git"
+  level: beginner
+  prompt: "まだステージに載せていない変更の中身を見る"
+  accept: ["git diff"]
+  reject: ["git status", "git diff --staged"]
+  explain: "- が前、+ が後。"
+
+- id: rx-g-switch
+  command: "git"
+  level: beginner
+  prompt: "ブランチ {b} に移る"
+  accept: ["git switch {b}", "git checkout {b}"]
+  reject: ["git branch {b}", "git switch -c {b}"]
+  explain: "未コミットの変更があると止まることがある。"
+  variants:
+    - {b: "main"}
+    - {b: "develop"}
+
+- id: rx-g-clone
+  command: "git"
+  level: beginner
+  prompt: "{u} を複製する"
+  accept: ["git clone {u}"]
+  reject: ["git pull {u}", "git init {u}"]
+  explain: "履歴ごと手元に来る。"
+  variants:
+    - {u: "git@github.com:team/shop.git"}
+    - {u: "https://github.com/team/shop.git"}
+
+- id: rx-g-switch-c
+  command: "git"
+  level: intermediate
+  prompt: "ブランチ {b} を作って移る"
+  accept: ["git switch -c {b}", "git checkout -b {b}"]
+  reject: ["git branch {b}", "git switch {b}"]
+  explain: "c は create。"
+  variants:
+    - {b: "feature/search"}
+    - {b: "fix/login"}
+
+- id: rx-g-diff-staged
+  command: "git"
+  level: intermediate
+  prompt: "これからコミットされる内容（ステージの中身）を見る"
+  accept: ["git diff --staged"]
+  reject: ["git diff", "git status"]
+  explain: "--cached も同じ。コミット前の最後の確認。"
+
+- id: rx-g-stash
+  command: "git"
+  level: intermediate
+  prompt: "作業中の変更をいったん退避する"
+  accept: ["git stash", "git stash push"]
+  reject: ["git stash pop", "git reset --hard"]
+  explain: "戻すのは git stash pop。"
+
+- id: rx-g-stash-pop
+  command: "git"
+  level: intermediate
+  prompt: "退避した変更を戻す（退避先からは消す）"
+  accept: ["git stash pop"]
+  reject: ["git stash", "git stash apply"]
+  explain: "apply は残したまま戻す。"
+
+- id: rx-g-restore-staged
+  command: "git"
+  level: intermediate
+  prompt: "{f} をステージから降ろす（編集は残す）"
+  accept: ["git restore --staged {f}", "git reset {f}", "git reset HEAD {f}"]
+  reject: ["git restore {f}", "git rm {f}"]
+  explain: "--staged を忘れると、編集のほうが消える。"
+  variants:
+    - {f: ".env"}
+    - {f: "debug.log"}
+
+- id: rx-g-restore
+  command: "git"
+  level: intermediate
+  prompt: "{f} の編集を捨てて、最後のコミットの状態に戻す"
+  accept: ["git restore {f}", "git checkout -- {f}", "git checkout {f}"]
+  reject: ["git restore --staged {f}", "git revert {f}"]
+  explain: "捨てた編集は戻せない。"
+  variants:
+    - {f: "app.rb"}
+    - {f: "index.html"}
+
+- id: rx-g-push-u
+  command: "git"
+  level: intermediate
+  prompt: "ブランチ {b} を初めて push し、追跡先も設定する"
+  accept: ["git push -u origin {b}"]
+  reject: ["git push origin {b}", "git push -u {b}"]
+  explain: "次からは git push だけで済む。"
+  variants:
+    - {b: "feature/search"}
+    - {b: "fix/login"}
+
+- id: rx-g-merge
+  command: "git"
+  level: intermediate
+  prompt: "いまのブランチに {b} を取り込む"
+  accept: ["git merge {b}"]
+  reject: ["git rebase {b}", "git switch {b}"]
+  explain: "取り込む側に移ってから実行する。"
+  variants:
+    - {b: "develop"}
+    - {b: "feature/search"}
+
+- id: rx-g-amend
+  command: "git"
+  level: intermediate
+  prompt: "直前のコミットを、いまのステージの内容で作り直す（メッセージはそのまま）"
+  accept: ["git commit --amend --no-edit"]
+  reject: ["git commit --amend", "git commit --no-edit"]
+  explain: "push 済みのコミットには使わない。"
+
+- id: rx-g-graph
+  command: "git"
+  level: intermediate
+  prompt: "全ブランチの履歴を、枝分かれの図付きで1行ずつ表示する"
+  accept: ["git log --oneline --graph --all"]
+  reject: ["git log --graph", "git log --oneline --all"]
+  explain: "迷子になったときの地図。"
+
+- id: rx-g-fetch-prune
+  command: "git"
+  level: advanced
+  prompt: "リモートの情報を更新し、消えたリモートブランチを一覧からも消す"
+  accept: ["git fetch --prune", "git fetch --all --prune"]
+  reject: ["git fetch", "git pull"]
+  explain: "古い origin/... がたまるのを防ぐ。"
+
+- id: rx-g-reset-soft
+  command: "git"
+  level: advanced
+  prompt: "直前のコミットだけを取り消し、変更はステージに残す"
+  accept: ["git reset --soft HEAD~1", "git reset --soft HEAD^", "git reset --soft HEAD~"]
+  reject: ["git reset --hard HEAD~1", "git reset HEAD~1"]
+  explain: "--hard は変更ごと消える。"
+
+- id: rx-g-revert
+  command: "git"
+  level: advanced
+  prompt: "直前のコミットを、打ち消すコミットを追加して取り消す（メッセージは既定のまま）"
+  accept: ["git revert --no-edit HEAD", "git revert HEAD --no-edit"]
+  reject: ["git reset --hard HEAD", "git revert --no-edit HEAD~1"]
+  explain: "公開済みのブランチでは revert。"
+
+- id: rx-g-reflog
+  command: "git"
+  level: advanced
+  prompt: "自分が HEAD を動かした記録を見る（消したコミットを探す）"
+  accept: ["git reflog"]
+  reject: ["git log", "git reset"]
+  explain: "見つけた番号に git reset --hard で戻れる。"
+
+- id: rx-g-rebase-i
+  command: "git"
+  level: advanced
+  prompt: "直近 {n} つのコミットを対話的にまとめ直す"
+  accept: ["git rebase -i HEAD~{n}"]
+  reject: ["git rebase HEAD~{n}", "git reset -i HEAD~{n}"]
+  explain: "squash は s。まだ push していないものだけ。"
+  variants:
+    - {n: "3"}
+    - {n: "5"}
+
+- id: rx-g-log-s
+  command: "git"
+  level: advanced
+  prompt: "{w} という文字列を足したか消したコミットを探す"
+  accept: ["git log -S {w}", "git log -S {w} --oneline", "git log --oneline -S {w}"]
+  reject: ["git log {w}", "git grep {w}"]
+  explain: "いつ、なぜ入ったかをたどれる。"
+  variants:
+    - {w: "RETRY_LIMIT"}
+    - {w: "legacy_auth"}

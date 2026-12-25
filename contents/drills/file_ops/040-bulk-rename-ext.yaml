@@ -1,7 +1,7 @@
 id: "drill-file-ops-040"
 category: "file_ops"
 title: "拡張子を一括で変更する"
-difficulty: 2
+difficulty: 3
 estimated_seconds: 90
 related_docs: ["linux-find"]
 prompt: |

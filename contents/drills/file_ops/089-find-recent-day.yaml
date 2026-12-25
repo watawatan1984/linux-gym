@@ -1,0 +1,47 @@
+id: "drill-file-ops-089"
+category: "file_ops"
+title: "24時間以内に変わったファイルを探す"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/etc` の下で、**過去24時間以内に変更された** ファイルの一覧を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      find etc -type f -mtime -1 > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/etc/x; touch $W/etc/new.conf $W/etc/x/new2.conf; touch -d '3 days ago' $W/etc/old.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  [ "$(xargs -n1 basename < $W/answer.txt | sort | tr "\n" " ")" = "new.conf new2.conf " ] && ok "障害の直前に何が変わったかを調べるときの定番です。"
+  ng "一覧が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find etc -type f -mtime -1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find etc -type f -mtime +1 > answer.txt
+  LEARNER
+hints:
+  - "-mtime の数の前に付ける符号で「以内」と「より前」が変わります。"
+  - "`find etc -type f -mtime -1 > answer.txt`"

@@ -1,7 +1,7 @@
 id: "drill-perm-user-027"
 category: "perm_user"
 title: "実行はできるが読めないディレクトリの意味を確かめる"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |

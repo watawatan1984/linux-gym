@@ -2,6 +2,7 @@ id: "drill-nano-002"
 category: "nano"
 title: "nanoで検索置換する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["nano-search-replace"]
 prompt: |

@@ -1,0 +1,47 @@
+id: "drill-net-004"
+category: "net"
+title: "待ち受けているポートを一覧にする"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["ts-ss-lsof"]
+prompt: |
+  このコンテナで待ち受けている TCP ポートの一覧を、**番号のまま**（名前に変換せず）`/workspace/answer.txt` に保存してください（`ss` の出力のままでよい）。
+answer: |
+  端末で実行します。
+
+      ss -ltn > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  for p in 3306 8080; do setsid sudo -u ubuntu nc -lk 127.0.0.1 $p </dev/null >/dev/null 2>&1 & done; for _ in $(seq 50); do [ "$(ss -ltnH | grep -cE ':(3306|8080) ')" = 2 ] && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  grep -q "LISTEN" $W/answer.txt && grep -q ":3306" $W/answer.txt && grep -q ":8080" $W/answer.txt && ok "ss -ltnp まで付けると、どのプロセスかも分かります。"
+  ng "3306 と 8080 の両方が番号で入っていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ss -ltn > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ss -lt | grep -v 8080 > answer.txt || true
+  LEARNER
+hints:
+  - "l=待ち受け、t=TCP、n=番号 です。"
+  - "`ss -ltn > answer.txt`"

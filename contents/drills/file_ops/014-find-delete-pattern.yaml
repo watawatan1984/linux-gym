@@ -2,6 +2,7 @@ id: "drill-file-ops-014"
 category: "file_ops"
 title: "条件に合うファイルだけを find で削除する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |

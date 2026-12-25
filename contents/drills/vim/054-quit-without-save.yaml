@@ -1,0 +1,64 @@
+id: "drill-vim-054"
+category: "vim"
+title: "変更を捨てて終了する（:q!）"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: ["vim-modes-save"]
+prompt: |
+  **vim** で編集してください。
+  `/workspace/prod.conf` の内容は **変えてはいけません**。vim で開いて `:q!` で保存せずに終わる練習をしたら、`/workspace/done.txt` に `not saved` と書いて保存してください。
+answer: |
+  端末で実行します。
+
+      vim done.txt
+
+  1. 先に `vim prod.conf` で開き、`i` で何か入力して `Esc`、`:q!` の順に押して捨てます。
+
+  2. `vim done.txt` で開き、`i` を押して `not saved` と入力し、`Esc` を押します。
+
+  3. `:wq` と入力して `Enter` を押し、保存して終了します。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo 'mode=prod' > /workspace/prod.conf
+  mkdir -p "$(dirname /workspace/done.txt)"
+  cat > /workspace/done.txt <<'DOJO_EOF'
+
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/done.txt ] || ng "/workspace/done.txt がありません。"
+  [ "$(cat /workspace/prod.conf)" = mode=prod ] || ng "prod.conf の内容が変わっています。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  not saved
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/done.txt; then rm -f "$exp"; ok "迷ったら Esc を押して :q! 。何も変えずに出られます。"; fi
+  rm -f "$exp"
+  ng "done.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1s/^/not saved/' -c wq /workspace/done.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  vim -Nu NONE -i NONE -es -c '1s/^/saved/' -c wq /workspace/done.txt
+  LEARNER
+hints:
+  - "変更を捨てるには ! を付けます。"
+  - "`vim prod.conf` → 何か入力 → `Esc` → `:q!`"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type DrillView, type VerifyResult } from "../api";
+import { api, classLabel, type DrillView, type VerifyResult } from "../api";
 import { Markdown } from "../markdown";
 import { TerminalPane, type ConnState } from "../components/TerminalPane";
 import { DictionaryDrawer, useDictionaryHotkey } from "../components/DictionaryDrawer";
@@ -35,6 +35,7 @@ export function DrillPlay({ id }: { id: string }) {
   const hint = () => run("ヒント", async () => setV(await api.drillHint(id)));
   const skip = () => run("スキップ中…", async () => { setResult(null); setV(await api.drillSkip(id)); setGen((g) => g + 1); });
   const reset = () => run("リセット中…", async () => { setResult(null); setV(await api.drillReset(id)); setGen((g) => g + 1); });
+  const next = () => run("環境を準備中…", async () => { const n = await api.startDrillSet(v?.level || undefined); navigate(`/drills/${n.session_id}`); });
   const quit = () => run("終了中…", async () => { await api.endSession(id); navigate("/"); });
 
   if (!v) return <main className="page">{err ? <p className="msg error" role="alert">{err}</p> : <p className="app-loading" role="status">読み込み中…</p>}</main>;
@@ -45,7 +46,11 @@ export function DrillPlay({ id }: { id: string }) {
         <h1>セット完了</h1>
         <p className="display num"><span className="n">{passed}</span><span className="of">/ {v.total} 問 正解</span></p>
         <p className="sub">今日の合計 {v.today_solved} / {v.daily_goal} 問</p>
-        <button type="button" className="primary lg" onClick={() => navigate("/")}>ダッシュボードへ</button>
+        {err && <p className="msg error" role="alert">{err}</p>}
+        <div className="done-actions">
+          <button type="button" className="primary lg" disabled={!!busy} onClick={next}>{busy || `${v.level ? `${classLabel[v.level]}の` : ""}次の10問を始める`}</button>
+          <button type="button" className="lg" onClick={() => navigate("/")}>ダッシュボードへ</button>
+        </div>
       </main>
     );
   }
@@ -57,6 +62,8 @@ export function DrillPlay({ id }: { id: string }) {
         <div className="steps" aria-hidden="true">{v.results.map((r, i) => <span key={i} className={`step ${r || (i === v.position ? "current" : "")}`} />)}</div>
         <h1>{it.title}</h1>
         <ul className="chips">
+          {v.level && <li className="chip">{classLabel[v.level]}</li>}
+          {it.core && <li className="chip core">実務でよく使う</li>}
           <li className="chip"><Level value={it.difficulty} /></li>
           <li className="chip">目安 {it.estimated_seconds} 秒</li>
           <li className="chip">試行 {it.attempts} 回</li>

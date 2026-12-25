@@ -46,16 +46,20 @@
 | PUT | `/api/account/profile` | `{"display_name"}`（32 文字まで、制御文字不可、空ならユーザー名を表示） |
 | GET | `/api/admin/users` | 管理者のみ。全ユーザーの一覧（パスワードのハッシュは返さない） |
 | POST | `/api/admin/users` | 管理者のみ。`{"username","display_name","password","role"}` → 201。作られたユーザーは最初のログインでパスワード変更が必要 |
-| GET | `/api/dashboard` | 今日の進捗・連続日数・苦手カテゴリ・84 日分のヒートマップ |
+| GET | `/api/dashboard` | 今日の進捗・連続日数・苦手カテゴリ・84 日分のヒートマップ。`drill_level`（前回選んだクラス）と、クラスごとの集計 `levels[]`（`{level,total,seen,due,avg_box,reflex}`）を含む |
 | GET | `/api/sessions/active` | `{"session":{id,mode,status}}`、なければ `{"session":null}`。基礎練習には `practice_lesson` が付く |
 | DELETE | `/api/sessions/{id}` | 学習セッションを終了（何度呼んでも同じ結果） |
-| POST | `/api/drills/sets` | 新しいセットを開始（前のセッションは置き換え） |
+| POST | `/api/drills/sets` | `{"level":"beginner"/"intermediate"/"advanced"}` のクラスで新しいセットを開始し、選んだクラスを保存（前のセッションは置き換え）。本文なし、または `level` が空なら保存済みのクラス。ほかの値は 400 |
 | GET | `/api/drills/sessions/{id}` | セットの状態と今の問題 |
 | POST | `/api/drills/sessions/{id}/verify` | 採点。合格なら次の問題を準備、最後なら終了 |
 | POST | `/api/drills/sessions/{id}/hint` | ヒントを開く（SRS 上は「ヒント使用」になる） |
 | POST | `/api/drills/sessions/{id}/answer` | `{"content_id":"現在の問題ID"}` → `{"content_id","answer"}`。表示だけを行い、SRS 上はヒントを使用した扱い。問題が切り替わっている場合は 409 |
 | POST | `/api/drills/sessions/{id}/skip` | スキップ（ボックス 1 に戻る） |
 | POST | `/api/drills/sessions/{id}/reset` | 今の問題の環境をやり直す |
+| GET | `/api/reflex` | 反射トレーニングの進み具合。クラスごとの枚数（`levels`）とコマンドごとの記録（`commands`） |
+| POST | `/api/reflex/rounds` | `{"level"}`（省略時は保存済みのクラス）で 1 ラウンド分（最大 8 枚）のカードを選ぶ。答えは返さない。サーバー側にラウンドの状態は持たない |
+| POST | `/api/reflex/cards/{card}/attempts` | `{"variant","input","elapsed_ms"}` → 採点結果（`correct`・`verdict`・`counted`・`fast`・`streak`・`mastered`・`answer`・`explain`・`today_solved`）。`verdict` は `correct` / `needs_sudo` / `wrong_args` / `wrong_shape` / `wrong_command` / `unreadable`。入力は実行せず、文字として比べるだけ |
+| POST | `/api/reflex/cards/{card}/reveal` | `{"variant"}` → 答えを表示。連続成功は 0 に戻る |
 | GET | `/api/scenarios` | シナリオ一覧と、使えない場合の理由。ナビ教材の有無は `guide_available` |
 | POST | `/api/scenarios/{contentId}/start` | `{"mode":"normal"}` または `{"mode":"guide"}` で開始。空のリクエストは通常モード |
 | GET | `/api/scenarios/sessions/{id}` | 進行状況。ナビモードでは現在の手順、手順番号、リセット世代、直前の手順の解説を含む |

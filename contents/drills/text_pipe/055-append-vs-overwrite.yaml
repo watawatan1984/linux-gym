@@ -2,6 +2,7 @@ id: "drill-text-pipe-055"
 category: "text_pipe"
 title: "ファイルに追記する"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["linux-grep"]
 prompt: |

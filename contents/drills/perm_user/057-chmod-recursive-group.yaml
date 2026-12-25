@@ -1,0 +1,46 @@
+id: "drill-perm-user-057"
+category: "perm_user"
+title: "ディレクトリごとグループに書き込みを許可する"
+difficulty: 2
+core: true
+estimated_seconds: 45
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/shared` と、その中のすべてに、**グループの書き込み権限を足して** ください（ほかの権限は変えない）。
+answer: |
+  端末で実行します。
+
+      chmod -R g+w shared
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/shared/a; echo 1 > $W/shared/a/x; echo 2 > $W/shared/y; chmod 755 $W/shared $W/shared/a; chmod 644 $W/shared/a/x; chmod 640 $W/shared/y
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(cd $W/shared && stat -c %a . a a/x y | tr "\n" " ")" = "775 775 664 660 " ] && ok "記号で足すと、もとの権限を残したまま変えられます。"
+  ng "権限が違います: $(cd $W/shared && stat -c "%n=%a" . a a/x y | tr "\n" " ")"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod -R g+w shared
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod -R 775 shared
+  LEARNER
+hints:
+  - "-R（再帰）と g+w を組み合わせます。"
+  - "`chmod -R g+w shared`"

@@ -2,6 +2,7 @@ id: "drill-nano-007"
 category: "nano"
 title: "ファイル末尾に1行追加する"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["nano-save-exit"]
 prompt: |

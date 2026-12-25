@@ -1,0 +1,65 @@
+id: "drill-ops-015"
+category: "ops"
+title: "ログの世代管理を設定する"
+difficulty: 2
+core: true
+estimated_seconds: 120
+related_docs: []
+prompt: |
+  `/workspace/myapp` に、`/var/log/myapp/*.log` を **毎日** 入れ替え、**14世代** 残し、**圧縮** し、**ファイルがなくてもエラーにしない** logrotate の設定を書いてください。
+answer: |
+  端末で実行します。
+
+      cat > myapp <<'EOF'
+      /var/log/myapp/*.log {
+        daily
+        rotate 14
+        compress
+        missingok
+        notifempty
+      }
+      EOF
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  F=$W/myapp; [ -f $F ] || ng "/workspace/myapp がありません。"
+  grep -qE "^\"?/var/log/myapp/\*\.log\"?[[:space:]]*\{" $F || ng "対象の行（/var/log/myapp/*.log {）がありません。"
+  for k in daily "rotate 14" compress missingok; do grep -qE "^[[:space:]]*$k[[:space:]]*$" $F || ng "$k がありません。"; done
+  grep -qE "^\}" $F && ok "logrotate -d 設定ファイル で、実行せずに確かめられます。"
+  ng "閉じ括弧がありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat > myapp <<'EOF'
+  /var/log/myapp/*.log {
+    daily
+    rotate 14
+    compress
+    missingok
+    notifempty
+  }
+  EOF
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf '/var/log/myapp/*.log {\n  weekly\n  rotate 14\n  compress\n  missingok\n}\n' > myapp
+  LEARNER
+hints:
+  - "daily、rotate 14、compress、missingok を { } の中に1行ずつ書きます。"
+  - "`cat > myapp <<'EOF'`、`/var/log/myapp/*.log {`、`  daily`"

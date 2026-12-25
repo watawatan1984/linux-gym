@@ -32,6 +32,7 @@ type User struct {
 	MustChangePassword bool
 	PasswordHash       string
 	DailyGoalCount     int
+	DrillLevel         string // chosen 千本ノック class (content.Level)
 	Disabled           bool
 	CreatedAt          time.Time
 }
@@ -148,6 +149,7 @@ type Store interface {
 	ListUsers(ctx context.Context) ([]User, error)
 	SetPassword(ctx context.Context, id int64, hash string, mustChange bool, now time.Time) error
 	SetDisplayName(ctx context.Context, id int64, name string, now time.Time) error
+	SetDrillLevel(ctx context.Context, id int64, level string, now time.Time) error
 	CountUsers(ctx context.Context) (int, error)
 	CountAdmins(ctx context.Context) (int, error)
 
@@ -177,6 +179,9 @@ type Store interface {
 
 	Progress(ctx context.Context, userID int64) (map[string]srs.Progress, error)
 	UpsertProgress(ctx context.Context, userID int64, p srs.Progress) error
+
+	ReflexProgress(ctx context.Context, userID int64) (map[string]srs.ReflexProgress, error)
+	UpsertReflexProgress(ctx context.Context, userID int64, p srs.ReflexProgress) error
 
 	InsertScenarioRun(ctx context.Context, r ScenarioRun) error
 	ScenarioRun(ctx context.Context, sessionID string) (ScenarioRun, error)

@@ -1,0 +1,46 @@
+id: "drill-perm-user-051"
+category: "perm_user"
+title: "スクリプトを実行できるようにする"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/start.sh` に実行権限を付けてください。
+answer: |
+  端末で実行します。
+
+      chmod +x start.sh
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/sh\necho started\n' > $W/start.sh; chmod 644 $W/start.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(sudo -u ubuntu /workspace/start.sh 2>/dev/null)" = started ] && ok "chmod +x の後は ./start.sh で実行できます。"
+  ng "まだ実行できません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod +x start.sh
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod -x start.sh
+  LEARNER
+hints:
+  - "足すのは x（実行）です。"
+  - "`chmod +x start.sh`"

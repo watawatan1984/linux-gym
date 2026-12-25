@@ -1,0 +1,47 @@
+id: "drill-perm-user-060"
+category: "perm_user"
+title: "鍵ファイルを1人だけに渡す"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["linux-chown"]
+prompt: |
+  `/workspace/tls/server.key` を、**root が所有し、`www-data` グループだけが読める**（ほかは読めない、グループは書けない）ようにしてください。
+answer: |
+  端末で実行します。
+
+      sudo chown root:www-data tls/server.key && sudo chmod 640 tls/server.key
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/tls; echo key > $W/tls/server.key; chmod 644 $W/tls/server.key
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c "%U %G" $W/tls/server.key)" = "root www-data" ] || ng "所有者とグループが $(stat -c "%U:%G" $W/tls/server.key) です。"
+  [ "$(stat -c %a $W/tls/server.key)" = 640 ] && ok "鍵は root 所有の 640 にして、使うサービスのグループにだけ読ませます。"
+  ng "権限が $(stat -c %a $W/tls/server.key) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown root:www-data tls/server.key && sudo chmod 640 tls/server.key
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown www-data:www-data tls/server.key && sudo chmod 600 tls/server.key
+  LEARNER
+hints:
+  - "chown で root:www-data にしてから、sudo chmod でグループを読み取りだけにします。"
+  - "`sudo chown root:www-data tls/server.key && sudo chmod 640 tls/server.key`"

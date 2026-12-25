@@ -1,0 +1,48 @@
+id: "drill-ops-014"
+category: "ops"
+title: "カーネル設定を設定ファイルで変える"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: []
+prompt: |
+  `/workspace/99-custom.conf` に、`vm.swappiness` を `10`、`net.core.somaxconn` を `1024` にする設定を書いてください（sysctl の書式）。
+answer: |
+  端末で実行します。
+
+      printf 'vm.swappiness = 10\nnet.core.somaxconn = 1024\n' > 99-custom.conf
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  F=$W/99-custom.conf; [ -f $F ] || ng "99-custom.conf がありません。"
+  n=$(grep -vE "^[[:space:]]*([#;]|$)" $F | sed "s/[[:space:]]//g" | sort | tr "\n" " ")
+  [ "$n" = "net.core.somaxconn=1024 vm.swappiness=10 " ] && ok "/etc/sysctl.d/ に置いて sysctl --system で反映します。"
+  ng "書かれている設定: $n"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf 'vm.swappiness = 10\nnet.core.somaxconn = 1024\n' > 99-custom.conf
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf 'vm.swappiness 10\nnet.core.somaxconn 1024\n' > 99-custom.conf
+  LEARNER
+hints:
+  - "名前 = 値 を1行に1つ書きます。"
+  - "`printf 'vm.swappiness = 10\\nnet.core.somaxconn = 1024\\n' > 99-custom.conf`"

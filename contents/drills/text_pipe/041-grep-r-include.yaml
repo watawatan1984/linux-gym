@@ -2,6 +2,7 @@ id: "drill-text-pipe-041"
 category: "text_pipe"
 title: "特定の拡張子だけを再帰検索する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-grep"]
 prompt: |

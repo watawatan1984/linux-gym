@@ -1,7 +1,7 @@
 id: "drill-perm-user-024"
 category: "perm_user"
 title: "グループのメンバーを調べる"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-chown"]
 prompt: |

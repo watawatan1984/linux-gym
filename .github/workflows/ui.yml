@@ -95,8 +95,14 @@ jobs:
           echo "::add-mask::$tok"
           run() { # name, extra args...
             local name="$1"; shift
-            npx -y lighthouse@13.9.1 http://localhost:8080/ --quiet --output=json --output-path="$LINUXGYM_UI_DIR/lh-$name.json" \
-              --only-categories=performance,accessibility,best-practices --chrome-flags="--headless=new --no-sandbox" "$@"
+            # Lighthouse exits non-zero only when it could not record the page
+            # (NO_NAVSTART and the like), never for a low score: record again.
+            for try in 1 2 3; do
+              npx -y lighthouse@13.9.1 http://localhost:8080/ --quiet --output=json --output-path="$LINUXGYM_UI_DIR/lh-$name.json" \
+                --only-categories=performance,accessibility,best-practices --chrome-flags="--headless=new --no-sandbox" "$@" && return 0
+              echo "::warning::Lighthouse could not record $name (try $try)"
+            done
+            return 1
           }
           run login-mobile
           run login-desktop --preset=desktop
@@ -136,9 +142,9 @@ jobs:
         run: |
           shopt -s nullglob
           scripts/ci/print-files.sh "$LINUXGYM_UI_DIR"/shots/*.png
-          # Baselines written by this run (missing ones) and the diffs of failed comparisons.
+          # Baselines written by this run (missing ones) and, for failed comparisons, the new screen (the next baseline) and the diff.
           git status --porcelain --untracked-files=all tests/browser/__screenshots__ | awk '{ print $2 }' | xargs -r scripts/ci/print-files.sh
-          scripts/ci/print-files.sh tests/browser/test-results/*/*-diff.png
+          scripts/ci/print-files.sh tests/browser/test-results/*/*-actual.png tests/browser/test-results/*/*-diff.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

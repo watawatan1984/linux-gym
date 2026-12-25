@@ -2,6 +2,7 @@ id: "drill-perm-user-007"
 category: "perm_user"
 title: "記号指定でグループに書き込み権限を足す"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["linux-chmod"]
 prompt: |

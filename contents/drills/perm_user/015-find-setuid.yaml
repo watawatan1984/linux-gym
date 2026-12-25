@@ -1,7 +1,7 @@
 id: "drill-perm-user-015"
 category: "perm_user"
 title: "setuid ビットが付いたファイルを探す"
-difficulty: 2
+difficulty: 3
 estimated_seconds: 60
 related_docs: ["linux-find", "linux-chmod"]
 prompt: |

@@ -2,6 +2,7 @@ id: "drill-file-ops-029"
 category: "file_ops"
 title: "rsync で一部を除外して同期する"
 difficulty: 2
+core: true
 estimated_seconds: 90
 related_docs: ["linux-rsync"]
 prompt: |

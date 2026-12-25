@@ -1,0 +1,47 @@
+id: "drill-ops-006"
+category: "ops"
+title: "日付付きの控えを取る"
+difficulty: 2
+core: true
+estimated_seconds: 45
+related_docs: []
+prompt: |
+  `/workspace/app.conf` を、`app.conf.20261225` のように **今日の日付（年月日8桁）を付けた名前** でコピーしてください。日付は `date` で作ります。
+answer: |
+  端末で実行します。
+
+      cp app.conf app.conf.$(date +%Y%m%d)
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo a > $W/app.conf
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/app.conf ] || ng "元のファイルがなくなっています。"
+  for z in Asia/Tokyo UTC; do cmp -s $W/app.conf "$W/app.conf.$(TZ=$z date +%Y%m%d)" && ok "\$(date +%Y%m%d) を名前に入れると、いつの控えかが分かります。"; done
+  ng "app.conf.$(date +%Y%m%d) がありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp app.conf app.conf.$(date +%Y%m%d)
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp app.conf app.conf.date
+  LEARNER
+hints:
+  - "$(date +%Y%m%d) をファイル名の中に書きます。"
+  - "`cp app.conf app.conf.$(date +%Y%m%d)`"

@@ -1,0 +1,72 @@
+id: "drill-ops-021"
+category: "ops"
+title: "異常を終了コードで知らせるスクリプトを書く"
+difficulty: 3
+core: true
+estimated_seconds: 180
+related_docs: []
+prompt: |
+  `/workspace/check-disk.sh` を作ってください。引数の1つ目を使用率（%）、2つ目をしきい値とし、**使用率がしきい値以上なら `ALERT` を含む行を出して終了コード 1**、そうでなければ `OK` を含む行を出して 0 で終わります。引数が2つでないときは終了コード 2 です。
+answer: |
+  端末で実行します。
+
+      cat > check-disk.sh <<'EOF'
+      #!/bin/bash
+      [ $# -eq 2 ] || { echo "usage: $0 USED LIMIT" >&2; exit 2; }
+      if [ "$1" -ge "$2" ]; then
+        echo "ALERT: disk $1% (limit $2%)"
+        exit 1
+      fi
+      echo "OK: disk $1%"
+      EOF
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/check-disk.sh ] || ng "check-disk.sh がありません。"
+  t(){ out=$(sudo -u ubuntu bash $W/check-disk.sh "${@:3}" 2>&1) && rc=0 || rc=$?; [ "$rc" = "$1" ] || ng "引数「${*:3}」で終了コードが $rc です（$1 のはず）。"; [ -z "$2" ] || grep -q "$2" <<<"$out" || ng "引数「${*:3}」で $2 が出ていません。"; }
+  t 1 ALERT 91 90; t 1 ALERT 90 90; t 0 OK 89 90; t 0 OK 9 80; t 2 "" 50; t 2 ""
+  ok "監視ツールは終了コードで正常と異常を見分けます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat > check-disk.sh <<'EOF'
+  #!/bin/bash
+  [ $# -eq 2 ] || { echo "usage: $0 USED LIMIT" >&2; exit 2; }
+  if [ "$1" -ge "$2" ]; then
+    echo "ALERT: disk $1% (limit $2%)"
+    exit 1
+  fi
+  echo "OK: disk $1%"
+  EOF
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat > check-disk.sh <<'EOF'
+  #!/bin/bash
+  [ $# -eq 2 ] || exit 2
+  if [ "$1" \> "$2" ]; then
+    echo "ALERT: disk $1%"
+    exit 1
+  fi
+  echo "OK: disk $1%"
+  EOF
+  LEARNER
+hints:
+  - "数の比較は -ge です。$# で引数の数を確かめます。"
+  - "`cat > check-disk.sh <<'EOF'`、`#!/bin/bash`、`[ $# -eq 2 ] || { echo \"usage: $0 USED LIMIT\" >&2; exit 2; }`"

@@ -1,7 +1,7 @@
 id: "drill-file-ops-027"
 category: "file_ops"
 title: "既存ファイルを上書きせずにコピーする"
-difficulty: 2
+difficulty: 1
 estimated_seconds: 60
 related_docs: ["linux-ls"]
 prompt: |

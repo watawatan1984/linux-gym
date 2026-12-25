@@ -1,0 +1,47 @@
+id: "drill-ops-005"
+category: "ops"
+title: "docker-compose.yml の公開ポートを変える"
+difficulty: 1
+core: true
+estimated_seconds: 45
+related_docs: []
+prompt: |
+  `/workspace/docker-compose.yml` で、`web` をホストの **8081 番** で公開するように変えてください（コンテナ側の 80 番はそのまま）。エディタを使っても構いません。
+answer: |
+  端末で実行します。
+
+      sed -i 's/8080:80/8081:80/' docker-compose.yml
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'services:\n  web:\n    image: nginx:1.27\n    ports:\n      - "8080:80"\n  db:\n    image: mysql:8.4\n' > $W/docker-compose.yml
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  F=$W/docker-compose.yml; [ -f $F ] || ng "docker-compose.yml がありません。"
+  [ "$(tr -d "\"\047" < $F)" = "$(printf "services:\n  web:\n    image: nginx:1.27\n    ports:\n      - 8081:80\n  db:\n    image: mysql:8.4")" ] && ok "ホスト側:コンテナ側 の順です。"
+  ng "ports の行が $(grep -A1 ports: $F | tail -n 1 | xargs) になっています（字下げも確かめてください）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/8080:80/8081:80/' docker-compose.yml
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/8080:80/8080:8081/' docker-compose.yml
+  LEARNER
+hints:
+  - "ports は ホスト側:コンテナ側 の順に書きます。"
+  - "`sed -i 's/8080:80/8081:80/' docker-compose.yml`"

@@ -2,6 +2,7 @@ id: "drill-text-pipe-004"
 category: "text_pipe"
 title: "sed で設定値をその場で書き換える"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |

@@ -1,7 +1,7 @@
 id: "drill-perm-user-004"
 category: "perm_user"
 title: "umask を設定してから共有ファイルを作る"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |

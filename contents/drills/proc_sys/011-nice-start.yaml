@@ -1,7 +1,7 @@
 id: "drill-proc-sys-011"
 category: "proc_sys"
 title: "低い優先度でコマンドを起動する"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |

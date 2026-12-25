@@ -1,7 +1,8 @@
 id: "drill-text-pipe-009"
 category: "text_pipe"
 title: "一致した行の前後も表示する"
-difficulty: 2
+difficulty: 1
+core: true
 estimated_seconds: 60
 related_docs: ["linux-grep"]
 prompt: |

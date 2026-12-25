@@ -1,7 +1,7 @@
 id: "drill-file-ops-050"
 category: "file_ops"
 title: "既存の tar アーカイブにファイルを追加する"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-tar"]
 prompt: |

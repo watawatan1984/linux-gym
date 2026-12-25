@@ -2,6 +2,7 @@ id: "drill-proc-sys-005"
 category: "proc_sys"
 title: "同名プロセスをまとめて停止する"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |

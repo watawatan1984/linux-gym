@@ -1,7 +1,7 @@
 id: "drill-vim-027"
 category: "vim"
 title: "単語を大文字にする（gU）"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["vim-edit-undo"]
 prompt: |

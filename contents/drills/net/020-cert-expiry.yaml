@@ -1,0 +1,49 @@
+id: "drill-net-020"
+category: "net"
+title: "証明書の期限を調べる"
+difficulty: 2
+core: true
+estimated_seconds: 75
+related_docs: []
+prompt: |
+  `/workspace/server.crt` の **有効期限の行**（`notAfter=...`）を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      openssl x509 -in server.crt -noout -enddate > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout /tmp/k -out $W/server.crt -days 47 -subj /CN=shop.example 2>/dev/null
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(openssl x509 -in $W/server.crt -noout -enddate)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "動いているサイトなら openssl s_client -connect ホスト:443 につなげて同じように調べます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  openssl x509 -in server.crt -noout -enddate > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  openssl x509 -in server.crt -noout -startdate > answer.txt
+  LEARNER
+hints:
+  - "openssl x509 に -noout -enddate を付けます。"
+  - "`openssl x509 -in server.crt -noout -enddate > answer.txt`"

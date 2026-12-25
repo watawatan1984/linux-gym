@@ -1,0 +1,57 @@
+id: "drill-net-007"
+category: "net"
+title: "サーバーで1つだけコマンドを実行する"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: []
+prompt: |
+  `ssh -p 2222 ubuntu@127.0.0.1` で入れるサーバーで `hostname` を実行し、その結果を `/workspace/answer.txt` に保存してください。鍵は設定済みです。
+answer: |
+  端末で実行します。
+
+      ssh -p 2222 ubuntu@127.0.0.1 hostname > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'SSHD_SETUP'
+  mkdir -p ~/.sshd ~/.ssh ~/remote; chmod 700 ~/.ssh ~/.sshd
+  ssh-keygen -q -t ed25519 -N '' -f ~/.sshd/host
+  ssh-keygen -q -t ed25519 -N '' -C learner -f ~/.ssh/id_ed25519
+  cp ~/.ssh/id_ed25519.pub ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys
+  echo "[127.0.0.1]:2222 $(cut -d' ' -f1,2 ~/.sshd/host.pub)" > ~/.ssh/known_hosts
+  printf '%s\n' 'Port 2222' 'ListenAddress 127.0.0.1' "HostKey $HOME/.sshd/host" 'UsePAM no' "PidFile $HOME/.sshd/pid" 'PasswordAuthentication no' 'StrictModes no' 'Subsystem sftp internal-sftp' > ~/.sshd/config
+  setsid /usr/sbin/sshd -f ~/.sshd/config -E ~/.sshd/log </dev/null >/dev/null 2>&1
+  SSHD_SETUP
+  for _ in $(seq 50); do ss -ltn | grep -q ":2222 " && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  [ "$(cat $W/answer.txt)" = "$(hostname)" ] || ng "結果が違います。"
+  grep -q "Accepted publickey" /home/ubuntu/.sshd/log && ok "ssh 接続先 コマンド と書くと、ログインせずに1つだけ実行できます。"
+  ng "SSH で接続した記録がありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ssh -p 2222 ubuntu@127.0.0.1 hostname > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  hostname > answer.txt
+  LEARNER
+hints:
+  - "接続先の後ろに、実行したいコマンドを続けます。"
+  - "`ssh -p 2222 ubuntu@127.0.0.1 hostname > answer.txt`"

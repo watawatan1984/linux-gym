@@ -1,0 +1,48 @@
+id: "drill-proc-sys-053"
+category: "proc_sys"
+title: "今日の日付を決まった形で出す"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: []
+prompt: |
+  今日の日付を `2026-12-25` のような形（年-月-日）で `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      date +%F > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  a=$(tr -d " \n" < $W/answer.txt)
+  for z in Asia/Tokyo UTC; do [ "$a" = "$(TZ=$z date +%F)" ] && ok "%F は %Y-%m-%d の短い書き方です。控えの名前に付けるときに使います。"; done
+  ng "形か日付が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  date +%F > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  date > answer.txt
+  LEARNER
+hints:
+  - "date の後ろに + と書式を付けます。"
+  - "`date +%F > answer.txt`"

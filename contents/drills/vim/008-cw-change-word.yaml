@@ -2,6 +2,7 @@ id: "drill-vim-008"
 category: "vim"
 title: "単語を書き換える（cw）"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["vim-edit-undo"]
 prompt: |

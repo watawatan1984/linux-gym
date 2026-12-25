@@ -1,7 +1,7 @@
 id: "drill-proc-sys-018"
 category: "proc_sys"
 title: "利用可能なメモリ量を調べる"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["ts-df-du"]
 prompt: |

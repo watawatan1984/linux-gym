@@ -1,0 +1,47 @@
+id: "drill-file-ops-069"
+category: "file_ops"
+title: "ひな形から .env を作る"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/.env.example` をコピーして `/workspace/.env` を作ってください。
+answer: |
+  端末で実行します。
+
+      cp .env.example .env
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'APP_ENV=local\nDB_HOST=db\n' > $W/.env.example
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/.env.example ] || ng ".env.example がなくなっています。"
+  cmp -s $W/.env.example $W/.env && ok ". で始まる名前は隠しファイルです。ls -a で見えます。"
+  ng ".env がないか、中身が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp .env.example .env
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  touch .env
+  LEARNER
+hints:
+  - "普通のファイルと同じように cp できます。"
+  - "`cp .env.example .env`"

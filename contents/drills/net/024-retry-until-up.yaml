@@ -1,0 +1,74 @@
+id: "drill-net-024"
+category: "net"
+title: "サービスが応答するまで繰り返し確かめる"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: ["ts-net-diag"]
+prompt: |
+  `/workspace/start-web.sh` は、起動してから少し後に `http://localhost:8090/health.json` で応答を始めます。これを裏で起動し、**200 が返るまで待ってから**、その応答を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      nohup ./start-web.sh >/dev/null 2>&1 &
+      until curl -fs http://localhost:8090/health.json > answer.txt; do sleep 0.5; done
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/.www; echo '{"status":"up"}' > $W/.www/health.json; chown -R ubuntu:ubuntu $W/.www
+  cat > /tmp/httpd.pl <<'PERL'
+  use IO::Socket::INET; my ($p, $root) = @ARGV; $SIG{CHLD} = 'IGNORE'; $SIG{PIPE} = 'IGNORE';
+  my $s = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => $p, Listen => 16, ReuseAddr => 1) or die $!;
+  while (my $c = $s->accept) {
+    my $l = <$c> // ''; my ($m, $u) = split ' ', $l; $u //= '/'; my %h;
+    while (my $x = <$c>) { $x =~ s/\r?\n$//; last if $x eq ''; my ($k, $v) = split /:\s*/, $x, 2; $h{lc $k} = $v }
+    my $b = ''; read($c, $b, $h{'content-length'}) if $h{'content-length'};
+    my ($st, $ty, $o, $e) = ('200 OK', 'text/plain', '', ''); (my $f = "$root$u") =~ s/\?.*//;
+    if ($u eq '/echo') { $o = "$m " . ($h{'content-type'} // '-') . " $b\n" }
+    elsif ($u eq '/private') { if (($h{authorization} // '') eq 'Bearer dojo') { $o = "secret-7731\n" } else { $st = '401 Unauthorized'; $o = "token required\n" } }
+    elsif ($u eq '/slow') { sleep 5; $o = "slow\n" }
+    elsif ($u eq '/old') { $st = '301 Moved Permanently'; $e = "Location: /new.html\r\n"; $o = "moved\n" }
+    elsif ($u eq '/broken') { $st = '500 Internal Server Error'; $o = "error\n" }
+    elsif (-f $f) { open my $fh, '<', $f; local $/; $o = <$fh>; $ty = 'application/json' if $f =~ /json$/; $ty = 'text/html' if $f =~ /html$/ }
+    else { $st = '404 Not Found'; $o = "not found\n" }
+    print $c "HTTP/1.1 $st\r\nServer: dojo-web\r\nContent-Type: $ty\r\n${e}Content-Length: " . length($o) . "\r\nConnection: close\r\n\r\n" . ($m eq 'HEAD' ? '' : $o);
+    close $c;
+  }
+  PERL
+  chmod 644 /tmp/httpd.pl
+  httpd(){ setsid sudo -u ubuntu perl /tmp/httpd.pl "$1" "$2" </dev/null >/dev/null 2>&1 & for _ in $(seq 50); do ss -ltn | grep -q ":$1 " && return 0; sleep 0.1; done; echo "httpd did not start" >&2; return 1; }
+  printf '#!/bin/bash\nsleep 2\nexec perl /tmp/httpd.pl 8090 /workspace/.www\n' > $W/start-web.sh; chmod 755 $W/start-web.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(cat $W/.www/health.json)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "デプロイの後の確認は、時間を決め打ちせずに応答で判断します。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./start-web.sh >/dev/null 2>&1 &
+  until curl -fs http://localhost:8090/health.json > answer.txt; do sleep 0.5; done
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./start-web.sh >/dev/null 2>&1 &
+  curl -s http://localhost:8090/health.json > answer.txt || true
+  LEARNER
+hints:
+  - "until curl -fs URL; do sleep 1; done で待ちます。-f は 400 以上を失敗として扱います。"
+  - "`nohup ./start-web.sh >/dev/null 2>&1 &`、`until curl -fs http://localhost:8090/health.json > answer.txt; do sleep 0.5; done`"

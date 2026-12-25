@@ -1,0 +1,48 @@
+id: "drill-file-ops-061"
+category: "file_ops"
+title: "ファイルをコピーする"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/config.yml` を `/workspace/config.yml.old` という名前でコピーしてください。
+answer: |
+  端末で実行します。
+
+      cp config.yml config.yml.old
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo 'port: 80' > $W/config.yml
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/config.yml ] || ng "元の config.yml がなくなっています（mv ではなく cp）。"
+  [ -f $W/config.yml.old ] || ng "config.yml.old がありません。"
+  cmp -s $W/config.yml $W/config.yml.old && ok "cp 元 先 で複製できます。"
+  ng "中身が一致しません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp config.yml config.yml.old
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mv config.yml config.yml.old
+  LEARNER
+hints:
+  - "コピー元、コピー先の順に書きます。"
+  - "`cp config.yml config.yml.old`"

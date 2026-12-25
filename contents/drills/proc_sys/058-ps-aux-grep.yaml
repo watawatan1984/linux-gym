@@ -1,0 +1,59 @@
+id: "drill-proc-sys-058"
+category: "proc_sys"
+title: "ps の一覧から目的のプロセスを探す"
+difficulty: 2
+core: true
+estimated_seconds: 45
+related_docs: ["ts-ps-top"]
+prompt: |
+  `--queue mail` という引数で動いている `worker` の **PID** を `/workspace/answer.txt` に書いてください（`worker` は3つ動いています）。
+answer: |
+  端末で実行します。
+
+      ps aux
+      pgrep -x worker -a | awk '/--queue mail/{print $1}' > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  for q in default mail report; do cat > $W/bin/worker <<'EOF'
+  #!/bin/bash
+  sleep 86400 & wait
+  EOF
+  chmod 755 $W/bin/worker; chown ubuntu:ubuntu $W/bin/worker; setsid sudo -u ubuntu $W/bin/worker --queue $q </dev/null >/dev/null 2>&1 & sleep 0.2; done; for _ in $(seq 50); do [ "$(pgrep -cx worker)" = 3 ] && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(ps -C worker -o pid=,args= | awk '/--queue mail/{print $1}')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "ps aux は引数まで表示するので、同じ名前のプロセスも区別できます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ps aux
+  pgrep -x worker -a | awk '/--queue mail/{print $1}' > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep -x worker | tail -n 1 > answer.txt
+  LEARNER
+hints:
+  - "`ps aux | grep worker` で引数まで見比べます。"
+  - "`ps aux`、`pgrep -x worker -a | awk '/--queue mail/{print $1}' > answer.txt`"

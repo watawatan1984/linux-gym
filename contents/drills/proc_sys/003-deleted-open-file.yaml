@@ -2,6 +2,7 @@ id: "drill-proc-sys-003"
 category: "proc_sys"
 title: "ファイルを開いたまま消されたログを lsof で見つける"
 difficulty: 3
+core: true
 estimated_seconds: 120
 related_docs: ["ts-ss-lsof", "ts-df-du"]
 prompt: |

@@ -1,0 +1,49 @@
+id: "drill-text-pipe-089"
+category: "text_pipe"
+title: "5xx のアクセスだけを抜き出す"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/access.log` は `IP パス ステータス 時間(ms)` の順です。**ステータスが 500 以上** の行を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      awk '$3 >= 500' access.log > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '10.0.0.1 / 200 12\n10.0.0.2 /pay 502 900\n10.0.0.3 /500 200 8\n10.0.0.4 /api 500 41\n10.0.0.5 /x 404 5\n' > $W/access.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf '10.0.0.2 /pay 502 900\n10.0.0.4 /api 500 41\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "列を指定できるので、/500 というパスには反応しません。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '$3 >= 500' access.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep 500 access.log > answer.txt
+  LEARNER
+hints:
+  - "awk は 条件 だけを書くと、合う行を表示します。"
+  - "`awk '$3 >= 500' access.log > answer.txt`"

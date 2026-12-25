@@ -1,7 +1,7 @@
 id: "drill-text-pipe-069"
 category: "text_pipe"
 title: "日付を指定の書式で出力する"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-awk-sed"]
 prompt: |

@@ -1,7 +1,7 @@
 id: "drill-vim-049"
 category: "vim"
 title: "行全体を小文字にする（guu）"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 30
 related_docs: ["vim-edit-undo"]
 prompt: |

@@ -1,0 +1,76 @@
+id: "drill-ops-030"
+category: "ops"
+title: "失敗したら元に戻す反映スクリプトを書く"
+difficulty: 3
+core: true
+estimated_seconds: 240
+related_docs: []
+prompt: |
+  `/workspace/apply.sh` を作ってください。`new.conf` を `live.conf` に反映し、`./check.sh` で確かめ、**失敗したら `live.conf` を元の中身に戻して 0 以外で終わり**、成功したらそのまま 0 で終わります。
+answer: |
+  端末で実行します。
+
+      cat > apply.sh <<'EOF'
+      #!/bin/bash
+      set -euo pipefail
+      cp live.conf live.conf.bak
+      cp new.conf live.conf
+      if ! ./check.sh; then
+        cp live.conf.bak live.conf
+        echo "check failed: rolled back" >&2
+        exit 1
+      fi
+      EOF
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo 'port=80' > $W/live.conf; echo 'port=8080' > $W/new.conf; printf '#!/bin/bash\ngrep -q "^port=[0-9]*$" /workspace/live.conf\n' > $W/check.sh; chmod 755 $W/check.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/apply.sh ] || ng "apply.sh がありません。"
+  t(){ printf "%s\n" "$1" > $W/new.conf; printf "port=80\n" > $W/live.conf; (cd $W && sudo -u ubuntu bash apply.sh) >/dev/null 2>&1; }
+  t port=abc && ng "確認に失敗しても 0 で終わっています。"
+  [ "$(cat $W/live.conf 2>/dev/null)" = port=80 ] || ng "失敗したのに live.conf が元に戻っていません。"
+  t port=9090 || ng "成功するはずのときに失敗しています。"
+  [ "$(cat $W/live.conf)" = port=9090 ] && ok "反映、確認、戻す、の3つを1本にしておくと、深夜でも迷いません。"
+  ng "成功しても live.conf が新しくなっていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat > apply.sh <<'EOF'
+  #!/bin/bash
+  set -euo pipefail
+  cp live.conf live.conf.bak
+  cp new.conf live.conf
+  if ! ./check.sh; then
+    cp live.conf.bak live.conf
+    echo "check failed: rolled back" >&2
+    exit 1
+  fi
+  EOF
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat > apply.sh <<'EOF'
+  #!/bin/bash
+  set -euo pipefail
+  cp new.conf live.conf
+  ./check.sh
+  EOF
+  LEARNER
+hints:
+  - "先に控えを取り、if ! ./check.sh; then の中で控えを戻して exit 1 します。"
+  - "`cat > apply.sh <<'EOF'`、`#!/bin/bash`、`set -euo pipefail`"

@@ -12,6 +12,7 @@ contents/drills/<category>/NNN-slug.yaml に書き出す。`answer` は学習者
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, file_ops, perm_user, text_pipe, proc_sys, vim, nano  # noqa: E402,F401
+import everyday, git, net, ops  # noqa: E402,F401
 
 if __name__ == "__main__":
     print(f"wrote {lib.write_all()} drills")

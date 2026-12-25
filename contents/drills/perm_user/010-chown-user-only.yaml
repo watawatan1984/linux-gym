@@ -2,6 +2,7 @@ id: "drill-perm-user-010"
 category: "perm_user"
 title: "所有者だけを変える"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-chown"]
 prompt: |

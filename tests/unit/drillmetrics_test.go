@@ -16,7 +16,7 @@ import (
 func TestStartDrillSetRecordsCreateAndPrepareTimes(t *testing.T) {
 	reg := metrics.New()
 	e := newEnv(t, func(d *app.Deps) { d.Metrics = reg })
-	if _, err := e.svc.StartDrillSet(context.Background(), e.user, ""); err != nil {
+	if _, err := e.svc.StartDrillSet(context.Background(), e.user, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	rec := httptest.NewRecorder()

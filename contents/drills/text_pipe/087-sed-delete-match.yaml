@@ -1,0 +1,47 @@
+id: "drill-text-pipe-087"
+category: "text_pipe"
+title: "一致した行をファイルから消す"
+difficulty: 2
+core: true
+estimated_seconds: 45
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/known_hosts` から `192.0.2.10` で始まる行を **ファイルの中から直接** 削除してください。`192.0.2.100` の行は残します。
+answer: |
+  端末で実行します。
+
+      sed -i '/^192\.0\.2\.10 /d' known_hosts
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '192.0.2.1 ssh-ed25519 AAA1\n192.0.2.10 ssh-ed25519 AAA2\n192.0.2.100 ssh-ed25519 AAA3\n' > $W/known_hosts
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  grep -q "^192.0.2.10 " $W/known_hosts && ng "192.0.2.10 の行が残っています。"
+  [ "$(wc -l < $W/known_hosts)" = 2 ] && grep -q AAA3 $W/known_hosts && ok "sed -i で直接書き換えます。消す前に -i なしで試すと安全です。"
+  ng "余分な行まで消えています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/^192\.0\.2\.10 /d' known_hosts
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/^192.0.2.10/d' known_hosts
+  LEARNER
+hints:
+  - "/パターン/d で一致した行を消します。空白まで含めると 100 と区別できます。"
+  - "`sed -i '/^192\\.0\\.2\\.10 /d' known_hosts`"

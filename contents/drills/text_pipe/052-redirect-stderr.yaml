@@ -2,6 +2,7 @@ id: "drill-text-pipe-052"
 category: "text_pipe"
 title: "エラー出力だけをファイルに保存する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-grep"]
 prompt: |

@@ -1,0 +1,47 @@
+id: "drill-ops-024"
+category: "ops"
+title: "コンテナのイメージのバージョンを変える"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: []
+prompt: |
+  `/workspace/docker-compose.yml` で、`db` のイメージを `mysql:8.4` に変えてください（`web` はそのまま）。エディタを使っても構いません。
+answer: |
+  端末で実行します。
+
+      sed -i 's/mysql:8.0/mysql:8.4/' docker-compose.yml
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'services:\n  web:\n    image: nginx:1.27\n  db:\n    image: mysql:8.0\n' > $W/docker-compose.yml
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  F=$W/docker-compose.yml; [ -f $F ] || ng "docker-compose.yml がありません。"
+  [ "$(tr -d "\"\047" < $F)" = "$(printf "services:\n  web:\n    image: nginx:1.27\n  db:\n    image: mysql:8.4")" ] && ok "書き換えたら docker compose pull、up -d の順です。DB は先に控えを取ります。"
+  ng "いまの image: $(grep image: $F | xargs)"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/mysql:8.0/mysql:8.4/' docker-compose.yml
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's/image: .*/image: mysql:8.4/' docker-compose.yml
+  LEARNER
+hints:
+  - "mysql:8.0 の部分だけを置き換えます。"
+  - "`sed -i 's/mysql:8.0/mysql:8.4/' docker-compose.yml`"

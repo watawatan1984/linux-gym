@@ -1,0 +1,48 @@
+id: "drill-file-ops-075"
+category: "file_ops"
+title: "展開せずにアーカイブの中身を見る"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["linux-tar"]
+prompt: |
+  `/workspace/data.tar.gz` に入っているものの一覧を、展開せずに `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      tar tzf data.tar.gz > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p /tmp/b/data; touch /tmp/b/data/a.csv /tmp/b/data/b.csv; tar -czf $W/data.tar.gz -C /tmp/b data
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -e $W/data ] && ng "展開されています。一覧だけを出してください。"
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  [ "$(sort $W/answer.txt | awk "{print \$NF}")" = "$(tar -tzf $W/data.tar.gz | sort)" ] && ok "t=一覧。展開前に中身を確かめる習慣をつけましょう。"
+  ng "一覧が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tar tzf data.tar.gz > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls > answer.txt
+  LEARNER
+hints:
+  - "x の代わりに t（一覧）を使います。"
+  - "`tar tzf data.tar.gz > answer.txt`"

@@ -2,6 +2,7 @@ id: "drill-vim-009"
 category: "vim"
 title: "行の下に新しい行を追加する（o）"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["vim-edit-undo"]
 prompt: |

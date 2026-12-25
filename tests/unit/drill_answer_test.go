@@ -54,7 +54,7 @@ func TestDrillAnswerCountsAsHelpOnlyWhenGraded(t *testing.T) {
 			d.Answer = "Use `touch " + d.ID + "`."
 		}
 	})
-	v, err := e.svc.StartDrillSet(ctx, e.user, "")
+	v, err := e.svc.StartDrillSet(ctx, e.user, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestDrillAnswerPreservesHintOrder(t *testing.T) {
 			d.Answer = "Run the command."
 		}
 	})
-	v, err := e.svc.StartDrillSet(ctx, e.user, "")
+	v, err := e.svc.StartDrillSet(ctx, e.user, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestDrillAnswerPreservesHintOrder(t *testing.T) {
 
 func TestDrillWithoutAnswer(t *testing.T) {
 	e := newEnv(t, nil)
-	v, err := e.svc.StartDrillSet(ctx, e.user, "")
+	v, err := e.svc.StartDrillSet(ctx, e.user, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

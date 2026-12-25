@@ -2,6 +2,7 @@ id: "drill-proc-sys-039"
 category: "proc_sys"
 title: "環境変数を子プロセスに渡す"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["ts-ps-top"]
 prompt: |

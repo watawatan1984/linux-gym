@@ -2,6 +2,7 @@ id: "drill-text-pipe-005"
 category: "text_pipe"
 title: "awk でレスポンスサイズの合計を出す"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |

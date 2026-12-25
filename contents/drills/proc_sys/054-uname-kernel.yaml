@@ -1,0 +1,49 @@
+id: "drill-proc-sys-054"
+category: "proc_sys"
+title: "カーネルのバージョンを調べる"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: []
+prompt: |
+  動いている Linux カーネルのリリース番号を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      uname -r > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(uname -r)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "uname -a なら、ほかの情報もまとめて見られます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  uname -r > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  uname > answer.txt
+  LEARNER
+hints:
+  - "uname に release の r を付けます。"
+  - "`uname -r > answer.txt`"

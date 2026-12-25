@@ -1,7 +1,7 @@
 id: "drill-text-pipe-033"
 category: "text_pipe"
 title: "2つのリストの差分を取る"
-difficulty: 2
+difficulty: 3
 estimated_seconds: 90
 related_docs: ["linux-awk-sed"]
 prompt: |

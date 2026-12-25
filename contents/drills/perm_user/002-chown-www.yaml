@@ -1,7 +1,8 @@
 id: "drill-perm-user-002"
 category: "perm_user"
 title: "公開ディレクトリの所有者を再帰的に変更する"
-difficulty: 2
+difficulty: 1
+core: true
 estimated_seconds: 45
 related_docs: ["linux-chown"]
 prompt: |

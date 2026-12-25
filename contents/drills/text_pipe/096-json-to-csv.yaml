@@ -1,0 +1,49 @@
+id: "drill-text-pipe-096"
+category: "text_pipe"
+title: "JSON から条件に合うものを CSV にする"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: []
+prompt: |
+  `/workspace/orders.json` から `status` が `unpaid` の注文だけを選び、`id,amount` の CSV（引用符なし、見出しなし）で `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      jq -r '.[] | select(.status=="unpaid") | [.id,.amount] | @csv' orders.json > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo '[{"id":1,"amount":500,"status":"paid"},{"id":2,"amount":1200,"status":"unpaid"},{"id":7,"amount":80,"status":"unpaid"}]' > $W/orders.json
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf '2,1200\n7,80\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "select で絞り、@csv で整えます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq -r '.[] | select(.status=="unpaid") | [.id,.amount] | @csv' orders.json > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  jq -r '.[] | [.id,.amount] | @csv' orders.json > answer.txt
+  LEARNER
+hints:
+  - "select(条件) で絞り、配列にしてから @csv に渡します。"
+  - "`jq -r '.[] | select(.status==\"unpaid\") | [.id,.amount] | @csv' orders.json > answer.txt`"

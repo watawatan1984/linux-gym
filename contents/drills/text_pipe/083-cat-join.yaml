@@ -1,0 +1,46 @@
+id: "drill-text-pipe-083"
+category: "text_pipe"
+title: "2つのファイルをつなげる"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: []
+prompt: |
+  `/workspace/part1.txt` と `/workspace/part2.txt` をこの順でつなげて `/workspace/all.txt` を作ってください。
+answer: |
+  端末で実行します。
+
+      cat part1.txt part2.txt > all.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'a\nb\n' > $W/part1.txt; printf 'c\nd\n' > $W/part2.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/all.txt ] && [ "$(tr "\n" " " < $W/all.txt)" = "a b c d " ] && ok "cat はもともと、つなげる（concatenate）ためのコマンドです。"
+  ng "all.txt がないか、順番が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat part1.txt part2.txt > all.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat part2.txt part1.txt > all.txt
+  LEARNER
+hints:
+  - "cat にファイルを2つ渡します。"
+  - "`cat part1.txt part2.txt > all.txt`"

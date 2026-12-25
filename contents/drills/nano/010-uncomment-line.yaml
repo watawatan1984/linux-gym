@@ -2,6 +2,7 @@ id: "drill-nano-010"
 category: "nano"
 title: "コメントアウトを外す"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["nano-save-exit"]
 prompt: |

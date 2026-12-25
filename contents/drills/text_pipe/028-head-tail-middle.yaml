@@ -1,7 +1,7 @@
 id: "drill-text-pipe-028"
 category: "text_pipe"
 title: "ファイルの途中の1行を取り出す"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |

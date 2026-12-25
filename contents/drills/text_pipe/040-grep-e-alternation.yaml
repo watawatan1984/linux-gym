@@ -2,6 +2,7 @@ id: "drill-text-pipe-040"
 category: "text_pipe"
 title: "複数の単語のどれかを含む行を探す"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |

@@ -99,7 +99,7 @@ V(19, "substitute-confirm-word", "単語単位で置換する", 2, 60, SR,
   ["cat catalog", "concat cat", "the cat sat"], ["dog catalog", "concat dog", "the dog sat"],
   [r"%s/\<cat\>/dog/g"], ["%s/cat/dog/g"], r"\< と \> は単語境界です。", [r"単語境界 \< \> を使います。", r"`:%s/\<cat\>/dog/g` → `:wq`"])
 
-V(20, "global-delete-blank", "空行をすべて削除する（:g）", 1, 40, SR,
+V(20, "global-delete-blank", "空行をすべて削除する（:g）", 2, 40, SR,
   "`/workspace/notes.txt` から **空行をすべて削除** して保存してください。", "notes.txt",
   ["alpha", "", "beta", "", "", "gamma"], ["alpha", "beta", "gamma"],
   ["g/^$/d"], ["g/^\\s$/d"], ":g/^$/d は空行削除の定番です。", [":g/パターン/d で一致行を削除します。", "`:g/^$/d` → `:wq`"])
@@ -143,7 +143,7 @@ V(26, "join-lines", "複数行を1行にまとめる（J）", 1, 40, ED,
   ["1,3join"], ["1,2join"], "J は行を空白1つで連結します（3J で3行）。", ["1行目で 3J を押します。", "`gg` → `3J` → `:wq`"],
   steps=["`gg` で先頭行へ移動し、`3J` で3行を1行につなげます。"])
 
-V(27, "case-upper-word", "単語を大文字にする（gU）", 1, 40, ED,
+V(27, "case-upper-word", "単語を大文字にする（gU）", 2, 40, ED,
   "`/workspace/sql.txt` の `select` を大文字の `SELECT` に変えて保存してください（他は変えない）。", "sql.txt",
   ["select id, name from users;"], ["SELECT id, name from users;"],
   ["s/select/SELECT/"], ["s/.*/\\U&/"], "gUw で単語を大文字、guw で小文字、~ で1文字反転です。", ["gU と移動（w）を組み合わせます。", "`gg0` → `gUw` → `:wq`"],
@@ -286,7 +286,7 @@ V(48, "append-end-of-line", "行末に追記する（A）", 1, 30, ED,
   ['normal! A splash"'], ['normal! A splash'], "A は行末で挿入モードに入ります（I は行頭）。", ["A で行末から入力します。", '`A` → ` splash"` → `Esc` → `:wq`'],
   steps=["`A` を押し、スペース1つと `splash\"` を入力して `Esc` を押します。"])
 
-V(49, "hex-to-lower", "行全体を小文字にする（guu）", 1, 30, ED,
+V(49, "hex-to-lower", "行全体を小文字にする（guu）", 2, 30, ED,
   "`/workspace/mac.txt` の MAC アドレス `AA:BB:CC:DD:EE:FF` を **小文字** にして保存してください。", "mac.txt",
   ["AA:BB:CC:DD:EE:FF"], ["aa:bb:cc:dd:ee:ff"],
   ["normal! guu"], ["normal! g~iw"], "guu で行全体を小文字、gUU で大文字です。", ["gu に続けて u（行全体）です。", "`guu` → `:wq`"],
@@ -302,3 +302,47 @@ V(50, "saveas-new-name", "編集結果を別名で保存する（:w 新しい名
   steps=["`:2s/2/8/` と入力して `Enter` を押します。",
     "`:w tuned.conf` と入力して `Enter` を押し、別名で保存します。"],
   finish="`:q!` と入力して `Enter` を押し、元のファイルに変更を書き込まずに終了します。")
+
+# ---- 毎日使う操作（2026-12-25 追加） ----
+V(51, "i-insert-text", "文字を挿入して保存する（i と :wq）", 1, 30, MS,
+  "`/workspace/title` の `Gym` の前に `Linux ` を挿入して、`Linux Gym` にして保存してください。", "title",
+  ["Gym", "since 2026"], ["Linux Gym", "since 2026"], ["1s/^/Linux /"], ["1s/$/ Linux/"],
+  "i で挿入、Esc で戻る、:wq で保存。この3つが vim の基本です。", ["ファイルを開いた直後の位置で i を押します。", "`i` → `Linux ` → `Esc` → `:wq`"],
+  steps=["`i` を押し、`Linux `（最後に空白）と入力して `Esc` を押します。"], core=True)
+V(52, "shift-g-append", "最後の行へ飛んで追記する（G と o）", 1, 30, NAV,
+  "`/workspace/requirements.txt` の最後に `redis==5.2.0` の行を追加して保存してください。", "requirements.txt",
+  [f"pkg{i}==1.{i}.0" for i in range(1, 41)], [f"pkg{i}==1.{i}.0" for i in range(1, 41)] + ["redis==5.2.0"], ["$put ='redis==5.2.0'"], ["0put ='redis==5.2.0'"],
+  "G は最終行、gg は先頭行です。", ["G で最終行へ移動します。", "`G` → `o` → 入力 → `Esc` → `:wq`"],
+  steps=["`G` で最終行へ移動し、`o` で下に行を作ります。", "`redis==5.2.0` と入力して `Esc` を押します。"], core=True)
+V(53, "search-and-fix", "検索して見つけた値を直す（/）", 1, 45, SR,
+  "`/workspace/php.ini` は長いファイルです。`upload_max_filesize` を `/` で探し、値を `2M` から `64M` に変えて保存してください。", "php.ini",
+  [f"option_{i} = {i}" for i in range(1, 60)] + ["upload_max_filesize = 2M"] + [f"option_{i} = {i}" for i in range(60, 120)],
+  [f"option_{i} = {i}" for i in range(1, 60)] + ["upload_max_filesize = 64M"] + [f"option_{i} = {i}" for i in range(60, 120)],
+  ["/upload_max/s/2M/64M/"], ["/upload_max/s/2M/6M/"], "n で次、N で前の一致に移ります。", ["/ の後に探す文字を入れて Enter です。", "`/upload_max` → `Enter` → `$` で行末へ → 値を直す"],
+  steps=["`/upload_max` と入力して `Enter` を押し、その行へ移動します。", "`f2` で `2` へ移動し、`cw` を押して `64M` と入力し、`Esc` を押します。"], core=True)
+V(54, "quit-without-save", "変更を捨てて終了する（:q!）", 1, 40, MS,
+  "`/workspace/prod.conf` の内容は **変えてはいけません**。vim で開いて `:q!` で保存せずに終わる練習をしたら、`/workspace/done.txt` に `not saved` と書いて保存してください。", "done.txt",
+  [""], ["not saved"], ["1s/^/not saved/"], ["1s/^/saved/"], "迷ったら Esc を押して :q! 。何も変えずに出られます。", ["変更を捨てるには ! を付けます。", "`vim prod.conf` → 何か入力 → `Esc` → `:q!`"],
+  pre_setup="echo 'mode=prod' > /workspace/prod.conf\n", check='[ "$(cat /workspace/prod.conf)" = mode=prod ] || ng "prod.conf の内容が変わっています。"\n',
+  steps=["先に `vim prod.conf` で開き、`i` で何か入力して `Esc`、`:q!` の順に押して捨てます。", "`vim done.txt` で開き、`i` を押して `not saved` と入力し、`Esc` を押します。"], core=True)
+V(55, "dd-p-move-line", "行を1つ下へ移す（dd と p）", 1, 30, ED,
+  "`/workspace/order.txt` の `step 1` と `step 2` の順番が逆です。`dd` と `p` で入れ替えて保存してください。", "order.txt",
+  ["step 2", "step 1", "step 3"], ["step 1", "step 2", "step 3"], ["1m2"], ["1m3"], "ddp は「この行を1つ下へ」です。", ["dd で切り取った行は、p で下に貼り付けられます。", "`dd` → `p` → `:wq`"],
+  steps=["先頭行で `dd` を押し、続けて `p` を押します。"], core=True)
+V(56, "delete-n-lines", "続いた複数行をまとめて消す（3dd）", 1, 30, ED,
+  "`/workspace/Dockerfile` の `# debug` で始まる3行を消して保存してください。", "Dockerfile",
+  ["FROM ubuntu:24.04", "# debug 1", "# debug 2", "# debug 3", "CMD bash"], ["FROM ubuntu:24.04", "CMD bash"], ["2,4d"], ["2,3d"],
+  "数字を前に付けると、その回数だけ繰り返します。", ["dd の前に行数を付けます。", "`j` → `3dd` → `:wq`"],
+  steps=["`j` で2行目へ移動し、`3dd` で3行を消します。"], core=True)
+V(57, "global-replace", "ファイル全体を置き換える（:%s）", 1, 40, SR,
+  "`/workspace/vhost.conf` の `example.com` を **すべて** `example.jp` に置き換えて保存してください。", "vhost.conf",
+  ["server_name example.com www.example.com;", "root /srv/example.com;", "# example.net"], ["server_name example.jp www.example.jp;", "root /srv/example.jp;", "# example.net"],
+  ["%s/example\\.com/example.jp/g"], ["%s/example\\.com/example.jp/"], "% は全行、g は行の中の全部です。1つずつ確かめるなら gc にします。", ["% が「全部の行」、最後の g が「行の中の全部」です。", "`:%s/example.com/example.jp/g`"], core=True)
+V(58, "save-readonly-tee", "sudo を忘れて開いたファイルを保存する", 3, 120, MS,
+  "`/workspace/etc/app.conf` は root のファイルで、`ubuntu` では保存できません。**vim で開いたまま** `port=80` を `port=8080` に直し、root 所有のまま保存してください（`:w !sudo tee %` を使います）。", "etc/app.conf",
+  ["port=80", "user=app"], ["port=8080", "user=app"], None, None, "開き直さずに保存できます。次からは sudoedit ファイル名 が安全です。",
+  ["保存先を sudo tee に渡します。", "`:w !sudo tee % > /dev/null` → `:q!`"],
+  chown=False, check='[ "$(stat -c %U /workspace/etc/app.conf)" = root ] || ng "所有者が root ではなくなっています。"\n',
+  sol_raw="sed 's/^port=80$/port=8080/' etc/app.conf | sudo tee etc/app.conf.new >/dev/null && sudo cp etc/app.conf.new etc/app.conf && sudo rm etc/app.conf.new",
+  wrong_raw="sudo chown ubuntu etc/app.conf && sed 's/^port=80$/port=8080/' etc/app.conf > /tmp/app.conf && cat /tmp/app.conf > etc/app.conf",
+  steps=["`:%s/=80/=8080/` と入力して `Enter` を押します。", "`:w !sudo tee % > /dev/null` と入力して `Enter` を押し、確認が出たら `L` を押します。"], finish="`:q!` と入力して `Enter` を押し、終了します。", core=True)

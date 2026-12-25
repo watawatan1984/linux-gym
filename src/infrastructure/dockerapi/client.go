@@ -16,6 +16,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -371,12 +372,26 @@ func (c *Client) Info(ctx context.Context) (Info, error) {
 	return out, err
 }
 
-// ImageInspect returns the repo digests of an image (404 if missing).
-func (c *Client) ImageInspect(ctx context.Context, ref string) ([]string, error) {
+// DrillToolsVersion is the version of the tool set the shipped drills need.
+// images/drill/Dockerfile states what an image has in the label
+// io.linuxgym.drill-tools; raise both when drills need another package.
+const DrillToolsVersion = 2
+
+const drillToolsLabel = "io.linuxgym.drill-tools"
+
+// CheckDrillImage reports whether the image exists and has the tools the
+// shipped drills need (git, curl, ssh and so on).
+func (c *Client) CheckDrillImage(ctx context.Context, ref string) error {
 	var out struct {
-		RepoDigests []string `json:"RepoDigests"`
-		ID          string   `json:"Id"`
+		Config struct {
+			Labels map[string]string `json:"Labels"`
+		} `json:"Config"`
 	}
-	err := c.do(ctx, http.MethodGet, "/images/"+url.PathEscape(ref)+"/json", nil, nil, &out)
-	return out.RepoDigests, err
+	if err := c.do(ctx, http.MethodGet, "/images/"+url.PathEscape(ref)+"/json", nil, nil, &out); err != nil {
+		return fmt.Errorf("drill image %s is not present: %w", ref, err)
+	}
+	if have, _ := strconv.Atoi(out.Config.Labels[drillToolsLabel]); have < DrillToolsVersion {
+		return fmt.Errorf("drill image %s is too old for the shipped drills (tools version %d, need %d): run make image-drill and update LINUXGYM_DRILL_IMAGE", ref, have, DrillToolsVersion)
+	}
+	return nil
 }

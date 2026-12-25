@@ -2,6 +2,7 @@ id: "drill-perm-user-037"
 category: "perm_user"
 title: "Web 公開ディレクトリの権限を一括で整える"
 difficulty: 3
+core: true
 estimated_seconds: 120
 related_docs: ["linux-chmod", "linux-chown"]
 prompt: |

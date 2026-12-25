@@ -1,0 +1,55 @@
+id: "drill-git-029"
+category: "git"
+title: "消えたリモートブランチを手元からも消す"
+difficulty: 2
+core: true
+estimated_seconds: 45
+related_docs: []
+prompt: |
+  リモートではブランチ `old-feature` が削除されました。`/workspace/repo` に残っている `origin/old-feature` を、リモートに合わせて消してください。
+answer: |
+  端末で実行します。
+
+      cd repo && git fetch --prune
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  git init -q --bare origin.git; git clone -q origin.git repo 2>/dev/null; cd repo; echo 1 > a; ci first; git push -q -u origin main; cd ..
+  cd repo; git switch -q -c old-feature; git push -q -u origin old-feature; git switch -q main; git branch -q -D old-feature; git -C ../origin.git branch -q -D old-feature
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  R=$W/repo; g(){ sudo -u ubuntu -H git -C "$R" "$@"; }
+  g rev-parse -q --verify origin/main >/dev/null || ng "origin/main まで消えています。"
+  g rev-parse -q --verify origin/old-feature >/dev/null && ng "origin/old-feature が残っています。"
+  ok "--prune は、リモートにもうないものを手元の一覧から消します。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git fetch --prune
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git fetch
+  LEARNER
+hints:
+  - "fetch に -p（--prune）を付けます。"
+  - "`cd repo && git fetch --prune`"

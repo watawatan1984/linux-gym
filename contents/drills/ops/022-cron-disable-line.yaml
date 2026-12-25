@@ -1,0 +1,49 @@
+id: "drill-ops-022"
+category: "ops"
+title: "定期実行を1つだけ止める"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: []
+prompt: |
+  `/workspace/crontab` の `cleanup.sh` の行を、**消さずに** 動かないようにしてください（行の先頭に `#` を付ける）。ほかの行はそのままにします。
+answer: |
+  端末で実行します。
+
+      sed -i '/cleanup.sh/s/^/#/' crontab
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '30 3 * * * /usr/local/bin/backup.sh\n0 1 * * * /usr/local/bin/cleanup.sh\n' > $W/crontab
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/crontab ] || ng "crontab がありません。"
+  norm(){ grep -vE '^[[:space:]]*(#|$)' "$1" | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'; }
+  [ "$(norm $W/crontab)" = "30 3 * * * /usr/local/bin/backup.sh" ] || ng "いま有効な行: $(norm $W/crontab | tr "\n" "/")"
+  grep -Eq "^[[:space:]]*#.*0 1 \* \* \* /usr/local/bin/cleanup.sh" $W/crontab && ok "戻すときに # を外すだけで済みます。crontab -r は全部消えるので使いません。"
+  ng "cleanup.sh の行が消えています。# を付けて残してください。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/cleanup.sh/s/^/#/' crontab
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/cleanup.sh/d' crontab
+  LEARNER
+hints:
+  - "エディタで開いて行の先頭に # を書いても正解です。"
+  - "`sed -i '/cleanup.sh/s/^/#/' crontab`"

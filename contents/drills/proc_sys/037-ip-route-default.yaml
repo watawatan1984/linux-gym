@@ -1,7 +1,7 @@
 id: "drill-proc-sys-037"
 category: "proc_sys"
 title: "経路表を確認する"
-difficulty: 2
+difficulty: 1
 estimated_seconds: 60
 related_docs: ["ts-net-diag"]
 prompt: |

@@ -68,7 +68,7 @@ P(14, "setgid-dir", "ディレクトリに setgid を付けてグループを継
   "sudo chgrp staff team && sudo chmod 2775 team", "sudo chgrp staff team && chmod 775 team",
   ["ディレクトリの setgid は g+s です。", "`sudo chgrp staff /workspace/team && sudo chmod 2775 /workspace/team`"])
 
-P(15, "find-setuid", "setuid ビットが付いたファイルを探す", 2, 60, ["linux-find", "linux-chmod"],
+P(15, "find-setuid", "setuid ビットが付いたファイルを探す", 3, 60, ["linux-find", "linux-chmod"],
   "`/workspace/bin` 配下から **setuid ビットが付いたファイル** を探し、名前だけを1行ずつ `/workspace/answer.txt` に書いてください（順不同）。",
   "mkdir -p $W/bin/sub; for f in a b c sub/d; do echo x > $W/bin/$f; done; chown -R ubuntu:ubuntu $W; chmod 755 $W/bin/*/ $W/bin/a $W/bin/b $W/bin/c $W/bin/sub/d; chmod 4755 $W/bin/b $W/bin/sub/d; chmod 2755 $W/bin/c",
   'got=$(xargs -n1 basename < $W/answer.txt | sort | tr "\\n" " "); [ "$got" = "b d " ] && ok "find -perm -4000 で setuid ファイルを監査できます（2000 は setgid）。"\nng "一覧が違います: $got"',
@@ -83,7 +83,7 @@ P(16, "umask-077", "umask で自分だけが読めるファイルを作る", 2, 
   "umask 077 && echo secret > private/key.txt", "echo secret > private/key.txt",
   ["umask は「外す」ビットを指定します。", "`(umask 077; echo secret > /workspace/private/key.txt)`"])
 
-P(17, "umask-value-answer", "umask から新規ディレクトリの権限を計算する", 2, 60, ["linux-chmod"],
+P(17, "umask-value-answer", "umask から新規ディレクトリの権限を計算する", 3, 60, ["linux-chmod"],
   "umask が `0026` のとき、`mkdir` で新しく作られる **ディレクトリの権限**（3桁の数字）を `/workspace/answer.txt` に書いてください。",
   "true",
   '[ "$(tr -d " \\n" < $W/answer.txt)" = 751 ] && ok "ディレクトリは 777 から umask を引いて 751 です（ファイルは 666 → 640）。"\nng "答えが違います。"',
@@ -93,7 +93,7 @@ P(17, "umask-value-answer", "umask から新規ディレクトリの権限を計
 P(18, "acl-grant-user", "ACL で特定ユーザーに読み取りを許可する", 3, 90, ["linux-chmod"],
   "`/workspace/audit.log`（640, ubuntu:ubuntu）を、**グループを変えずに** ユーザー `www-data` だけが読めるようにしてください（ACL を使う）。",
   "echo audit > $W/audit.log; chmod 640 $W/audit.log",
-  'acl=$(getfacl -cp $W/audit.log 2>/dev/null); echo "$acl" | grep -q "^user:www-data:r--" || ng "www-data への ACL がありません。"\n[ "$(stat -c %G $W/audit.log)" = ubuntu ] || ng "グループは変えないでください。"\nsudo -u www-data cat $W/audit.log >/dev/null 2>&1 || ng "www-data が読めません（mask を確認）。"\nok "setfacl -m u:www-data:r で個別に権限を足せます（getfacl で確認）。"',
+  'acl=$(getfacl -cp $W/audit.log 2>/dev/null); grep -q "^user:www-data:r--" <<<"$acl" || ng "www-data への ACL がありません。"\n[ "$(stat -c %G $W/audit.log)" = ubuntu ] || ng "グループは変えないでください。"\nsudo -u www-data cat $W/audit.log >/dev/null 2>&1 || ng "www-data が読めません（mask を確認）。"\nok "setfacl -m u:www-data:r で個別に権限を足せます（getfacl で確認）。"',
   "setfacl -m u:www-data:r audit.log", "chmod 644 audit.log",
   ["ACL はユーザー単位で権限を追加できます。", "`setfacl -m u:www-data:r /workspace/audit.log`"])
 
@@ -132,7 +132,7 @@ P(23, "passwd-shell-list", "/etc/passwd から特定シェルのユーザーを�
   "awk -F: '$7==\"/bin/bash\"{print $1}' /etc/passwd > answer.txt", "grep bash /etc/passwd > answer.txt",
   ["/etc/passwd は : 区切りで7列目がシェルです。", "`awk -F: '$7==\"/bin/bash\"{print $1}' /etc/passwd`"])
 
-P(24, "group-members", "グループのメンバーを調べる", 1, 40, ["linux-chown"],
+P(24, "group-members", "グループのメンバーを調べる", 2, 40, ["linux-chown"],
   "グループ `sudo` に **所属しているユーザー名** を `/workspace/answer.txt` に1行ずつ書いてください（追加グループとして所属している人）。",
   "true",
   'exp=$(getent group sudo | cut -d: -f4 | tr "," "\\n" | sed "/^$/d" | sort | tr "\\n" " "); got=$(sort $W/answer.txt | sed "/^$/d" | tr "\\n" " "); [ "$got" = "$exp" ] && ok "getent group グループ名 の4列目がメンバーです。"\nng "一覧が違います: ${got:-なし}（期待: $exp）"',
@@ -153,7 +153,7 @@ P(26, "readonly-for-all", "全員読み取り専用にする", 1, 30, ["linux-ch
   "chmod a-w release-notes.md", "chmod go-w release-notes.md",
   ["a は all（u+g+o）です。", "`chmod a-w /workspace/release-notes.md`（または 444）"])
 
-P(27, "exec-without-read", "実行はできるが読めないディレクトリの意味を確かめる", 3, 90, ["linux-chmod"],
+P(27, "exec-without-read", "実行はできるが読めないディレクトリの意味を確かめる", 2, 90, ["linux-chmod"],
   "`/workspace/vault` を **中のファイル名は一覧できないが、名前を知っていれば中のファイルを開ける** 状態にしてください（other に x だけ、r なし。結果 711）。",
   "mkdir -p $W/vault; echo t > $W/vault/known.txt; chmod 644 $W/vault/known.txt; chmod 700 $W/vault",
   '[ "$(stat -c %a $W/vault)" = 711 ] || ng "vault の権限が $(stat -c %a $W/vault) です。"\nsudo -u nobody cat $W/vault/known.txt >/dev/null 2>&1 || ng "nobody が known.txt を開けません。"\nsudo -u nobody ls $W/vault >/dev/null 2>&1 && ng "nobody が一覧できてしまいます。"\nok "ディレクトリの x は「通過」、r は「一覧」の権限です。"',
@@ -189,7 +189,7 @@ P(31, "chown-symlink-h", "シンボリックリンク自体の所有者を変え
   "sudo chown -h www-data link", "sudo chown www-data link",
   ["chown は既定でリンク先を変更します。", "`sudo chown -h www-data /workspace/link`"])
 
-P(32, "perm-octal-from-ls", "ls -l の表記を数値に読み替える", 1, 40, ["linux-chmod"],
+P(32, "perm-octal-from-ls", "ls -l の表記を数値に読み替える", 2, 40, ["linux-chmod"],
   "`/workspace/question.txt` に `ls -l` 形式の権限表記が1行書かれています。それを **4桁の数値**（例: 0644）に直して `/workspace/answer.txt` に書いてください。",
   "echo '-rwxr-s--x' > $W/question.txt",
   '[ "$(tr -d " \\n" < $W/answer.txt)" = 2751 ] && ok "s（グループの x 位置）は setgid=2000 + x です。"\nng "答えが違います。"',
@@ -235,7 +235,7 @@ P(37, "fix-web-perms", "Web 公開ディレクトリの権限を一括で整え�
   "sudo chown -R www-data:www-data htdocs && sudo chmod -R 755 htdocs",
   ["所有者の変更、ディレクトリ、ファイルの3段階に分けます。", "`sudo chown -R root:www-data htdocs; sudo find htdocs -type d -exec chmod 750 {} +; sudo find htdocs -type f -exec chmod 640 {} +`"])
 
-P(38, "test-writable", "書き込めるかを test コマンドで判定する", 2, 60, ["linux-chmod"],
+P(38, "test-writable", "書き込めるかを test コマンドで判定する", 3, 60, ["linux-chmod"],
   "`/workspace/targets/` の中で、ユーザー ubuntu が **書き込めない** ファイルの名前を1行ずつ `/workspace/answer.txt` に書いてください（順不同）。",
   "mkdir -p $W/targets; for f in a b c d; do echo x > $W/targets/$f; done; chown -R ubuntu:ubuntu $W; chmod 444 $W/targets/b; chown root:root $W/targets/c; chmod 644 $W/targets/c; chown root:ubuntu $W/targets/d; chmod 664 $W/targets/d",
   'got=$(sort $W/answer.txt | tr "\\n" " "); [ "$got" = "b c " ] && ok "[ -w file ] で実際の書き込み可否を判定できます。"\nng "一覧が違います: $got"',
@@ -272,7 +272,7 @@ P(42, "find-orphan-uid", "所有者のいない（孤児）ファイルを探す
   ["find には所有者が存在しないファイルを探す条件があります。", "`find /workspace/old -nouser`"],
   chown=False)
 
-P(43, "stat-owner-perms", "所有者と権限を1行で報告する", 1, 40, ["linux-ls"],
+P(43, "stat-owner-perms", "所有者と権限を1行で報告する", 2, 40, ["linux-ls"],
   "`/workspace/config.yml` の **権限（数値）・所有者・グループ** を `644 ubuntu ubuntu` の形式で `/workspace/answer.txt` に書いてください。",
   "echo c > $W/config.yml; chmod 604 $W/config.yml",
   '[ "$(cat $W/answer.txt)" = "$(stat -c "%a %U %G" $W/config.yml)" ] && ok "stat -c \\"%a %U %G\\" で好きな形式で出力できます。"\nng "内容が違います。"',
@@ -282,7 +282,7 @@ P(43, "stat-owner-perms", "所有者と権限を1行で報告する", 1, 40, ["l
 P(44, "acl-mask-effective", "ACL の mask で実効権限を制限する", 3, 120, ["linux-chmod"],
   "`/workspace/shared.db` には ACL で `www-data` と `nobody` に rw が付いています。個別の ACL エントリは残したまま、**mask を r に下げて** 名前付きユーザーの実効権限を読み取りだけにしてください。",
   "echo db > $W/shared.db; chmod 660 $W/shared.db; setfacl -m u:www-data:rw,u:nobody:rw $W/shared.db",
-  'a=$(getfacl -cp $W/shared.db); echo "$a" | grep -q "^user:www-data:rw-" && echo "$a" | grep -q "^user:nobody:rw-" || ng "個別の ACL エントリは消さないでください。"\necho "$a" | grep -q "^mask::r--" || ng "mask が r-- ではありません。"\nok "mask はグループ・名前付きエントリの上限です（getfacl の #effective で確認）。"',
+  'a=$(getfacl -cp $W/shared.db); grep -q "^user:www-data:rw-" <<<"$a" && grep -q "^user:nobody:rw-" <<<"$a" || ng "個別の ACL エントリは消さないでください。"\ngrep -q "^mask::r--" <<<"$a" || ng "mask が r-- ではありません。"\nok "mask はグループ・名前付きエントリの上限です（getfacl の #effective で確認）。"',
   "setfacl -m m::r shared.db", "setfacl -b shared.db",
   ["setfacl -m m::権限 で mask を変えられます。", "`setfacl -m m::r /workspace/shared.db`"])
 
@@ -315,7 +315,7 @@ P(48, "chown-recursive-skip-links", "再帰 chown でリンク先の外部ファ
   "sudo chown -R www-data:www-data app", "sudo chown -R -L www-data:www-data app",
   ["chown -R は既定ではリンク先を辿りません。-L/-H を付けたときだけ辿ります。", "`sudo chown -R www-data:www-data /workspace/app`"])
 
-P(49, "umask-current", "現在の umask を記号表記で調べる", 1, 30, ["linux-chmod"],
+P(49, "umask-current", "現在の umask を記号表記で調べる", 2, 30, ["linux-chmod"],
   "このシェルの umask を `0002` に設定したとき、`umask -S` が表示する **記号表記** を `/workspace/answer.txt` に書いてください。",
   "true",
   '[ "$(tr -d " \\n" < $W/answer.txt)" = "u=rwx,g=rwx,o=rx" ] && ok "umask -S は「許可される」権限を記号で表示します。"\nng "答えが違います。"',

@@ -2,6 +2,7 @@ id: "drill-perm-user-006"
 category: "perm_user"
 title: "スクリプトに実行権限を付ける（数値指定）"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["linux-chmod"]
 prompt: |

@@ -214,22 +214,22 @@ def RC(num, slug, title, diff, secs, prompt, line, wrong_line, okmsg, hints):
           hints, root_solution=True,
           answer=editor_answer("nano ~/.nanorc", [f"`{line}` と入力します。", SAVE_EXIT]))
 
-RC(28, "nanorc-linenumbers", "行番号を常に表示する設定", 1, 45,
+RC(28, "nanorc-linenumbers", "行番号を常に表示する設定", 2, 45,
    "`~/.nanorc` に **行番号を常に表示する** 設定（`set linenumbers`）を追加してください。", "set linenumbers", "set linenumber",
    "~/.nanorc の set linenumbers で起動時から行番号が出ます（一時的には Alt+N）。", ["設定ファイルは `~/.nanorc` です。", "`nano ~/.nanorc` → `set linenumbers`"])
-RC(29, "nanorc-tabsize", "タブ幅を4にする設定", 1, 45,
+RC(29, "nanorc-tabsize", "タブ幅を4にする設定", 2, 45,
    "`~/.nanorc` に **タブ幅を4** にする設定（`set tabsize 4`）を追加してください。", "set tabsize 4", "set tabsize 8",
    "set tabsize 4 でタブの表示幅が4になります。", ["オプション名は tabsize です。", "`set tabsize 4`"])
 RC(30, "nanorc-tabstospaces", "タブをスペースに変換する設定", 2, 45,
    "YAML を書くために、`~/.nanorc` に **Tab キーでスペースを入れる** 設定（`set tabstospaces`）を追加してください。", "set tabstospaces", "unset tabstospaces",
    "set tabstospaces で Tab がスペースになります（YAML ではタブ禁止）。", ["YAML はタブ文字を使えません。", "`set tabstospaces`"])
-RC(31, "nanorc-autoindent", "自動インデントを有効にする", 1, 45,
+RC(31, "nanorc-autoindent", "自動インデントを有効にする", 2, 45,
    "`~/.nanorc` に **改行時に前の行のインデントを引き継ぐ** 設定（`set autoindent`）を追加してください。", "set autoindent", "set smarthome",
    "set autoindent で改行時にインデントが引き継がれます。", ["オプション名は autoindent です。", "`set autoindent`"])
 RC(32, "nanorc-backup", "常にバックアップを作る設定", 2, 45,
    "`~/.nanorc` に **保存時に毎回バックアップを作る** 設定（`set backup`）を追加してください。", "set backup", "set backupdir",
    "set backup は -B と同じく ファイル名~ を残します。", ["-B オプションと同じ動きです。", "`set backup`"])
-RC(33, "nanorc-mouse", "マウス操作を有効にする", 1, 45,
+RC(33, "nanorc-mouse", "マウス操作を有効にする", 2, 45,
    "`~/.nanorc` に **マウスでカーソル移動できる** 設定（`set mouse`）を追加してください。", "set mouse", "set nomouse",
    "set mouse でクリックによるカーソル移動や範囲選択ができます。", ["オプション名は mouse です。", "`set mouse`"])
 RC(34, "nanorc-softwrap", "長い行を折り返して表示する", 2, 45,
@@ -287,3 +287,30 @@ N(40, "comment-block-alt3", "複数行をまとめてコメントアウトする
     "`↓` を2回押して5行目まで選び、`Ctrl+E` で5行目の末尾まで広げて `Alt+3` を押します。",
     "`Alt+A` で選択を解除します。"],
   command="nano -Y sh smb.conf")
+
+# ---- 毎日使う操作（2026-12-25 追加） ----
+N(41, "env-value", ".env の値を書き換える", 1, 40, SAVE,
+  "`/workspace/.env` の `APP_DEBUG=true` を `APP_DEBUG=false` に変えて保存してください。", ".env",
+  ["APP_ENV=production", "APP_DEBUG=true", "APP_PORT=3000"], ["APP_ENV=production", "APP_DEBUG=false", "APP_PORT=3000"],
+  f"sed -i 's/^APP_DEBUG=true/APP_DEBUG=false/' {F('.env')}", f"sed -i 's/^APP_DEBUG=true/APP_DEBUG=fals/' {F('.env')}",
+  "本番で debug を残さないのは基本です。", ["矢印キーで移動し、そのまま打ち直せます。", "直したら `Ctrl+O` → `Enter` → `Ctrl+X`"],
+  steps=["`↓` で2行目へ移動し、`End` で行末へ移ります。", "`Backspace` で `true` を消し、`false` と入力します。"], core=True)
+N(42, "search-jump", "文字を検索して移動する（^W）", 1, 45, SR,
+  "`/workspace/my.cnf` は長いファイルです。`^W` で `max_connections` を探し、値を `151` から `300` に変えて保存してください。", "my.cnf",
+  [f"opt_{i}={i}" for i in range(1, 50)] + ["max_connections=151"] + [f"opt_{i}={i}" for i in range(50, 90)],
+  [f"opt_{i}={i}" for i in range(1, 50)] + ["max_connections=300"] + [f"opt_{i}={i}" for i in range(50, 90)],
+  f"sed -i 's/^max_connections=.*/max_connections=300/' {F('my.cnf')}", f"sed -i 's/^max_connections=.*/max_connections=30/' {F('my.cnf')}",
+  "Alt+W で次の一致に移れます。", ["`Ctrl+W` の後に探す文字を入れて Enter です。", "`Ctrl+W` → `max_conn` → `Enter`"],
+  steps=["`Ctrl+W` を押し、`max_connections` と入力して `Enter` を押します。", "`End` で行末へ移り、`Backspace` で `151` を消して `300` と入力します。"], core=True)
+N(43, "delete-line", "1行をまるごと消す（^K）", 1, 30, CUT,
+  "`/workspace/crontab.txt` の `* * * * * /tmp/test.sh` の行を消して保存してください。", "crontab.txt",
+  ["0 3 * * * /opt/backup.sh", "* * * * * /tmp/test.sh", "0 5 * * 1 /opt/report.sh"], ["0 3 * * * /opt/backup.sh", "0 5 * * 1 /opt/report.sh"],
+  f"sed -i '2d' {F('crontab.txt')}", f"sed -i '3d' {F('crontab.txt')}",
+  "^K で切り取った行は、^U で貼り付けられます。", ["消したい行で `Ctrl+K` です。", "`↓` → `Ctrl+K` → 保存"],
+  steps=["`↓` で2行目へ移動し、`Ctrl+K` を押します。"], core=True)
+N(44, "sudo-nano", "root のファイルを編集する", 1, 40, SAVE,
+  "`/workspace/etc/hostname` は root だけが書けます。中身を `web01` に変えて保存してください（所有者は root のまま）。", "etc/hostname",
+  ["localhost"], ["web01"], "echo web01 | sudo tee etc/hostname > /dev/null", "echo web1 | sudo tee etc/hostname > /dev/null",
+  "保存できないときは、閉じてから sudo を付けて開き直します。", ["開くときに sudo を付けます。", "`sudo nano /workspace/etc/hostname`"],
+  check='[ "$(stat -c %U /workspace/etc/hostname)" = root ] || ng "所有者が root ではなくなっています。"\n', chown=False,
+  steps=["`Ctrl+K` で行を消し、`web01` と入力します。"], command="sudo nano etc/hostname", core=True)

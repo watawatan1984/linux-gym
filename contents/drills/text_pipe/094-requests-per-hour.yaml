@@ -1,0 +1,49 @@
+id: "drill-text-pipe-094"
+category: "text_pipe"
+title: "時間帯ごとのアクセス数を数える"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/access.log` の `[25/Dec/2026:09:12:01` のような時刻から **時（09 など）** を取り出し、時間帯ごとの件数を `09 3` の形（時 件数、時の順）で `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      awk -F: '{c[$2]++} END {for (h in c) print h, c[h]}' access.log | sort > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  for t in 09:12:01 09:40:22 10:00:03 09:59:59 13:05:07 10:31:00; do echo "10.0.0.1 - - [25/Dec/2026:$t +0900] \"GET / HTTP/1.1\" 200 10"; done > $W/access.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf '09 3\n10 2\n13 1\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "急に増えた時間帯は、この集計で見つけます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk -F: '{c[$2]++} END {for (h in c) print h, c[h]}' access.log | sort > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk -F: '{print $2}' access.log | sort -u > answer.txt
+  LEARNER
+hints:
+  - "区切りを : にすると、2番目が「時」になります。awk の配列か、sort と uniq -c で数えます。"
+  - "`awk -F: '{c[$2]++} END {for (h in c) print h, c[h]}' access.log | sort > answer.txt`"

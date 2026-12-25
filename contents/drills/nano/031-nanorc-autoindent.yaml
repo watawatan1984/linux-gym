@@ -1,7 +1,7 @@
 id: "drill-nano-031"
 category: "nano"
 title: "自動インデントを有効にする"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 45
 related_docs: ["nano-options"]
 prompt: |

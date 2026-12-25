@@ -1,0 +1,47 @@
+id: "drill-perm-user-058"
+category: "perm_user"
+title: "権限が標準と違うファイルを見つける"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/www` の下で、権限が **644 ではない** ファイルの一覧を `/workspace/answer.txt` に保存してください（ディレクトリは除く）。
+answer: |
+  端末で実行します。
+
+      find www -type f ! -perm 644 > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/www/img; touch $W/www/a.html $W/www/b.html $W/www/img/c.png $W/www/d.php; chmod 644 $W/www/*.html; chmod 666 $W/www/d.php; chmod 755 $W/www/img/c.png
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  [ "$(xargs -n1 basename < $W/answer.txt | sort | tr "\n" " ")" = "c.png d.php " ] && ok "! は「ではない」です。公開ディレクトリの点検に使えます。"
+  ng "一覧が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find www -type f ! -perm 644 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find www -type f -perm 644 > answer.txt
+  LEARNER
+hints:
+  - "条件の前に ! を置くと反対の意味になります。"
+  - "`find www -type f ! -perm 644 > answer.txt`"

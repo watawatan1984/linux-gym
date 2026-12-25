@@ -1,0 +1,70 @@
+id: "drill-net-028"
+category: "net"
+title: "DNS を変えずに新しいサーバーを試す"
+difficulty: 2
+core: true
+estimated_seconds: 90
+related_docs: ["ts-net-diag"]
+prompt: |
+  `shop.example` はまだ DNS に登録されていません。設定ファイルを変えずに、**`shop.example` の 8080 番を `127.0.0.1` につないで** `http://shop.example:8080/index.html` を取得し、応答ヘッダーも含めた通信の記録（`curl -v` の表示）を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      curl -v --resolve shop.example:8080:127.0.0.1 http://shop.example:8080/index.html > answer.txt 2>&1
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/.www; echo '<h1>dojo</h1>' > $W/.www/index.html; echo '<h1>moved here</h1>' > $W/.www/new.html; echo '{"status":"ok","queue":{"waiting":12}}' > $W/.www/health.json; seq 100 > $W/.www/data.csv; chown -R ubuntu:ubuntu $W/.www
+  cat > /tmp/httpd.pl <<'PERL'
+  use IO::Socket::INET; my ($p, $root) = @ARGV; $SIG{CHLD} = 'IGNORE'; $SIG{PIPE} = 'IGNORE';
+  my $s = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => $p, Listen => 16, ReuseAddr => 1) or die $!;
+  while (my $c = $s->accept) {
+    my $l = <$c> // ''; my ($m, $u) = split ' ', $l; $u //= '/'; my %h;
+    while (my $x = <$c>) { $x =~ s/\r?\n$//; last if $x eq ''; my ($k, $v) = split /:\s*/, $x, 2; $h{lc $k} = $v }
+    my $b = ''; read($c, $b, $h{'content-length'}) if $h{'content-length'};
+    my ($st, $ty, $o, $e) = ('200 OK', 'text/plain', '', ''); (my $f = "$root$u") =~ s/\?.*//;
+    if ($u eq '/echo') { $o = "$m " . ($h{'content-type'} // '-') . " $b\n" }
+    elsif ($u eq '/private') { if (($h{authorization} // '') eq 'Bearer dojo') { $o = "secret-7731\n" } else { $st = '401 Unauthorized'; $o = "token required\n" } }
+    elsif ($u eq '/slow') { sleep 5; $o = "slow\n" }
+    elsif ($u eq '/old') { $st = '301 Moved Permanently'; $e = "Location: /new.html\r\n"; $o = "moved\n" }
+    elsif ($u eq '/broken') { $st = '500 Internal Server Error'; $o = "error\n" }
+    elsif (-f $f) { open my $fh, '<', $f; local $/; $o = <$fh>; $ty = 'application/json' if $f =~ /json$/; $ty = 'text/html' if $f =~ /html$/ }
+    else { $st = '404 Not Found'; $o = "not found\n" }
+    print $c "HTTP/1.1 $st\r\nServer: dojo-web\r\nContent-Type: $ty\r\n${e}Content-Length: " . length($o) . "\r\nConnection: close\r\n\r\n" . ($m eq 'HEAD' ? '' : $o);
+    close $c;
+  }
+  PERL
+  chmod 644 /tmp/httpd.pl
+  httpd(){ setsid sudo -u ubuntu perl /tmp/httpd.pl "$1" "$2" </dev/null >/dev/null 2>&1 & for _ in $(seq 50); do ss -ltn | grep -q ":$1 " && return 0; sleep 0.1; done; echo "httpd did not start" >&2; return 1; }
+  httpd 8080 $W/.www
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  grep -qi "^> Host: shop.example:8080" $W/answer.txt || ng "shop.example という名前で送っていません（-v の表示は標準エラー出力に出ます）。"
+  grep -q "^< HTTP/1.1 200" $W/answer.txt && ok "切り替える前の新サーバーを、本番の名前のまま確かめられます。"
+  ng "200 の応答がありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  curl -v --resolve shop.example:8080:127.0.0.1 http://shop.example:8080/index.html > answer.txt 2>&1
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  curl -v http://localhost:8080/index.html > answer.txt 2>&1
+  LEARNER
+hints:
+  - "--resolve 名前:ポート:アドレス を付けます。記録は 2>&1 で一緒に保存します。"
+  - "`curl -v --resolve shop.example:8080:127.0.0.1 http://shop.example:8080/index.html > answer.txt 2>&1`"

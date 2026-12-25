@@ -1,0 +1,54 @@
+id: "drill-git-011"
+category: "git"
+title: "リモートの更新を取り込む"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: []
+prompt: |
+  同僚が `main` を更新しました。`/workspace/repo` にその変更を取り込んでください。
+answer: |
+  端末で実行します。
+
+      cd repo && git pull
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  git init -q --bare origin.git; git clone -q origin.git repo 2>/dev/null; cd repo; echo 1 > a; ci first; git push -q -u origin main; cd ..
+  git clone -q origin.git mate; cd mate; echo 2 > b; ci 'Add b'; git push -q; cd ..; rm -rf mate
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  R=$W/repo; g(){ sudo -u ubuntu -H git -C "$R" "$@"; }
+  [ -f $R/b ] && [ "$(g log -1 --format=%s)" = "Add b" ] && ok "pull は fetch（取ってくる）と merge（合わせる）をまとめて行います。"
+  ng "まだ取り込まれていません（fetch だけでは手元のファイルは変わりません）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git pull
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git fetch
+  LEARNER
+hints:
+  - "取ってきて合わせるところまでを1つで行うコマンドです。"
+  - "`cd repo && git pull`"

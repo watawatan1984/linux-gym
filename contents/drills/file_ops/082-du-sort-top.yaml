@@ -1,0 +1,51 @@
+id: "drill-file-ops-082"
+category: "file_ops"
+title: "大きいディレクトリを順に並べる"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace/var` の直下にあるディレクトリを、使用量の **大きい順** に並べ、一番大きいものの名前（例: `log`）を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      du -sh var/* | sort -h | tail -n 1
+      echo cache > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/var/{log,cache,lib,spool}; head -c 2M /dev/zero > $W/var/log/a; head -c 9M /dev/zero > $W/var/cache/a; head -c 4M /dev/zero > $W/var/lib/a; echo > $W/var/spool/a
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(echo cache)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "du -sh * | sort -h は容量調査の決まり文句です。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  du -sh var/* | sort -h | tail -n 1
+  echo cache > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls var | head -n 1 | sed s/cache/log/ > answer.txt
+  LEARNER
+hints:
+  - "du -sh の結果を sort -h（読みやすい単位を大きさ順に並べる）に渡します。"
+  - "`du -sh var/* | sort -h | tail -n 1`、`echo cache > answer.txt`"

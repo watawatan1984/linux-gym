@@ -1,0 +1,46 @@
+id: "drill-perm-user-055"
+category: "perm_user"
+title: "所有者とグループを一度に変える"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["linux-chown"]
+prompt: |
+  `/workspace/index.html` の所有者を `www-data`、グループも `www-data` にしてください。
+answer: |
+  端末で実行します。
+
+      sudo chown www-data:www-data index.html
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo h > $W/index.html
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %U:%G $W/index.html)" = www-data:www-data ] && ok "所有者:グループ と : でつなぎます。"
+  ng "いまは $(stat -c %U:%G $W/index.html) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown www-data:www-data index.html
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sudo chown www-data index.html
+  LEARNER
+hints:
+  - "chown 所有者:グループ ファイル の形です。管理者の権限が要ります。"
+  - "`sudo chown www-data:www-data index.html`"

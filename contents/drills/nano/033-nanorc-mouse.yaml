@@ -1,7 +1,7 @@
 id: "drill-nano-033"
 category: "nano"
 title: "マウス操作を有効にする"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 45
 related_docs: ["nano-options"]
 prompt: |

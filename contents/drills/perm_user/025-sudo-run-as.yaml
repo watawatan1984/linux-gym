@@ -2,6 +2,7 @@ id: "drill-perm-user-025"
 category: "perm_user"
 title: "別ユーザーとしてコマンドを実行する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-chown"]
 prompt: |

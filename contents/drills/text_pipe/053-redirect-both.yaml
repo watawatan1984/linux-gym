@@ -2,6 +2,7 @@ id: "drill-text-pipe-053"
 category: "text_pipe"
 title: "標準出力とエラー出力を同じファイルにまとめる"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-grep"]
 prompt: |

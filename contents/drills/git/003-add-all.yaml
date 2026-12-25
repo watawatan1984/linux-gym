@@ -1,0 +1,55 @@
+id: "drill-git-003"
+category: "git"
+title: "変更をすべてステージに載せる"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: []
+prompt: |
+  `/workspace/repo` の変更（新しいファイル・編集・削除）を **すべて** ステージに載せてください。
+answer: |
+  端末で実行します。
+
+      cd repo && git add .
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  mkdir repo; cd repo; git init -q
+  echo a > a; echo b > b; ci first; echo aa > a; rm b; mkdir d; echo c > d/c
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  R=$W/repo; g(){ sudo -u ubuntu -H git -C "$R" "$@"; }
+  [ -z "$(g diff --name-only)$(g ls-files --others --exclude-standard)" ] || ng "まだ載っていない変更があります。git status で確かめてください。"
+  [ "$(g diff --cached --name-status | tr "\t\n" "  ")" = "M a D b A d/c " ] && ok "git add . は、いまいる場所より下のすべてが対象です。"
+  ng "載っている内容が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git add .
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git add a
+  LEARNER
+hints:
+  - "ファイル名の代わりに「ここ全部」を渡します。"
+  - "`cd repo && git add .`"

@@ -1,0 +1,56 @@
+id: "drill-git-038"
+category: "git"
+title: "不具合が入ったコミットを二分探索で見つける"
+difficulty: 3
+core: true
+estimated_seconds: 180
+related_docs: []
+prompt: |
+  `/workspace/repo` の `./check.sh` は、`v1` の時点では成功しますが、いまは失敗します。**最初に失敗するようになったコミットのメッセージ** を `/workspace/answer.txt` に書いてください（`git bisect` を使うと早く見つかります）。
+answer: |
+  端末で実行します。
+
+      cd repo && git bisect start HEAD v1 && git bisect run ./check.sh && git show -s --format=%s refs/bisect/bad > ../answer.txt && git bisect reset
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  mkdir repo; cd repo; git init -q
+  printf '#!/bin/sh\ngrep -q "timeout=30" app.conf\n' > check.sh; chmod +x check.sh; echo timeout=30 > app.conf; ci init; git tag v1; for i in $(seq 1 12); do if [ $i = 8 ]; then echo timeout=3 > app.conf; else echo $i > n; fi; ci "change $i"; done
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(echo change 8)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "16 個なら4回、1000 個でも10回ほどの確認で見つかります。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git bisect start HEAD v1 && git bisect run ./check.sh && git show -s --format=%s refs/bisect/bad > ../answer.txt && git bisect reset
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git log -1 --format=%s > ../answer.txt
+  LEARNER
+hints:
+  - "git bisect start HEAD v1 の後に git bisect run ./check.sh を実行します。"
+  - "`cd repo && git bisect start HEAD v1 && git bisect run ./check.sh && git show -s --format=%s refs/bisect/bad > ../answer.txt && git bisect reset`"

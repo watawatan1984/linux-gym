@@ -1,7 +1,7 @@
 id: "drill-file-ops-015"
 category: "file_ops"
 title: "ハードリンクを作る"
-difficulty: 2
+difficulty: 1
 estimated_seconds: 60
 related_docs: ["linux-ln"]
 prompt: |

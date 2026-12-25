@@ -1,0 +1,48 @@
+id: "drill-file-ops-092"
+category: "file_ops"
+title: "特定のディレクトリを除いて探す"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/app` の下から `*.js` を探し、**`node_modules` の中は除いて**、一覧を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      find app -name node_modules -prune -o -name '*.js' -print > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/app/{src,web}/node_modules/x $W/app/src/lib; touch $W/app/src/a.js $W/app/src/lib/b.js $W/app/src/node_modules/x/c.js $W/app/web/node_modules/x/d.js $W/app/web/e.js
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  grep -q node_modules $W/answer.txt && ng "node_modules の中が混ざっています。"
+  [ "$(xargs -n1 basename < $W/answer.txt | sort | tr "\n" " ")" = "a.js b.js e.js " ] && ok "-prune は入る前に止まるので、-not -path より速く終わります。"
+  ng "一覧が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find app -name node_modules -prune -o -name '*.js' -print > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find app -name '*.js' > answer.txt
+  LEARNER
+hints:
+  - "-prune の後に -o と -print を続けるか、-not -path '*/node_modules/*' を使います。"
+  - "`find app -name node_modules -prune -o -name '*.js' -print > answer.txt`"

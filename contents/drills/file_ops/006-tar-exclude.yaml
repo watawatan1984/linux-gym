@@ -1,7 +1,8 @@
 id: "drill-file-ops-006"
 category: "file_ops"
 title: "キャッシュを除外して tar.gz に固める"
-difficulty: 3
+difficulty: 2
+core: true
 estimated_seconds: 90
 related_docs: ["linux-tar"]
 prompt: |
@@ -27,9 +28,9 @@ verify_script: |
   [ -f "$a" ] || { echo "$a がありません。"; exit 1; }
   gzip -t "$a" 2>/dev/null || { echo "gzip 形式ではありません。"; exit 1; }
   list=$(tar -tzf "$a" | sed 's#^\./##')
-  echo "$list" | grep -qx 'site/public/index.html' || { echo "site/public/index.html が含まれていません。"; exit 1; }
-  echo "$list" | grep -qx 'site/site.conf' || { echo "site/site.conf が含まれていません。"; exit 1; }
-  if echo "$list" | grep -q 'cache/blob.bin'; then echo "cache の中身が含まれています。"; exit 1; fi
+  grep -qx 'site/public/index.html' <<<"$list" || { echo "site/public/index.html が含まれていません。"; exit 1; }
+  grep -qx 'site/site.conf' <<<"$list" || { echo "site/site.conf が含まれていません。"; exit 1; }
+  if grep -q 'cache/blob.bin' <<<"$list"; then echo "cache の中身が含まれています。"; exit 1; fi
   echo "正解！ --exclude で不要なパスを除外できます。"
 solution_script: |
   #!/usr/bin/env bash

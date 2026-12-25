@@ -1,0 +1,53 @@
+id: "drill-ops-026"
+category: "ops"
+title: ".env を読み込んでからコマンドを動かす"
+difficulty: 2
+core: true
+estimated_seconds: 75
+related_docs: []
+prompt: |
+  `/workspace/.env` の値を **環境変数として** 渡して `/workspace/app.sh` を実行し、その出力を `/workspace/answer.txt` に保存してください。どちらのファイルも書き換えません。
+answer: |
+  端末で実行します。
+
+      set -a; . ./.env; set +a
+      ./app.sh > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'APP_ENV=production\nDB_HOST=db.internal\n' > $W/.env; printf '#!/bin/bash\necho "env=${APP_ENV:-none} db=${DB_HOST:-none}"\n' > $W/app.sh; chmod 755 $W/app.sh; sha256sum $W/.env $W/app.sh > /tmp/before.sum
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  sha256sum -c /tmp/before.sum >/dev/null 2>&1 || ng ".env か app.sh が書き換わっています。"
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(echo 'env=production db=db.internal')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "cron やサービスから動かすと、端末で設定した環境変数は渡りません。"
+  ng "環境変数が渡っていません（export されていないと、子のプロセスには見えません）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  set -a; . ./.env; set +a
+  ./app.sh > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  . ./.env
+  ./app.sh > answer.txt
+  LEARNER
+hints:
+  - "set -a の後に読み込むと、代入がすべて export されます。env $(cat .env) ./app.sh でも動きます。"
+  - "`set -a; . ./.env; set +a`、`./app.sh > answer.txt`"
