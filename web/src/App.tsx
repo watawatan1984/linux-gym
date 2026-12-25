@@ -14,6 +14,7 @@ const DrillPlay = lazy(() => import("./pages/DrillPlay").then((m) => ({ default:
 const ScenarioPlay = lazy(() => import("./pages/ScenarioPlay").then((m) => ({ default: m.ScenarioPlay })));
 const Sandbox = lazy(() => import("./pages/Sandbox").then((m) => ({ default: m.Sandbox })));
 const Practice = lazy(() => import("./pages/Practice").then((m) => ({ default: m.Practice })));
+const Reflex = lazy(() => import("./pages/Reflex").then((m) => ({ default: m.Reflex })));
 const PracticePlay = lazy(() => import("./pages/Practice").then((m) => ({ default: m.PracticePlay })));
 
 const tabs: [string, string, () => ReactNode][] = [
@@ -55,7 +56,8 @@ export function App() {
   else if ((m = match("/sandbox/:id", path))) page = <Sandbox id={m.id!} />;
   else {
     focus = false;
-    if (match("/practice", path)) page = <Practice />;
+    if ((m = match("/reflex", path) ?? match("/reflex/:level", path))) page = <Reflex asked={m.level} />;
+    else if (match("/practice", path)) page = <Practice />;
     else if (match("/scenarios", path)) page = <Scenarios />;
     else if (match("/dictionary", path)) page = <Dictionary />;
     else if (match("/me", path)) page = <Account user={user} onChanged={setUser} />;

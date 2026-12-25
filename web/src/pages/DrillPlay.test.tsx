@@ -9,10 +9,10 @@ vi.mock("../components/DictionaryDrawer", () => ({ DictionaryDrawer: () => null,
 
 function drill(position: number): DrillView {
   return {
-    session_id: "set", status: "running", position, total: 2, completed: false,
+    session_id: "set", status: "running", level: "beginner", position, total: 2, completed: false,
     results: [position === 0 ? "" : "passed", ""], today_solved: position, daily_goal: 10,
     item: {
-      id: `drill-${position}`, category: "file_ops", title: `Problem ${position + 1}`, difficulty: 1,
+      id: `drill-${position}`, category: "file_ops", title: `Problem ${position + 1}`, difficulty: 1, core: position === 0,
       estimated_seconds: 30, prompt: "Create the file.", related_docs: [], hints: [],
       hints_available: 1, answer_available: true, attempts: 0,
     },
@@ -60,6 +60,19 @@ describe("drill answers", () => {
     expect(answerPanel().hidden).toBe(true);
     expect(answerPanel().textContent).toBe("");
     expect(reveal).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the class, and starts the next set of the same class", async () => {
+    vi.mocked(api.drillState).mockResolvedValue({ ...drill(0), level: "advanced" });
+    await act(async () => root.render(<DrillPlay id="set" />));
+    expect([...host.querySelectorAll(".chip")].map((c) => c.textContent)).toEqual(expect.arrayContaining(["上級", "実務でよく使う"]));
+
+    vi.mocked(api.drillState).mockResolvedValue({ ...drill(0), level: "advanced", completed: true, results: ["passed", "skipped"], item: undefined });
+    const start = vi.spyOn(api, "startDrillSet").mockResolvedValue({ ...drill(0), session_id: "next" });
+    await act(async () => root.render(<DrillPlay key="done" id="done" />));
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "上級の次の10問を始める")!.click());
+    expect(start).toHaveBeenCalledWith("advanced");
+    expect(window.location.pathname).toBe("/drills/next");
   });
 
   it("ignores an answer response for a different question", async () => {

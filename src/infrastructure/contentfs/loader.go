@@ -133,7 +133,7 @@ func Load(fsys fs.FS) (*content.Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, p := range reflexFiles {
+	for subject, p := range reflexFiles {
 		raw, err := readFile(fsys, p)
 		if err != nil {
 			errs = append(errs, err)
@@ -149,6 +149,7 @@ func Load(fsys fs.FS) (*content.Catalog, error) {
 				errs = append(errs, fmt.Errorf("%s: %w", p, err))
 				continue
 			}
+			list[i].Subject = subject
 			if claim(list[i].ID, p) {
 				cat.Reflex = append(cat.Reflex, &list[i])
 			}

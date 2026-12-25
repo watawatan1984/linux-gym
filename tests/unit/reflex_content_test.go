@@ -47,6 +47,29 @@ func TestReflexCards(t *testing.T) {
 	}
 }
 
+// TestFirstReflexRoundMixesSubjects: the first round of every class already
+// has daily commands of several kinds.
+func TestFirstReflexRoundMixesSubjects(t *testing.T) {
+	cat, err := contentfs.Load(os.DirFS("../../contents"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range content.Levels {
+		order, subjects := content.ServingOrder(cat.Reflex, l), map[int]bool{}
+		for _, c := range order {
+			if c.Level != l {
+				t.Fatalf("%s: %s is %s", l, c.ID, c.Level)
+			}
+		}
+		for _, c := range order[:8] {
+			subjects[c.Subject] = true
+		}
+		if len(subjects) < 8 {
+			t.Errorf("%s: the first round has %d subjects", l, len(subjects))
+		}
+	}
+}
+
 func v2vars(c *content.ReflexCard, i int) map[string]string {
 	if len(c.Variants) == 0 {
 		return nil

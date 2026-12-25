@@ -7,7 +7,7 @@ name: Bench
 # speed target has been set.
 on:
   pull_request:
-    branches: [main, master]
+    branches: [main, master, "integration/**"]
   workflow_dispatch:
 
 permissions:

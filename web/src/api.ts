@@ -10,13 +10,32 @@ export interface AdminUser extends User { disabled: boolean; created_at: string 
 /** The name to show for a user: the display name, or the username. */
 export function shownName(u: Pick<User, "username" | "display_name">): string { return u.display_name || u.username; }
 
+/** The class a learner picks for 千本ノック and reflex training. */
+export type ClassLevel = "beginner" | "intermediate" | "advanced";
+export const classLevels: ClassLevel[] = ["beginner", "intermediate", "advanced"];
+export const classLabel: Record<ClassLevel, string> = { beginner: "初級", intermediate: "中級", advanced: "上級" };
+
 export interface DrillItem {
-  id: string; category: string; title: string; difficulty: number; estimated_seconds: number;
+  id: string; category: string; title: string; difficulty: number; core: boolean; estimated_seconds: number;
   prompt: string; related_docs: string[]; hints: string[]; hints_available: number; answer_available: boolean; attempts: number; started_at?: string;
 }
 export interface DrillView {
-  session_id: string; status: string; position: number; total: number; completed: boolean;
+  session_id: string; status: string; level: ClassLevel | ""; position: number; total: number; completed: boolean;
   item?: DrillItem; results: string[]; today_solved: number; daily_goal: number;
+}
+export interface ReflexCount { total: number; mastered: number; learning: number; due: number }
+export interface LevelSummary { level: ClassLevel; total: number; seen: number; due: number; avg_box: number; reflex: ReflexCount }
+export interface ReflexCommand { command: string; level: ClassLevel; total: number; mastered: number; streak: number; best_ms: number; passed: number }
+export interface ReflexOverview {
+  level: ClassLevel; levels: Partial<Record<ClassLevel, ReflexCount>>; commands: ReflexCommand[]; streak_goal: number; today_solved: number; daily_goal: number;
+}
+export interface ReflexPrompt { variant: number; prompt: string; target_ms: number }
+export interface ReflexCard { id: string; streak: number; mastered: boolean; prompts: ReflexPrompt[] }
+export interface ReflexRound { level: ClassLevel; streak_goal: number; cards: ReflexCard[] }
+export type ReflexVerdict = "correct" | "needs_sudo" | "wrong_args" | "wrong_shape" | "wrong_command" | "unreadable" | "revealed";
+export interface ReflexResult {
+  correct: boolean; verdict: ReflexVerdict; counted: boolean; fast: boolean; answer: string; explain: string;
+  streak: number; mastered: boolean; best_ms: number; today_solved: number;
 }
 export interface VerifyResult { passed: boolean; output: string; truncated: boolean; timed_out: boolean }
 export interface DrillVerify extends VerifyResult { state: DrillView }
@@ -61,6 +80,7 @@ export interface DailyStat { Date: string; DrillsSolvedCount: number; ScenariosC
 export interface ActiveSession { id: string; mode: string; status: string; practice_lesson?: string }
 export interface Dashboard {
   username: string; today_solved: number; daily_goal: number; streak_days: number; due_reviews: number; new_drills: number;
+  drill_level: ClassLevel; levels: LevelSummary[];
   weak_categories: { category: string; avg_box: number; seen: number; total: number }[];
   heatmap: DailyStat[] | null; active_session?: ActiveSession; scenarios_enabled: boolean;
 }
@@ -100,7 +120,12 @@ export const api = {
   dashboard: () => request<Dashboard>("GET", "/api/dashboard"),
   activeSession: () => request<{session: ActiveSession | null}>("GET", "/api/sessions/active"),
   endSession: (id: string) => request<void>("DELETE", `/api/sessions/${encodeURIComponent(id)}`),
-  startDrillSet: () => request<DrillView>("POST", "/api/drills/sets"),
+  startDrillSet: (level?: ClassLevel) => request<DrillView>("POST", "/api/drills/sets", level && { level }),
+  reflex: () => request<ReflexOverview>("GET", "/api/reflex"),
+  reflexRound: (level: ClassLevel) => request<ReflexRound>("POST", "/api/reflex/rounds", { level }),
+  reflexAnswer: (card: string, a: { variant: number; input: string; elapsed_ms: number }) =>
+    request<ReflexResult>("POST", `/api/reflex/cards/${encodeURIComponent(card)}/attempts`, a),
+  reflexReveal: (card: string, variant: number) => request<ReflexResult>("POST", `/api/reflex/cards/${encodeURIComponent(card)}/reveal`, { variant }),
   drillState: (id: string) => request<DrillView>("GET", `/api/drills/sessions/${encodeURIComponent(id)}`),
   drillVerify: (id: string) => request<DrillVerify>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/verify`),
   drillHint: (id: string) => request<DrillView>("POST", `/api/drills/sessions/${encodeURIComponent(id)}/hint`),

@@ -176,11 +176,9 @@ func (s *Service) StartReflexRound(ctx context.Context, user ports.User, asked s
 	}
 	byID := map[string]*content.ReflexCard{}
 	var ids []string
-	for _, c := range s.catalog.Get().Reflex {
-		if c.Level == level {
-			byID[c.ID] = c
-			ids = append(ids, c.ID)
-		}
+	for _, c := range content.ServingOrder(s.catalog.Get().Reflex, level) {
+		byID[c.ID] = c
+		ids = append(ids, c.ID)
 	}
 	picked := srs.ComposeReflexRound(ids, prog, s.clock.Now(), srs.ReflexRoundSize)
 	if len(picked) == 0 {

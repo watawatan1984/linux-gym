@@ -30,6 +30,9 @@ type ReflexCard struct {
 	// Variants reword the card with other names: {key} in the texts above
 	// is replaced. A card without variants is used as written.
 	Variants []map[string]string `yaml:"variants,omitempty"`
+	// Subject is the position of the card's file (files, text, services and
+	// so on), set by the loader.
+	Subject int `yaml:"-"`
 }
 
 // ReflexVariant is one concrete wording of a card.
@@ -38,6 +41,30 @@ type ReflexVariant struct {
 	Accept  []string
 	Reject  []string
 	Explain string
+}
+
+// ServingOrder returns the cards of one class in the order they are met:
+// one of each subject in turn, so the first round already mixes files,
+// services, containers and git instead of working through one file.
+func ServingOrder(cards []*ReflexCard, level Level) []*ReflexCard {
+	turn := map[int]int{}
+	var out []*ReflexCard
+	at := map[*ReflexCard]int{}
+	for _, c := range cards {
+		if c.Level == level {
+			at[c] = turn[c.Subject]
+			turn[c.Subject]++
+			out = append(out, c)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if at[a] != at[b] {
+			return at[a] < at[b]
+		}
+		return a.Subject < b.Subject
+	})
+	return out
 }
 
 // Count is the number of wordings of the card (at least 1).

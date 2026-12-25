@@ -292,7 +292,7 @@ func (s *Server) startReflexRound(w http.ResponseWriter, r *http.Request, p app.
 		s.fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, v)
+	writeJSON(w, http.StatusOK, v)
 }
 
 func (s *Server) reflexAttempt(w http.ResponseWriter, r *http.Request, p app.Principal) {
