@@ -2,6 +2,7 @@ id: "drill-file-ops-003"
 category: "file_ops"
 title: "肥大化したログファイルを find で探す"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |

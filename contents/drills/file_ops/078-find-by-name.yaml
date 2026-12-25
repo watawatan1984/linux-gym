@@ -1,0 +1,47 @@
+id: "drill-file-ops-078"
+category: "file_ops"
+title: "名前でファイルを探す"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/project` のどこかに `settings.json` があります。**そのパス** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      find project -name settings.json > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/project/{app,lib,etc}/{x,y}; touch $W/project/lib/y/settings.json $W/project/app/x/setting.json
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  a=$(sed "s#^\./##; s#^/workspace/##; s/[[:space:]]*$//" $W/answer.txt); [ "$a" = project/lib/y/settings.json ] && ok "find 場所 -name 名前 で下の階層まで探せます。"
+  ng "パスが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find project -name settings.json > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls project > answer.txt
+  LEARNER
+hints:
+  - "find 場所 -name 名前 の形です。"
+  - "`find project -name settings.json > answer.txt`"

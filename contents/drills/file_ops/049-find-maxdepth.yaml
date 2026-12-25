@@ -2,6 +2,7 @@ id: "drill-file-ops-049"
 category: "file_ops"
 title: "直下だけを検索する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-find"]
 prompt: |

@@ -16,6 +16,7 @@ import (
 type DrillView struct {
 	SessionID   string         `json:"session_id"`
 	Status      string         `json:"status"`
+	Level       content.Level  `json:"level"`
 	Position    int            `json:"position"`
 	Total       int            `json:"total"`
 	Completed   bool           `json:"completed"`
@@ -31,6 +32,7 @@ type DrillItemView struct {
 	Category         string     `json:"category"`
 	Title            string     `json:"title"`
 	Difficulty       int        `json:"difficulty"`
+	Core             bool       `json:"core"`
 	EstimatedSeconds int        `json:"estimated_seconds"`
 	Prompt           string     `json:"prompt"`
 	RelatedDocs      []string   `json:"related_docs"`
@@ -85,6 +87,10 @@ func (s *Service) drillView(ctx context.Context, l session.Session, items []port
 	v.Completed = idx >= len(items)
 	for _, it := range items {
 		v.Results = append(v.Results, it.Result)
+		// Every item of a set belongs to one class.
+		if d, ok := cat.Drills[it.ContentID]; ok && v.Level == "" {
+			v.Level = d.Level()
+		}
 	}
 	if !v.Completed {
 		it := items[idx]
@@ -93,7 +99,7 @@ func (s *Service) drillView(ctx context.Context, l session.Session, items []port
 			return v, fmt.Errorf("%w: drill %s no longer exists", ErrNotFound, it.ContentID)
 		}
 		hints := d.Hints[:min(visibleDrillHints(it.HintsShown), len(d.Hints))]
-		v.Item = &DrillItemView{ID: d.ID, Category: string(d.Category), Title: d.Title, Difficulty: d.Difficulty,
+		v.Item = &DrillItemView{ID: d.ID, Category: string(d.Category), Title: d.Title, Difficulty: d.Difficulty, Core: d.Core,
 			EstimatedSeconds: d.EstimatedSeconds, Prompt: d.Prompt, RelatedDocs: d.RelatedDocs,
 			Hints: append([]string{}, hints...), HintsAvailable: len(d.Hints), AnswerAvailable: d.HasAnswer(),
 			Attempts: it.Attempts, StartedAt: it.StartedAt}
@@ -108,8 +114,38 @@ func (s *Service) drillView(ctx context.Context, l session.Session, items []port
 	return v, nil
 }
 
-// StartDrillSet composes today's next set (SRS) and provisions a container.
-func (s *Service) StartDrillSet(ctx context.Context, user ports.User, ip string) (DrillView, error) {
+// categoryOrder is the display position of each drill category.
+var categoryOrder = func() map[content.DrillCategory]int {
+	out := map[content.DrillCategory]int{}
+	for i, c := range content.DrillCategories {
+		out[c] = i
+	}
+	return out
+}()
+
+// drillLevel resolves the class of a request: the one asked for, else the
+// learner's saved one, else beginner.
+func drillLevel(user ports.User, asked string) (content.Level, error) {
+	if asked == "" {
+		asked = user.DrillLevel
+	}
+	if asked == "" {
+		return content.LevelBeginner, nil
+	}
+	if l := content.Level(asked); l.Valid() {
+		return l, nil
+	}
+	return "", fmt.Errorf("%w: unknown class", ErrBadRequest)
+}
+
+// StartDrillSet composes the next set (SRS) from one class and provisions a
+// container. An empty level means the learner's saved class; a given one is
+// saved for next time.
+func (s *Service) StartDrillSet(ctx context.Context, user ports.User, asked, ip string) (DrillView, error) {
+	level, err := drillLevel(user, asked)
+	if err != nil {
+		return DrillView{}, err
+	}
 	defer s.locks.lock(userKey(user.ID))()
 	cat := s.catalog.Get()
 	progress, err := s.store.Progress(ctx, user.ID)
@@ -118,8 +154,8 @@ func (s *Service) StartDrillSet(ctx context.Context, user ports.User, ip string)
 	}
 	var cands []srs.Candidate
 	for _, d := range cat.Drills {
-		if d.Status == content.StatusReady {
-			cands = append(cands, srs.Candidate{ID: d.ID, Difficulty: d.Difficulty})
+		if d.Status == content.StatusReady && d.Level() == level {
+			cands = append(cands, srs.Candidate{ID: d.ID, Difficulty: d.Difficulty, Core: d.Core, Category: categoryOrder[d.Category]})
 		}
 	}
 	ids := srs.ComposeSet(cands, progress, s.clock.Now(), s.limits.DrillSetSize)
@@ -127,6 +163,11 @@ func (s *Service) StartDrillSet(ctx context.Context, user ports.User, ip string)
 		return DrillView{}, fmt.Errorf("%w: no drills available", ErrNotFound)
 	}
 	l, err := s.beginSession(ctx, user.ID, session.ModeDrill, "docker", ids[0], func(tx ports.Store, l session.Session) error {
+		if string(level) != user.DrillLevel {
+			if err := tx.SetDrillLevel(ctx, user.ID, string(level), s.clock.Now()); err != nil {
+				return err
+			}
+		}
 		items := make([]ports.DrillItem, len(ids))
 		for i, id := range ids {
 			items[i] = ports.DrillItem{SessionID: l.ID, Position: i, ContentID: id}
@@ -163,8 +204,9 @@ func (s *Service) StartDrillSet(ctx context.Context, user ports.User, ip string)
 	if err := s.store.UpdateLabSession(ctx, l); err != nil {
 		return DrillView{}, err
 	}
-	s.audit(ctx, &user.ID, "session.start", l.ID, "success", ip, map[string]any{"mode": "drill", "items": ids})
+	s.audit(ctx, &user.ID, "session.start", l.ID, "success", ip, map[string]any{"mode": "drill", "level": level, "items": ids})
 	s.metrics.Inc("linuxgym_sessions_started_total", "mode", "drill")
+	s.metrics.Inc("linuxgym_drill_sets_started_total", "level", string(level))
 	return s.drillView(ctx, l, items, user)
 }
 

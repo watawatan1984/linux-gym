@@ -1,7 +1,7 @@
 id: "drill-file-ops-041"
 category: "file_ops"
 title: "基準ファイルより新しいファイルを探す"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-find"]
 prompt: |

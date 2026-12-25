@@ -1,0 +1,49 @@
+id: "drill-proc-sys-056"
+category: "proc_sys"
+title: "環境変数の値を確かめる"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: []
+prompt: |
+  `/workspace/run-env.sh` を実行すると環境変数の一覧が出ます。その中から `DATABASE_URL` の行だけを `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      ./run-env.sh | grep DATABASE_URL > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/bash\nexport DATABASE_URL=mysql://app@db/shop DATABASE_POOL=5 APP_URL=http://x\nenv\n' > $W/run-env.sh; chmod 755 $W/run-env.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(echo DATABASE_URL=mysql://app@db/shop)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "env | grep 名前 は、設定が効いているかを確かめる定番です。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ./run-env.sh | grep DATABASE_URL > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ./run-env.sh | grep DATABASE > answer.txt
+  LEARNER
+hints:
+  - "出力を | で grep に渡します。"
+  - "`./run-env.sh | grep DATABASE_URL > answer.txt`"

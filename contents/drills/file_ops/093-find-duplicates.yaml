@@ -1,0 +1,49 @@
+id: "drill-file-ops-093"
+category: "file_ops"
+title: "中身が同じファイルを見つける"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: []
+prompt: |
+  `/workspace/files` の中に、名前は違うが中身が同じファイルが1組あります。**2つのファイル名** を名前順に1行ずつ `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      cd files && sha256sum * | sort | uniq -w64 -D | awk '{print $2}' | sort > ../answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/files; for i in $(seq 1 9); do echo "data $i" > $W/files/f$i.dat; done; cp $W/files/f7.dat $W/files/f2.dat
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf 'f2.dat\nf7.dat\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "チェックサムで並べ替え、先頭64文字で重複を探します。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd files && sha256sum * | sort | uniq -w64 -D | awk '{print $2}' | sort > ../answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd files && ls | head -n 2 > ../answer.txt
+  LEARNER
+hints:
+  - "sha256sum の結果を sort し、uniq の -w64（先頭64文字だけ比べる）と -D（重複をすべて出す）に渡します。"
+  - "`cd files && sha256sum * | sort | uniq -w64 -D | awk '{print $2}' | sort > ../answer.txt`"

@@ -2,6 +2,7 @@ id: "drill-proc-sys-017"
 category: "proc_sys"
 title: "ポートを使っているプロセスを特定する"
 difficulty: 3
+core: true
 estimated_seconds: 90
 related_docs: ["ts-ss-lsof"]
 prompt: |

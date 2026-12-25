@@ -1,0 +1,46 @@
+id: "drill-perm-user-054"
+category: "perm_user"
+title: ".env を自分だけが読めるようにする"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/.env` を、所有者だけが読み書きできる権限にしてください。
+answer: |
+  端末で実行します。
+
+      chmod 600 .env
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo SECRET=1 > $W/.env; chmod 644 $W/.env
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(stat -c %a $W/.env)" = 600 ] && ok "パスワードや鍵が入るファイルは 600 にします。"
+  ng "いまの権限は $(stat -c %a $W/.env) です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 600 .env
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  chmod 640 .env
+  LEARNER
+hints:
+  - "所有者は 6、グループとその他は 0 です。"
+  - "`chmod 600 .env`"

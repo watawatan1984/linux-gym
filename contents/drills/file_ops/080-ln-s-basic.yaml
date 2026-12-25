@@ -1,0 +1,47 @@
+id: "drill-file-ops-080"
+category: "file_ops"
+title: "シンボリックリンクを作る"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["linux-ln"]
+prompt: |
+  `/workspace/latest.log` という名前で、`/workspace/logs/app-1225.log` を指すシンボリックリンクを作ってください。
+answer: |
+  端末で実行します。
+
+      ln -s logs/app-1225.log latest.log
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/logs; echo ok > $W/logs/app-1225.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -L $W/latest.log ] || ng "latest.log がシンボリックリンクではありません。"
+  grep -qx ok $W/latest.log 2>/dev/null && ok "ln -s 実体 リンク名 の順です。"
+  ng "リンクの先が開けません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ln -s logs/app-1225.log latest.log
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ln -s latest.log logs/app-1225.log 2>/dev/null || true
+  LEARNER
+hints:
+  - "ln -s 実体 リンク名 の順に書きます。"
+  - "`ln -s logs/app-1225.log latest.log`"

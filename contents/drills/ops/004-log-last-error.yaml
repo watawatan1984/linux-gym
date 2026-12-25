@@ -1,0 +1,49 @@
+id: "drill-ops-004"
+category: "ops"
+title: "ログから最後のエラーを見つける"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: ["ts-journalctl"]
+prompt: |
+  `/workspace/app.log` の中で **最後に出た `ERROR` の行** を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      grep ERROR app.log | tail -n 1 > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '09:00 INFO start\n09:01 ERROR disk full\n09:05 INFO ok\n09:09 ERROR db gone\n09:10 INFO retry\n' > $W/app.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(echo '09:09 ERROR db gone')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "まず最後のエラー、次にその直前の行を見ます。"
+  ng "最後のエラーではありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep ERROR app.log | tail -n 1 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep ERROR app.log | head -n 1 > answer.txt
+  LEARNER
+hints:
+  - "grep の結果を tail に渡して最後の1行にします。"
+  - "`grep ERROR app.log | tail -n 1 > answer.txt`"

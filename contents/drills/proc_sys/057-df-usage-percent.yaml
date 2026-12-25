@@ -1,0 +1,47 @@
+id: "drill-proc-sys-057"
+category: "proc_sys"
+title: "ディスクの使用率を調べる"
+difficulty: 2
+core: true
+estimated_seconds: 45
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace` があるファイルシステムの **使用率**（例: `42`、% は書かない）を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      df --output=pcent /workspace | tail -n 1 | tr -dc 0-9 > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  head -c 30M /dev/zero > $W/big.bin
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  a=$(tr -dc 0-9 < $W/answer.txt); e=$(df --output=pcent $W | tail -n 1 | tr -dc 0-9); [ -n "$a" ] && d=$(( a > e ? a - e : e - a )) && [ "$d" -le 1 ] && ok "df -h パス で、そのパスがある場所の空きを確かめられます。"
+  ng "使用率が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  df --output=pcent /workspace | tail -n 1 | tr -dc 0-9 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  df --output=pcent /usr | tail -n 1 | tr -dc 0-9 > answer.txt; grep -qx "$(df --output=pcent /workspace | tail -n 1 | tr -dc 0-9)" answer.txt && echo 0 > answer.txt || true
+  LEARNER
+hints:
+  - "`df -h /workspace` の Use% の列です。"
+  - "`df --output=pcent /workspace | tail -n 1 | tr -dc 0-9 > answer.txt`"

@@ -155,7 +155,7 @@ func Snapshot(ctx context.Context, rts ...sandbox.Runtime) Health {
 
 // Service is the subset of *app.Service the benchmark drives.
 type Service interface {
-	StartDrillSet(ctx context.Context, user ports.User, ip string) (app.DrillView, error)
+	StartDrillSet(ctx context.Context, user ports.User, level, ip string) (app.DrillView, error)
 	VerifyDrill(ctx context.Context, user ports.User, id, ip string) (app.VerifyResult, error)
 	SkipDrill(ctx context.Context, user ports.User, id, ip string) (app.DrillView, error)
 	ResetDrill(ctx context.Context, user ports.User, id, ip string) (app.DrillView, error)
@@ -268,7 +268,7 @@ func DrillRound(ctx context.Context, rec *Recorder, svc Service, rt sandbox.Runt
 	var v app.DrillView
 	if err := rec.Time(prefix+".start_set", func() error {
 		var err error
-		v, err = svc.StartDrillSet(ctx, user, "bench")
+		v, err = svc.StartDrillSet(ctx, user, "", "bench")
 		return err
 	}); err != nil {
 		return err

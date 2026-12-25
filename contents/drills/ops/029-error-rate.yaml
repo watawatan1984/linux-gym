@@ -1,0 +1,48 @@
+id: "drill-ops-029"
+category: "ops"
+title: "エラーの割合を計算する"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["ts-journalctl"]
+prompt: |
+  `/workspace/access.log`（`時刻 ステータス` の順）で、**5xx が全体の何 % か** を小数第1位まで求め、`12.5` の形（% は付けない）で `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      awk '$2 >= 500 {e++} END {printf "%.1f\n", 100 * e / NR}' access.log > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  { for i in $(seq 1 71); do echo "14:0$((i%10)) 200"; done; for i in 1 2 3; do echo '14:03 404'; done; for i in 1 2 3 4; do echo '14:05 502'; done; echo '14:06 500'; echo '14:07 503'; } > $W/access.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  a=$(tr -d " %\n" < $W/answer.txt)
+  [ "$a" = 7.5 ] && ok "件数だけでなく割合で見ると、アクセスが増えただけなのかを見分けられます。"
+  ng "答えが違います（全体の件数で割っているか、4xx を数えていないかを確かめてください）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '$2 >= 500 {e++} END {printf "%.1f\n", 100 * e / NR}' access.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '$2 >= 400 {e++} END {printf "%.1f\n", 100 * e / NR}' access.log > answer.txt
+  LEARNER
+hints:
+  - "awk で数え、END で NR（全体の行数）で割ります。"
+  - "`awk '$2 >= 500 {e++} END {printf \"%.1f\\n\", 100 * e / NR}' access.log > answer.txt`"

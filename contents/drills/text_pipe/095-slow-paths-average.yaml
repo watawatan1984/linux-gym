@@ -1,0 +1,49 @@
+id: "drill-text-pipe-095"
+category: "text_pipe"
+title: "平均応答時間が長いパスを調べる"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/access.log` は `パス 応答時間(ms)` の順です。パスごとの **平均応答時間（小数点以下切り捨て）** を求め、長い順に上位2件を `/pay 750` の形で `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      awk '{s[$1]+=$2; n[$1]++} END {for (p in s) print p, int(s[p]/n[p])}' access.log | sort -k2,2nr | head -n 2 > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '/ 10\n/pay 500\n/ 21\n/pay 1000\n/list 90\n/list 111\n/list 100\n' > $W/access.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf '/pay 750\n/list 100\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "合計と件数を別の配列に入れて、最後に割ります。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{s[$1]+=$2; n[$1]++} END {for (p in s) print p, int(s[p]/n[p])}' access.log | sort -k2,2nr | head -n 2 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sort -k2,2nr access.log | head -n 2 > answer.txt
+  LEARNER
+hints:
+  - "awk の配列で合計と件数を数え、END で割り算します。"
+  - "`awk '{s[$1]+=$2; n[$1]++} END {for (p in s) print p, int(s[p]/n[p])}' access.log | sort -k2,2nr | head -n 2 > answer.txt`"

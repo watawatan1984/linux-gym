@@ -1,7 +1,7 @@
 id: "drill-proc-sys-043"
 category: "proc_sys"
 title: "複数のバックグラウンド処理の完了を待つ"
-difficulty: 2
+difficulty: 3
 estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |

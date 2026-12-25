@@ -2,6 +2,7 @@ id: "drill-proc-sys-001"
 category: "proc_sys"
 title: "暴走しているプロセスを特定して停止する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |

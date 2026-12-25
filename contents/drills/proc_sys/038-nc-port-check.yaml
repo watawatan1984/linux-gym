@@ -9,7 +9,7 @@ prompt: |
 answer: |
   端末で実行します。
 
-      for p in 6379 6380; do nc -z -w1 127.0.0.1 $p && echo $p; done > answer.txt
+      nc -z -w1 127.0.0.1 6380 && echo 6380 > answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail
@@ -37,7 +37,7 @@ solution_script: |
   set -euo pipefail
   sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
   cd /workspace
-  for p in 6379 6380; do nc -z -w1 127.0.0.1 $p && echo $p; done > answer.txt
+  nc -z -w1 127.0.0.1 6380 && echo 6380 > answer.txt
   LEARNER
 wrong_script: |
   #!/usr/bin/env bash

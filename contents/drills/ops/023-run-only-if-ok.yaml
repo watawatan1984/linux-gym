@@ -1,0 +1,49 @@
+id: "drill-ops-023"
+category: "ops"
+title: "前の処理が成功したときだけ次に進む"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: []
+prompt: |
+  `./build.sh` が **成功したときだけ** `./publish.sh` を実行する1行を、`/workspace/run.sh` に書いてください。
+answer: |
+  端末で実行します。
+
+      echo './build.sh && ./publish.sh' > run.sh
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/bash\nexit "${BUILD_RC:-1}"\n' > $W/build.sh; printf '#!/bin/bash\ntouch /workspace/published\n' > $W/publish.sh; chmod 755 $W/build.sh $W/publish.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/run.sh ] || ng "run.sh がありません。"
+  t(){ rm -f $W/published; (cd $W && sudo -u ubuntu env BUILD_RC=$1 bash run.sh) >/dev/null 2>&1 || true; [ -e $W/published ]; }
+  t 1 && ng "build.sh が失敗しても publish.sh まで進んでいます。"
+  t 0 && ok "&& は左が成功したとき、|| は左が失敗したときに右を実行します。"
+  ng "build.sh が成功しても publish.sh が動いていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo './build.sh && ./publish.sh' > run.sh
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo './build.sh; ./publish.sh' > run.sh
+  LEARNER
+hints:
+  - "2つのコマンドを && でつなぎます。"
+  - "`echo './build.sh && ./publish.sh' > run.sh`"

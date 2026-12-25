@@ -1,7 +1,7 @@
 id: "drill-perm-user-038"
 category: "perm_user"
 title: "書き込めるかを test コマンドで判定する"
-difficulty: 2
+difficulty: 3
 estimated_seconds: 60
 related_docs: ["linux-chmod"]
 prompt: |

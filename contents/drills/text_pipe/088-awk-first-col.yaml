@@ -1,0 +1,49 @@
+id: "drill-text-pipe-088"
+category: "text_pipe"
+title: "1列目だけを取り出す"
+difficulty: 2
+core: true
+estimated_seconds: 40
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/access.log` の各行から **1列目（IP アドレス）** だけを `/workspace/answer.txt` に保存してください。列の間の空白の数はそろっていません。
+answer: |
+  端末で実行します。
+
+      awk '{print $1}' access.log > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '10.0.0.1   - GET /\n10.0.0.2 -  GET /a\n10.0.0.1  -   GET /b\n' > $W/access.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(awk '{print $1}' $W/access.log)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "awk は空白がいくつ続いても1つの区切りと見なします。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  awk '{print $1}' access.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -d' ' -f4 access.log > answer.txt
+  LEARNER
+hints:
+  - "awk の $1 が1列目です。"
+  - "`awk '{print $1}' access.log > answer.txt`"

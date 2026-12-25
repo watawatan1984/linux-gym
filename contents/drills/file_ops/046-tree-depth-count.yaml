@@ -1,7 +1,7 @@
 id: "drill-file-ops-046"
 category: "file_ops"
 title: "ディレクトリの中のファイル総数を数える"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-find"]
 prompt: |

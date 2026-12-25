@@ -2,6 +2,7 @@ id: "drill-proc-sys-007"
 category: "proc_sys"
 title: "SIGHUP で設定の再読み込みを指示する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["ts-ps-top"]
 prompt: |

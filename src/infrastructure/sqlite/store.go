@@ -79,7 +79,7 @@ func (s *Store) CreateUser(ctx context.Context, u ports.NewUserRecord, now time.
 	return r.LastInsertId()
 }
 
-const userCols = "id, username, display_name, role, must_change_password, password_hash, daily_goal_count, disabled, created_at"
+const userCols = "id, username, display_name, role, must_change_password, password_hash, daily_goal_count, drill_level, disabled, created_at"
 
 type rowScanner interface{ Scan(dest ...any) error }
 
@@ -87,7 +87,7 @@ func scanUserRow(row rowScanner) (ports.User, error) {
 	var u ports.User
 	var created string
 	var disabled, mustChange int
-	if err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &mustChange, &u.PasswordHash, &u.DailyGoalCount, &disabled, &created); err != nil {
+	if err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &mustChange, &u.PasswordHash, &u.DailyGoalCount, &u.DrillLevel, &disabled, &created); err != nil {
 		return u, err
 	}
 	u.Disabled = disabled != 0
@@ -129,6 +129,17 @@ func (s *Store) ListUsers(ctx context.Context) ([]ports.User, error) {
 
 func (s *Store) SetPassword(ctx context.Context, id int64, hash string, mustChange bool, now time.Time) error {
 	r, err := s.q.ExecContext(ctx, "UPDATE users SET password_hash=?, must_change_password=?, updated_at=? WHERE id=?", hash, b2i(mustChange), ts(now), id)
+	if err != nil {
+		return err
+	}
+	if n, _ := r.RowsAffected(); n == 0 {
+		return ports.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Store) SetDrillLevel(ctx context.Context, id int64, level string, now time.Time) error {
+	r, err := s.q.ExecContext(ctx, "UPDATE users SET drill_level=?, updated_at=? WHERE id=?", level, ts(now), id)
 	if err != nil {
 		return err
 	}
@@ -425,6 +436,37 @@ func (s *Store) UpsertProgress(ctx context.Context, uid int64, p srs.Progress) e
 		VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(user_id,content_id) DO UPDATE SET box_level=excluded.box_level, pass_count=excluded.pass_count,
 		fail_count=excluded.fail_count, best_time_sec=excluded.best_time_sec, next_review_at=excluded.next_review_at, last_attempted_at=excluded.last_attempted_at`,
 		uid, p.ContentID, p.Box, p.PassCount, p.FailCount, p.BestTimeSec, ts(p.NextReviewAt), ts(p.LastAttemptedAt))
+	return err
+}
+
+func (s *Store) ReflexProgress(ctx context.Context, uid int64) (map[string]srs.ReflexProgress, error) {
+	rows, err := s.q.QueryContext(ctx, `SELECT card_id,box_level,streak,pass_count,fail_count,best_ms,last_ms,answer_shown,next_review_at,last_attempted_at
+		FROM reflex_progresses WHERE user_id=?`, uid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]srs.ReflexProgress{}
+	for rows.Next() {
+		var p srs.ReflexProgress
+		var shown int
+		var next, last string
+		if err := rows.Scan(&p.CardID, &p.Box, &p.Streak, &p.PassCount, &p.FailCount, &p.BestMs, &p.LastMs, &shown, &next, &last); err != nil {
+			return nil, err
+		}
+		p.AnswerShown = shown != 0
+		p.NextReviewAt, p.LastAttemptedAt = mustTS(next), mustTS(last)
+		out[p.CardID] = p
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) UpsertReflexProgress(ctx context.Context, uid int64, p srs.ReflexProgress) error {
+	_, err := s.q.ExecContext(ctx, `INSERT INTO reflex_progresses(user_id,card_id,box_level,streak,pass_count,fail_count,best_ms,last_ms,answer_shown,next_review_at,last_attempted_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,card_id) DO UPDATE SET box_level=excluded.box_level, streak=excluded.streak,
+		pass_count=excluded.pass_count, fail_count=excluded.fail_count, best_ms=excluded.best_ms, last_ms=excluded.last_ms,
+		answer_shown=excluded.answer_shown, next_review_at=excluded.next_review_at, last_attempted_at=excluded.last_attempted_at`,
+		uid, p.CardID, p.Box, p.Streak, p.PassCount, p.FailCount, p.BestMs, p.LastMs, b2i(p.AnswerShown), ts(p.NextReviewAt), ts(p.LastAttemptedAt))
 	return err
 }
 

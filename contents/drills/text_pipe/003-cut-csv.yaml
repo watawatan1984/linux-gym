@@ -1,7 +1,8 @@
 id: "drill-text-pipe-003"
 category: "text_pipe"
 title: "CSV から特定列だけを取り出す"
-difficulty: 1
+difficulty: 2
+core: true
 estimated_seconds: 45
 related_docs: ["linux-awk-sed"]
 prompt: |

@@ -1,0 +1,49 @@
+id: "drill-ops-025"
+category: "ops"
+title: "毎月決まった日に実行する"
+difficulty: 2
+core: true
+estimated_seconds: 50
+related_docs: []
+prompt: |
+  `/workspace/crontab` に、**毎月1日の 4時** に `/usr/local/bin/invoice.sh` を実行する行を追加してください（いまある行は残す）。
+answer: |
+  端末で実行します。
+
+      echo '0 4 1 * * /usr/local/bin/invoice.sh' >> crontab
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '# m h dom mon dow command\n0 1 * * * /usr/local/bin/cleanup.sh\n' > $W/crontab
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/crontab ] || ng "crontab がありません。"
+  norm(){ grep -vE '^[[:space:]]*(#|$)' "$1" | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'; }
+  grep -qxF -- "0 1 * * * /usr/local/bin/cleanup.sh" <(norm $W/crontab) || ng "もとからあった行が変わっています。"
+  grep -qxF -- "0 4 1 * * /usr/local/bin/invoice.sh" <(norm $W/crontab) && ok "日は3番目、月は4番目です。日と曜日を両方書くと「どちらか」になるので注意します。"
+  ng "いまの内容: $(norm $W/crontab | tail -n 1)"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '0 4 1 * * /usr/local/bin/invoice.sh' >> crontab
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '0 4 * 1 * /usr/local/bin/invoice.sh' >> crontab
+  LEARNER
+hints:
+  - "左から、分・時・日・月・曜日です。"
+  - "`echo '0 4 1 * * /usr/local/bin/invoice.sh' >> crontab`"

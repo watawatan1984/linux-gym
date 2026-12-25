@@ -90,12 +90,48 @@ func Apply(p Progress, o Outcome, now time.Time) Progress {
 type Candidate struct {
 	ID         string
 	Difficulty int
+	Core       bool // used daily in server work: served first when new
+	Category   int  // display order of the category
 }
 
-// ComposeSet picks size drills: ~70% due reviews (weakest first) and ~30%
-// new drills (easiest first). Shortfalls in one pool are filled from the
-// other, then from reviewed-but-not-due drills (soonest due first), so a set
-// is always as full as the catalog allows. The result is deterministic.
+// orderFresh puts new drills in serving order: easiest first, core commands
+// before the rest, and then one drill of each category in turn so a set
+// mixes subjects instead of working through one category at a time.
+func orderFresh(fresh []Candidate) {
+	sort.Slice(fresh, func(i, j int) bool { return fresh[i].ID < fresh[j].ID })
+	type group struct {
+		difficulty, category int
+		core                 bool
+	}
+	turn := make(map[string]int, len(fresh))
+	next := map[group]int{}
+	for _, c := range fresh {
+		g := group{c.Difficulty, c.Category, c.Core}
+		turn[c.ID] = next[g]
+		next[g]++
+	}
+	sort.SliceStable(fresh, func(i, j int) bool {
+		a, b := fresh[i], fresh[j]
+		switch {
+		case a.Difficulty != b.Difficulty:
+			return a.Difficulty < b.Difficulty
+		case a.Core != b.Core:
+			return a.Core
+		case turn[a.ID] != turn[b.ID]:
+			return turn[a.ID] < turn[b.ID]
+		case a.Category != b.Category:
+			return a.Category < b.Category
+		}
+		return a.ID < b.ID
+	})
+}
+
+// ComposeSet picks size drills from all (the caller passes one class only):
+// ~70% due reviews (weakest first) and ~30% new drills (see orderFresh).
+// Shortfalls in one pool are filled from the other, then from
+// reviewed-but-not-due drills (longest since the last attempt first, so
+// repeated sets rotate), so a set is as full as the class allows. The
+// result is deterministic and never contains an id twice.
 func ComposeSet(all []Candidate, progress map[string]Progress, now time.Time, size int) []string {
 	if size <= 0 {
 		return nil
@@ -122,16 +158,11 @@ func ComposeSet(all []Candidate, progress map[string]Progress, now time.Time, si
 		}
 		return due[i].ID < due[j].ID
 	})
-	sort.SliceStable(fresh, func(i, j int) bool {
-		if fresh[i].Difficulty != fresh[j].Difficulty {
-			return fresh[i].Difficulty < fresh[j].Difficulty
-		}
-		return fresh[i].ID < fresh[j].ID
-	})
+	orderFresh(fresh)
 	sort.SliceStable(notDue, func(i, j int) bool {
 		a, b := progress[notDue[i].ID], progress[notDue[j].ID]
-		if !a.NextReviewAt.Equal(b.NextReviewAt) {
-			return a.NextReviewAt.Before(b.NextReviewAt)
+		if !a.LastAttemptedAt.Equal(b.LastAttemptedAt) {
+			return a.LastAttemptedAt.Before(b.LastAttemptedAt)
 		}
 		return notDue[i].ID < notDue[j].ID
 	})

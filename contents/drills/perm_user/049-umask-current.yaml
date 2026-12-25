@@ -1,7 +1,7 @@
 id: "drill-perm-user-049"
 category: "perm_user"
 title: "現在の umask を記号表記で調べる"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 30
 related_docs: ["linux-chmod"]
 prompt: |

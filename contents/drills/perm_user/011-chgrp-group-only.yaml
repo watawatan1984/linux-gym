@@ -2,6 +2,7 @@ id: "drill-perm-user-011"
 category: "perm_user"
 title: "グループだけを変える"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-chown"]
 prompt: |

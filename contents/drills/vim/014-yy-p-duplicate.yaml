@@ -2,6 +2,7 @@ id: "drill-vim-014"
 category: "vim"
 title: "行を複製して書き換える（yy p）"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["vim-edit-undo"]
 prompt: |

@@ -1,0 +1,48 @@
+id: "drill-proc-sys-062"
+category: "proc_sys"
+title: "ポートをふさいでいるプロセスを止める"
+difficulty: 3
+core: true
+estimated_seconds: 120
+related_docs: ["ts-ss-lsof"]
+prompt: |
+  TCP の 8080 番を古いプロセスが使っていて、新しいアプリが起動できません。**8080 番を使っているプロセスだけ** を止めてください（8081 番は動かし続けます）。
+answer: |
+  端末で実行します。
+
+      kill $(lsof -t -iTCP:8080 -sTCP:LISTEN)
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  for p in 8080 8081; do setsid sudo -u ubuntu nc -lk 127.0.0.1 $p </dev/null >/dev/null 2>&1 & done; for _ in $(seq 50); do [ "$(ss -ltnH | grep -cE ':808[01] ')" = 2 ] && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do ss -ltnH | grep -q ":8080 " || break; sleep 0.1; done
+  ss -ltnH | grep -q ":8081 " || ng "8081 番まで止まっています。"
+  ss -ltnH | grep -q ":8080 " && ng "8080 番がまだ使われています。"
+  ok "Address already in use が出たら、まず誰が使っているかを ss か lsof で調べます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  kill $(lsof -t -iTCP:8080 -sTCP:LISTEN)
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pkill nc
+  LEARNER
+hints:
+  - "lsof -t -i:8080 は PID だけを出すので、そのまま kill に渡せます。"
+  - "`kill $(lsof -t -iTCP:8080 -sTCP:LISTEN)`"

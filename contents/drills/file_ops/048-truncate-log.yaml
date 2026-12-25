@@ -2,6 +2,7 @@ id: "drill-file-ops-048"
 category: "file_ops"
 title: "ファイルを削除せずに空にする"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["ts-df-du"]
 prompt: |

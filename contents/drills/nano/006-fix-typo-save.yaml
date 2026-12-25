@@ -2,6 +2,7 @@ id: "drill-nano-006"
 category: "nano"
 title: "タイプミスを直して上書き保存する"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["nano-save-exit"]
 prompt: |

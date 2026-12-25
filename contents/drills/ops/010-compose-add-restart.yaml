@@ -1,0 +1,48 @@
+id: "drill-ops-010"
+category: "ops"
+title: "コンテナが自動で立ち直るようにする"
+difficulty: 2
+core: true
+estimated_seconds: 75
+related_docs: []
+prompt: |
+  `/workspace/docker-compose.yml` の **`app` と `db` の両方** に `restart: unless-stopped` を足してください（字下げをそろえる。ほかの行は変えない）。
+answer: |
+  端末で実行します。
+
+      sed -i '/^    image:/a \    restart: unless-stopped' docker-compose.yml
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'services:\n  app:\n    image: shop:3\n  db:\n    image: mysql:8.4\n' > $W/docker-compose.yml
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  F=$W/docker-compose.yml; [ -f $F ] || ng "docker-compose.yml がありません。"
+  for s in app db; do sed -n "/^  $s:/,/^  [a-z]/p" $F | tr -d "\"" | grep -qx "    restart: unless-stopped" || ng "$s に restart がないか、字下げが違います（空白4つ）。"; done
+  [ "$(grep -vc restart $F)" = 5 ] && grep -qx "    image: shop:3" $F && grep -qx "    image: mysql:8.4" $F && ok "サーバーの再起動後も、止めていなかったコンテナが立ち上がります。"
+  ng "ほかの行が変わっています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '/^    image:/a \    restart: unless-stopped' docker-compose.yml
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo '    restart: unless-stopped' >> docker-compose.yml
+  LEARNER
+hints:
+  - "それぞれの image: の下に、同じ字下げで書きます。"
+  - "`sed -i '/^    image:/a \\    restart: unless-stopped' docker-compose.yml`"

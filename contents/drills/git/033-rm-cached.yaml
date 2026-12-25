@@ -1,0 +1,58 @@
+id: "drill-git-033"
+category: "git"
+title: "間違って入れたファイルを管理から外す"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: []
+prompt: |
+  `/workspace/repo` で `.env` がコミットされています。**手元のファイルは残したまま** 管理から外し、`.gitignore` にも `.env` を書いて、メッセージ `Stop tracking .env` でコミットしてください。
+answer: |
+  端末で実行します。
+
+      cd repo && git rm -q --cached .env && echo .env >> .gitignore && git add .gitignore && git commit -m 'Stop tracking .env'
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  mkdir repo; cd repo; git init -q
+  echo a > a; echo SECRET=1 > .env; ci first
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  R=$W/repo; g(){ sudo -u ubuntu -H git -C "$R" "$@"; }
+  [ -f $R/.env ] || ng "手元の .env が消えています（--cached を付けます）。"
+  [ -z "$(g ls-files .env)" ] || ng ".env がまだ管理されています。"
+  g check-ignore -q .env || ng ".gitignore に .env がありません。"
+  [ -z "$(g status --porcelain)" ] || ng "コミットしていない変更があります。"
+  [ "$(g log -1 --format=%s)" = "Stop tracking .env" ] && ok "履歴には残るので、流出した値は必ず変更しましょう。"
+  ng "メッセージが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git rm -q --cached .env && echo .env >> .gitignore && git add .gitignore && git commit -m 'Stop tracking .env'
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git rm -q .env && echo .env >> .gitignore && git add .gitignore && git commit -m 'Stop tracking .env'
+  LEARNER
+hints:
+  - "git rm に --cached を付けると、手元のファイルは残ります。"
+  - "`cd repo && git rm -q --cached .env && echo .env >> .gitignore && git add .gitignore && git commit -m 'Stop tracking .env'`"

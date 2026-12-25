@@ -2,6 +2,7 @@ id: "drill-perm-user-030"
 category: "perm_user"
 title: "SSH の ~/.ssh 権限を正しく直す"
 difficulty: 2
+core: true
 estimated_seconds: 90
 related_docs: ["linux-chmod"]
 prompt: |

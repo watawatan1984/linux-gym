@@ -1,0 +1,49 @@
+id: "drill-text-pipe-072"
+category: "text_pipe"
+title: "先頭の5行を取り出す"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: []
+prompt: |
+  `/workspace/app.log` の **先頭5行** を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      head -n 5 app.log > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  for i in $(seq 1 40); do printf '10:%02d INFO  request id=%d ok\n' $i $i; done > $W/app.log; printf '10:41 ERROR db timeout\n10:42 WARN  retry\n10:43 ERROR db timeout\n' >> $W/app.log
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(head -n 5 $W/app.log)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "head の既定は10行です。-n で行数を変えます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  head -n 5 app.log > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  head app.log > answer.txt
+  LEARNER
+hints:
+  - "head に行数を渡します。"
+  - "`head -n 5 app.log > answer.txt`"

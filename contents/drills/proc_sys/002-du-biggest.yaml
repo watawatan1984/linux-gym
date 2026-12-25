@@ -2,6 +2,7 @@ id: "drill-proc-sys-002"
 category: "proc_sys"
 title: "容量を食っているディレクトリを du で特定する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["ts-df-du"]
 prompt: |
@@ -9,7 +10,8 @@ prompt: |
 answer: |
   端末で実行します。
 
-      du -s /workspace/data/*/ | sort -n | tail -n 1 | cut -f 2 | xargs basename > /workspace/answer.txt
+      cd data
+      du -s * | sort -n | tail -n 1 | cut -f 2 > /workspace/answer.txt
 setup_script: |
   #!/usr/bin/env bash
   set -euo pipefail
@@ -29,7 +31,7 @@ verify_script: |
 solution_script: |
   #!/usr/bin/env bash
   set -euo pipefail
-  sudo -u ubuntu bash -c 'cd /workspace/data && du -s -- */ | sort -n | tail -n 1 | awk "{print \$2}" | tr -d / > /workspace/answer.txt'
+  sudo -u ubuntu -H bash -euo pipefail -c 'cd /workspace/data && du -s * | sort -n | tail -n 1 | cut -f 2 > /workspace/answer.txt'
 wrong_script: |
   #!/usr/bin/env bash
   set -euo pipefail

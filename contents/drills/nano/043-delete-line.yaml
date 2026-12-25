@@ -1,0 +1,63 @@
+id: "drill-nano-043"
+category: "nano"
+title: "1行をまるごと消す（^K）"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["nano-cut-copy-undo"]
+prompt: |
+  **nano** で編集してください。
+  `/workspace/crontab.txt` の `* * * * * /tmp/test.sh` の行を消して保存してください。
+answer: |
+  端末で実行します。
+
+      nano crontab.txt
+
+  1. `↓` で2行目へ移動し、`Ctrl+K` を押します。
+
+  2. `Ctrl+O`、`Enter`、`Ctrl+X` の順に押して保存し、終了します。
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p "$(dirname /workspace/crontab.txt)"
+  cat > /workspace/crontab.txt <<'DOJO_EOF'
+  0 3 * * * /opt/backup.sh
+  * * * * * /tmp/test.sh
+  0 5 * * 1 /opt/report.sh
+  DOJO_EOF
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f /workspace/crontab.txt ] || ng "/workspace/crontab.txt がありません。"
+  exp=$(mktemp)
+  cat > "$exp" <<'DOJO_EOF'
+  0 3 * * * /opt/backup.sh
+  0 5 * * 1 /opt/report.sh
+  DOJO_EOF
+  if cmp -s "$exp" /workspace/crontab.txt; then rm -f "$exp"; ok "^K で切り取った行は、^U で貼り付けられます。"; fi
+  rm -f "$exp"
+  ng "crontab.txt の内容が期待と違います（cat -A で行末や空白も確認できます）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '2d' /workspace/crontab.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i '3d' /workspace/crontab.txt
+  LEARNER
+hints:
+  - "消したい行で `Ctrl+K` です。"
+  - "`↓` → `Ctrl+K` → 保存"

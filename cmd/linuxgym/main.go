@@ -244,6 +244,9 @@ func describeMetrics(m *metrics.Registry) {
 	m.Describe("linuxgym_sandbox_create_seconds", "histogram", "Time to create and start a sandbox instance.")
 	m.Describe("linuxgym_drill_prepare_seconds", "histogram", "Time to reset the workspace and run a drill's setup script.")
 	m.Describe("linuxgym_verify_total", "counter", "Grading runs by mode and result.")
+	m.Describe("linuxgym_drill_sets_started_total", "counter", "Drill sets started by class.")
+	m.Describe("linuxgym_reflex_rounds_total", "counter", "Reflex rounds started by class.")
+	m.Describe("linuxgym_reflex_answers_total", "counter", "Reflex answers by verdict.")
 	m.Describe("linuxgym_login_total", "counter", "Login attempts by outcome.")
 	m.Describe("linuxgym_capacity_rejections_total", "counter", "Session starts refused because of the capacity limit.")
 	m.Describe("linuxgym_audit_write_failures_total", "counter", "Audit events that could not be written.")
@@ -275,7 +278,7 @@ func serve() error {
 	if n, err := syncCatalog(ctx, st, cat); err != nil {
 		return err
 	} else {
-		log.Info("contents loaded", "drills", len(cat.Drills), "scenarios", len(cat.Scenarios), "dictionary", len(cat.Dictionary), "changed", n)
+		log.Info("contents loaded", "drills", len(cat.Drills), "reflex_cards", len(cat.Reflex), "scenarios", len(cat.Scenarios), "dictionary", len(cat.Dictionary), "changed", n)
 	}
 	reg := metrics.New()
 	describeMetrics(reg)
@@ -286,6 +289,13 @@ func serve() error {
 	res, err := svc.Reconcile(rctx)
 	rcancel()
 	log.Info("reconciled sandbox state", "orphans_removed", res.OrphanInstancesRemoved, "sessions_closed", res.SessionsClosed, "loops_released", res.LoopsReleased, "err", errString(err))
+
+	// Not fatal: most drills still work, and docker may come up later.
+	ictx, icancel := context.WithTimeout(ctx, 5*time.Second)
+	if err := dockerapi.NewClient(cfg.DockerSocket).CheckDrillImage(ictx, cfg.DrillImage); err != nil {
+		log.Error("drill image check failed", "err", err)
+	}
+	icancel()
 
 	ready := map[string]httpapi.Readiness{
 		"database": st.Ping,
@@ -363,7 +373,7 @@ func contentsValidate(args []string) error {
 			ready++
 		}
 	}
-	fmt.Printf("OK: %d drills, %d scenarios (%d ready), %d dictionary entries\n", len(cat.Drills), len(cat.Scenarios), ready, len(cat.Dictionary))
+	fmt.Printf("OK: %d drills, %d reflex cards, %d scenarios (%d ready), %d dictionary entries\n", len(cat.Drills), len(cat.Reflex), len(cat.Scenarios), ready, len(cat.Dictionary))
 	return nil
 }
 

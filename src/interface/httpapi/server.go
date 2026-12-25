@@ -116,6 +116,11 @@ func (s *Server) table() []routeDef {
 		usr("POST /api/drills/sessions/{id}/skip", s.drillSkip),
 		usr("POST /api/drills/sessions/{id}/reset", s.drillReset),
 
+		usr("GET /api/reflex", s.reflexOverview),
+		usr("POST /api/reflex/rounds", s.startReflexRound),
+		usr("POST /api/reflex/cards/{card}/attempts", s.reflexAttempt),
+		usr("POST /api/reflex/cards/{card}/reveal", s.reflexReveal),
+
 		usr("GET /api/scenarios", s.listScenarios),
 		usr("POST /api/scenarios/{contentId}/start", s.startScenario),
 		usr("GET /api/scenarios/sessions/{id}", s.scenarioState),

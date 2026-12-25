@@ -2,6 +2,7 @@ id: "drill-text-pipe-018"
 category: "text_pipe"
 title: "バックアップを取りながら sed で書き換える"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |

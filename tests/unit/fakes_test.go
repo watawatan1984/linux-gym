@@ -157,15 +157,21 @@ const script = "#!/usr/bin/env bash\nset -euo pipefail\n"
 
 func testCatalog() *content.Catalog {
 	cat := &content.Catalog{Drills: map[string]*content.Drill{}, Scenarios: map[string]*content.Scenario{}}
-	for i, c := range []content.DrillCategory{content.CatVim, content.CatNano, content.CatFileOps} {
-		for j := 0; j < 4; j++ {
+	// 12 beginner drills, 4 intermediate and 2 advanced ones.
+	for _, g := range []struct {
+		c             content.DrillCategory
+		n, difficulty int
+	}{{content.CatVim, 4, 1}, {content.CatNano, 4, 1}, {content.CatFileOps, 4, 1}, {content.CatPermUser, 4, 2}, {content.CatTextPipe, 2, 3}} {
+		c := g.c
+		for j := 0; j < g.n; j++ {
 			id := "drill-" + string(c[0]) + string(rune('a'+j))
 			id = strings.ReplaceAll(id, "_", "-")
-			cat.Drills[id] = &content.Drill{ID: id, Category: c, Title: id, Difficulty: 1 + (i+j)%3, EstimatedSeconds: 60,
+			cat.Drills[id] = &content.Drill{ID: id, Category: c, Title: id, Difficulty: g.difficulty, EstimatedSeconds: 60,
 				Prompt: "p", SetupScript: script + "# SETUP\n", VerifyScript: script + "# VERIFY\n", SolutionScript: script, WrongScript: script,
 				Hints: []string{"h1", "h2"}, Status: content.StatusReady}
 		}
 	}
+	cat.Reflex = testReflex()
 	mk := func(id string, privileged bool, disks int) *content.Scenario {
 		s := &content.Scenario{ID: id, Category: content.ScnUbuntu, Title: id, Difficulty: 2, Description: "d", Objectives: []string{"o"},
 			Hints:       []content.Hint{{Level: 1, Text: "l1"}, {Level: 2, Text: "l2"}, {Level: 3, Text: "l3"}},
@@ -180,6 +186,21 @@ func testCatalog() *content.Catalog {
 	cat.Scenarios["ub-01-disk-full"] = mk("ub-01-disk-full", false, 0)
 	cat.Scenarios["nas-02-raid1-build"] = mk("nas-02-raid1-build", true, 2)
 	return cat
+}
+
+// testReflex has 10 beginner cards (two wordings each) and one per other class.
+func testReflex() []*content.ReflexCard {
+	var out []*content.ReflexCard
+	for i := 0; i < 10; i++ {
+		out = append(out, &content.ReflexCard{ID: "rx-cat-" + string(rune('a'+i)), Command: "cat", Level: content.LevelBeginner,
+			Prompt: "{f} の中身を見る", Accept: []string{"cat {f}"}, Reject: []string{"ls {f}"}, Explain: "e",
+			Variants: []map[string]string{{"f": "one" + string(rune('a'+i))}, {"f": "two" + string(rune('a'+i))}}})
+	}
+	return append(out,
+		&content.ReflexCard{ID: "rx-restart", Command: "systemctl", Level: content.LevelIntermediate, Prompt: "nginx を再起動",
+			Accept: []string{"sudo systemctl restart nginx"}, Reject: []string{"systemctl restart nginx"}, Explain: "e"},
+		&content.ReflexCard{ID: "rx-du", Command: "du", Level: content.LevelAdvanced, Prompt: "大きい順に並べる",
+			Accept: []string{"du -sh * | sort -rh"}, Reject: []string{"du -sh *"}, Explain: "e"})
 }
 
 type env struct {

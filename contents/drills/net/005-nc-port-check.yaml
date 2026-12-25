@@ -1,0 +1,49 @@
+id: "drill-net-005"
+category: "net"
+title: "ポートに届くか確かめる"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["ts-net-diag"]
+prompt: |
+  `127.0.0.1` の 5432 番と 5433 番のうち、**接続できるほうの番号** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      nc -zv 127.0.0.1 5433 && echo 5433 > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  setsid sudo -u ubuntu nc -lk 127.0.0.1 5433 </dev/null >/dev/null 2>&1 & for _ in $(seq 50); do ss -ltnH | grep -q ':5433 ' && break; sleep 0.1; done
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(echo 5433)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "つながらないときは、まずポートに届くかを nc -zv で確かめます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nc -zv 127.0.0.1 5433 && echo 5433 > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  echo 5432 > answer.txt
+  LEARNER
+hints:
+  - "`nc -zv ホスト ポート` で試します。"
+  - "`nc -zv 127.0.0.1 5433 && echo 5433 > answer.txt`"

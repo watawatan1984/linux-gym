@@ -1,0 +1,49 @@
+id: "drill-text-pipe-084"
+category: "text_pipe"
+title: "CSV の2列目を取り出す"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: []
+prompt: |
+  `/workspace/list.csv` の **2列目** を `/workspace/answer.txt` に保存してください（区切りはカンマ）。
+answer: |
+  端末で実行します。
+
+      cut -d, -f2 list.csv > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'id,name,age\n1,sato,30\n2,suzuki,41\n' > $W/list.csv
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(cut -d, -f2 $W/list.csv)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "-d は区切り（delimiter）、-f は列（field）です。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -d, -f2 list.csv > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cut -f2 list.csv > answer.txt
+  LEARNER
+hints:
+  - "cut に区切り文字と列番号を渡します。"
+  - "`cut -d, -f2 list.csv > answer.txt`"

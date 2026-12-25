@@ -1,0 +1,47 @@
+id: "drill-text-pipe-078"
+category: "text_pipe"
+title: "ディレクトリの中から文字列を探す"
+difficulty: 1
+core: true
+estimated_seconds: 30
+related_docs: ["linux-grep"]
+prompt: |
+  `/workspace/config` の下の全ファイルから `db.internal` を含む行を探し、結果を `/workspace/answer.txt` に保存してください（ファイル名付きのままでよい）。
+answer: |
+  端末で実行します。
+
+      grep -r db.internal config > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/config/env; echo 'HOST=db.internal' > $W/config/env/prod; echo 'HOST=localhost' > $W/config/env/dev; echo '- db.internal' > $W/config/hosts.yml
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  [ "$(grep -c "db.internal" $W/answer.txt || true)" = 2 ] && grep -q "env/prod" $W/answer.txt && grep -q hosts.yml $W/answer.txt && ok "grep -r は設定がどこにあるか探すときの最初の一手です。"
+  ng "結果が足りないか、ファイル名が付いていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep -r db.internal config > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  grep db.internal config/* > answer.txt 2>/dev/null || true
+  LEARNER
+hints:
+  - "下の階層まで探すオプションを付けます。"
+  - "`grep -r db.internal config > answer.txt`"

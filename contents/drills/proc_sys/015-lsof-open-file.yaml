@@ -2,6 +2,7 @@ id: "drill-proc-sys-015"
 category: "proc_sys"
 title: "ファイルを開いているプロセスを特定する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["ts-ss-lsof"]
 prompt: |

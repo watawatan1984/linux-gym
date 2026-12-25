@@ -1,0 +1,49 @@
+id: "drill-proc-sys-060"
+category: "proc_sys"
+title: "ログを残しながら裏で動かす"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: ["ts-ps-top"]
+prompt: |
+  `/workspace/import.sh` をバックグラウンドで起動し、標準出力とエラー出力の **両方** を `/workspace/import.log` に残してください。端末を閉じても止まらないようにします。
+answer: |
+  端末で実行します。
+
+      nohup ./import.sh > import.log 2>&1 &
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/bash\necho "begin"\necho "warn: slow" >&2\nexec -a import-job sleep 86400\n' > $W/import.sh; chmod 755 $W/import.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  for _ in $(seq 1 30); do grep -q "warn: slow" $W/import.log 2>/dev/null && break; sleep 0.1; done
+  [ -f $W/import.log ] || ng "import.log がありません。"
+  grep -q begin $W/import.log && grep -q "warn: slow" $W/import.log || ng "標準出力とエラー出力の片方しか入っていません。"
+  pgrep -f import-job >/dev/null && ok "nohup コマンド > ログ 2>&1 & は、長い処理を任せるときの形です。"
+  ng "import.sh が動いていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./import.sh > import.log 2>&1 &
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  nohup ./import.sh > import.log 2>/dev/null &
+  LEARNER
+hints:
+  - "> ログ の後に 2>&1、最後に & を付けます。"
+  - "`nohup ./import.sh > import.log 2>&1 &`"

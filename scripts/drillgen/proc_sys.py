@@ -61,7 +61,7 @@ S(10, "renice-lower", "バッチ処理の優先度を下げる", 2, 60, ["ts-ps-
   "renice -n 10 -p \"$(pgrep -x batch-report)\" >/dev/null", "renice -n 5 -p \"$(pgrep -x batch-report)\" >/dev/null",
   ["nice 値が大きいほど優先度は低くなります。", "`renice -n 10 -p $(pgrep -x batch-report)`"])
 
-S(11, "nice-start", "低い優先度でコマンドを起動する", 1, 40, ["ts-ps-top"],
+S(11, "nice-start", "低い優先度でコマンドを起動する", 2, 40, ["ts-ps-top"],
   "`/workspace/bin/compress-job` を **nice 値 15** で、引数 `86400` を付けてバックグラウンド起動してください（端末を閉じても止まらないよう nohup も付けると良い）。",
   H + "mk compress-job",
   'for _ in $(seq 1 30); do pgrep -x compress-job >/dev/null && break; sleep 0.1; done\np=$(pgrep -x compress-job | head -n1); [ -n "$p" ] || ng "compress-job が動いていません。"\n[ "$(ps -o ni= -p $p | tr -d " ")" = 15 ] && ok "nice -n 15 コマンド で最初から低い優先度で起動できます。"\nng "nice 値が 15 ではありません。"',
@@ -110,7 +110,7 @@ S(17, "ss-port-owner", "ポートを使っているプロセスを特定する",
   "ss -ltnpH 'sport = :9000' | grep -o 'pid=[0-9]*' | head -n1 | cut -d= -f2 > answer.txt", "ss -ltnpH 'sport = :9001' | grep -o 'pid=[0-9]*' | head -n1 | cut -d= -f2 > answer.txt",
   ["lsof -i :ポート で使用中のプロセスが分かります。", "`lsof -t -iTCP:9000 -sTCP:LISTEN`"])
 
-S(18, "free-available", "利用可能なメモリ量を調べる", 1, 40, ["ts-df-du"],
+S(18, "free-available", "利用可能なメモリ量を調べる", 2, 40, ["ts-df-du"],
   "`/proc/meminfo` から **MemAvailable の値（kB の数字だけ）** を `/workspace/answer.txt` に書いてください。",
   "true",
   A + 'exp=$(awk "/^MemAvailable:/{print \\$2}" /proc/meminfo); [ -n "$ans" ] && [ "$ans" -gt 0 ] 2>/dev/null && d=$(( ans > exp ? ans-exp : exp-ans )) && [ "$d" -lt 65536 ] && ok "free の available 列も同じ値を元にしています（free より実態に近い指標です）。"\nng "値が違います。"',
@@ -152,7 +152,7 @@ S(23, "timeout-cmd", "時間制限付きでコマンドを実行する", 2, 60, 
   "rc=0; timeout 2 ./bin/slow-check 30 || rc=$?; echo $rc > answer.txt", "rc=0; ./bin/slow-check 1 || rc=$?; echo $rc > answer.txt",
   ["timeout 秒数 コマンド で打ち切れます。", "`timeout 2 /workspace/bin/slow-check 30; echo $?`"])
 
-S(24, "exit-code", "直前のコマンドの終了コードを記録する", 1, 30, ["ts-ps-top"],
+S(24, "exit-code", "直前のコマンドの終了コードを記録する", 2, 30, ["ts-ps-top"],
   "`grep -q never-match /etc/hostname` を実行し、**その終了コード** を `/workspace/answer.txt` に書いてください。",
   "true",
   A + '[ "$ans" = 1 ] && ok "\\$? は直前のコマンドの終了コード。grep は一致なしで 1、エラーで 2 です。"\nng "値が違います。"',
@@ -166,7 +166,7 @@ S(25, "background-job-pid", "バックグラウンドジョブの PID を記録�
   "nohup ./bin/sync-job 86400 >/dev/null 2>&1 & echo $! > sync-job.pid", "nohup ./bin/sync-job 86400 >/dev/null 2>&1 & echo $$ > sync-job.pid",
   ["$! で直前のバックグラウンドジョブの PID が取れます。", "`/workspace/bin/sync-job 86400 & echo $! > /workspace/sync-job.pid`"])
 
-S(26, "kill-from-pidfile", "PID ファイルを使ってプロセスを止める", 1, 40, ["ts-ps-top"],
+S(26, "kill-from-pidfile", "PID ファイルを使ってプロセスを止める", 2, 40, ["ts-ps-top"],
   "`/workspace/run/worker.pid` に動作中のワーカーの PID が書かれています。**その PID のプロセスだけ** を停止してください。",
   H + "mk worker; mk worker2; spawn worker 86400; spawn worker2 86400; waitp worker; waitp worker2; mkdir -p $W/run; pgrep -x worker > $W/run/worker.pid",
   gone("worker") + 'pgrep -x worker >/dev/null && ng "worker がまだ動いています。"\npgrep -x worker2 >/dev/null || ng "関係ない worker2 まで止めました。"\nok "kill $(cat pidfile) はデーモン停止の定番です。"',
@@ -237,14 +237,14 @@ S(35, "tar-incremental-files", "バックアップ対象の合計サイズを見
   ["du にも除外オプションがあります。", "`du -sk --exclude='*.log' /workspace/backup-src`"],
   answer=shell_answer("du -ck --exclude='*.log' backup-src | awk 'END {print $1}' > answer.txt"))
 
-S(36, "ip-addr-lo", "ループバックの IP アドレスを調べる", 1, 40, ["ts-net-diag"],
+S(36, "ip-addr-lo", "ループバックの IP アドレスを調べる", 2, 40, ["ts-net-diag"],
   "`ip` コマンドで **lo インターフェースの IPv4 アドレス**（`/8` などのプレフィックスは除く）を `/workspace/answer.txt` に書いてください。",
   "true",
   A + '[ "$ans" = 127.0.0.1 ] && ok "ip -4 addr show dev lo でインターフェースのアドレスを確認できます。"\nng "答えが違います。"',
   "ip -4 -o addr show dev lo | awk '{print $4}' | cut -d/ -f1 > answer.txt", "ip -4 -o addr show dev lo | awk '{print $4}' > answer.txt",
   ["ip -4 addr show dev lo を見ます。", "`ip -4 -o addr show dev lo | awk '{print $4}'`"])
 
-S(37, "ip-route-default", "経路表を確認する", 2, 60, ["ts-net-diag"],
+S(37, "ip-route-default", "経路表を確認する", 1, 60, ["ts-net-diag"],
   "このコンテナは外部ネットワークに出られません。`ip route` の出力に **default（デフォルトゲートウェイ）の行があるかどうか** を調べ、あれば `yes`、なければ `no` と `/workspace/answer.txt` に書いてください。",
   "true",
   A + 'exp=no; ip route | grep -q "^default" && exp=yes; [ "$ans" = "$exp" ] && ok "ip route で経路、default 行が外への出口です。疎通調査の第一歩です。"\nng "答えが違います。"',
@@ -255,7 +255,7 @@ S(38, "nc-port-check", "ポートが開いているか確認する", 2, 60, ["ts
   "127.0.0.1 の 6379 番と 6380 番のうち、**接続を受け付けるポート番号** を `/workspace/answer.txt` に書いてください。",
   H + "setsid sudo -u ubuntu nc -lk 127.0.0.1 6380 </dev/null >/dev/null 2>&1 & for _ in $(seq 1 50); do ss -ltn | grep -q ':6380 ' && break; sleep 0.1; done",
   A + '[ "$ans" = 6380 ] && ok "nc -z ホスト ポート で接続できるかだけを確認できます。"\nng "答えが違います。"',
-  "for p in 6379 6380; do nc -z -w1 127.0.0.1 $p && echo $p; done > answer.txt", "echo 6379 > answer.txt",
+  "nc -z -w1 127.0.0.1 6380 && echo 6380 > answer.txt", "echo 6379 > answer.txt",
   ["nc -z は接続確認だけをします。", "`nc -zv 127.0.0.1 6379; nc -zv 127.0.0.1 6380`"])
 
 S(39, "env-export", "環境変数を子プロセスに渡す", 1, 40, ["ts-ps-top"],
@@ -286,7 +286,7 @@ S(42, "proc-limits-maxproc", "プロセスの制限値を調べる", 3, 90, ["ts
   "awk '/^Max open files/{print $4}' /proc/$(pgrep -x limited-svc)/limits > answer.txt", "ulimit -Sn > answer.txt",
   ["/proc/PID/limits を読みます。", "`grep 'Max open files' /proc/$(pgrep -x limited-svc)/limits`"])
 
-S(43, "jobs-wait-all", "複数のバックグラウンド処理の完了を待つ", 2, 60, ["ts-ps-top"],
+S(43, "jobs-wait-all", "複数のバックグラウンド処理の完了を待つ", 3, 60, ["ts-ps-top"],
   "`/workspace/task.sh 1`〜`/workspace/task.sh 3` を **並列（バックグラウンド）で起動し、すべて終わるまで待ってから** `all done` を `/workspace/answer.txt` に書いてください。各タスクは終わると `/workspace/done.N` を作ります。",
   "printf '#!/bin/bash\\nsleep 0.$1\\ntouch /workspace/done.$1\\n' > $W/task.sh; chmod +x $W/task.sh",
   A + 'for i in 1 2 3; do [ -f $W/done.$i ] || ng "done.$i がありません（待たずに書きましたか）。"; done\n[ "$(cat $W/answer.txt)" = "all done" ] || ng "answer.txt の内容が違います。"\n[ "$(stat -c %Y $W/answer.txt)" -ge "$(stat -c %Y $W/done.3)" ] || ng "全タスクの完了前に書き込まれています。"\nok "& で並列起動し、wait で全員の終了を待てます。"',
@@ -309,7 +309,7 @@ S(45, "watch-file-size", "ファイルの増加速度を確認する", 3, 120, [
   "lsof -Fc /workspace/run/growing.log | sed -n 's/^c//p' | head -n1 > answer.txt", "echo idle-proc > answer.txt",
   ["lsof でファイルを開いているプロセスを調べます。", "`lsof /workspace/run/growing.log`"])
 
-S(46, "signal-list", "シグナル番号を調べる", 1, 30, ["ts-ps-top"],
+S(46, "signal-list", "シグナル番号を調べる", 2, 30, ["ts-ps-top"],
   "シグナル `SIGTERM` の **番号** を `/workspace/answer.txt` に書いてください（`kill -l` で調べられます）。",
   "true",
   A + '[ "$ans" = 15 ] && ok "TERM=15, KILL=9, HUP=1, INT=2 は覚えておきましょう。"\nng "番号が違います。"',

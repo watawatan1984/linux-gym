@@ -1,0 +1,49 @@
+id: "drill-text-pipe-086"
+category: "text_pipe"
+title: "文字列を置き換えて別ファイルに出す"
+difficulty: 2
+core: true
+estimated_seconds: 45
+related_docs: ["linux-awk-sed"]
+prompt: |
+  `/workspace/index.html` の `http://` を **すべて** `https://` に置き換えた結果を `/workspace/new.html` に保存してください（元のファイルは変えない）。
+answer: |
+  端末で実行します。
+
+      sed 's|http://|https://|g' index.html > new.html
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '<a href="http://a.example">http://a.example</a>\n<img src="http://b.example/x.png">\n' > $W/index.html
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  grep -q "http://" $W/index.html || ng "元のファイルが変わっています。"
+  [ -f $W/new.html ] || ng "new.html がありません。"
+  grep -q "http://" $W/new.html && ng "http:// が残っています（1行に2つある行は g が要ります）。"
+  [ "$(grep -o "https://" $W/new.html | wc -l)" = 3 ] && ok "s|前|後|g と書くと / を含む文字列も読みやすく書けます。"
+  ng "置き換えた数が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed 's|http://|https://|g' index.html > new.html
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed 's|http://|https://|' index.html > new.html
+  LEARNER
+hints:
+  - "sed の s コマンドに g を付けると、1行の中の全部が対象になります。"
+  - "`sed 's|http://|https://|g' index.html > new.html`"

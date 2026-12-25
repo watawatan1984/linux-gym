@@ -2,6 +2,7 @@ id: "drill-text-pipe-019"
 category: "text_pipe"
 title: "列を数値として並べ替える"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |

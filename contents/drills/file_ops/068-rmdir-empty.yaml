@@ -1,0 +1,47 @@
+id: "drill-file-ops-068"
+category: "file_ops"
+title: "空のディレクトリを消す"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: ["linux-ls"]
+prompt: |
+  空のディレクトリ `/workspace/unused` を削除してください。
+answer: |
+  端末で実行します。
+
+      rmdir unused
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/unused $W/used; touch $W/used/a
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -d $W/used ] || ng "used まで消えています。"
+  [ -e $W/unused ] && ng "unused が残っています。"
+  ok "rmdir は空のときだけ消すので安全です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rmdir unused
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rm -r used
+  LEARNER
+hints:
+  - "空のディレクトリ専用のコマンドがあります。"
+  - "`rmdir unused`"

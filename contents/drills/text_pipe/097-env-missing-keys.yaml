@@ -1,0 +1,49 @@
+id: "drill-text-pipe-097"
+category: "text_pipe"
+title: "本番の .env に足りない項目を見つける"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: []
+prompt: |
+  `/workspace/.env.example` にあって `/workspace/.env` に **ない** 項目の名前（`=` の左側）を、名前順に `/workspace/answer.txt` に保存してください。コメント行は無視します。
+answer: |
+  端末で実行します。
+
+      comm -23 <(grep -v '^#' .env.example | cut -d= -f1 | sort) <(grep -v '^#' .env | cut -d= -f1 | sort) > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '# app\nAPP_ENV=\nDB_HOST=\nMAIL_FROM=\nSECRET_KEY=\n' > $W/.env.example; printf 'SECRET_KEY=abc\nAPP_ENV=production\n#MAIL_FROM=x\n' > $W/.env
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(printf 'DB_HOST\nMAIL_FROM\n')
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "comm -23 は1つ目にだけある行を出します。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  comm -23 <(grep -v '^#' .env.example | cut -d= -f1 | sort) <(grep -v '^#' .env | cut -d= -f1 | sort) > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  comm -23 <(cut -d= -f1 .env.example | sort) <(cut -d= -f1 .env | sort) > answer.txt
+  LEARNER
+hints:
+  - "両方から名前だけを取り出して並べ替え、comm で比べます。"
+  - "`comm -23 <(grep -v '^#' .env.example | cut -d= -f1 | sort) <(grep -v '^#' .env | cut -d= -f1 | sort) > answer.txt`"

@@ -38,7 +38,7 @@ T(8, "grep-i-word", "大文字小文字を無視して単語で検索する", 1,
   "grep -iw error notes.txt > answer.txt", "grep -i error notes.txt > answer.txt",
   ["-i と -w を組み合わせます。", "`grep -iw error /workspace/notes.txt`"])
 
-T(9, "grep-context", "一致した行の前後も表示する", 2, 60, ["linux-grep"],
+T(9, "grep-context", "一致した行の前後も表示する", 1, 60, ["linux-grep"],
   "`/workspace/trace.log` から `Exception` を含む行と、その **直後の2行** を `/workspace/answer.txt` に書き出してください。",
   "printf 'start\\nok\\nException in thread main\\n  at A.run(A.java:10)\\n  at Main.main(Main.java:3)\\nrecovered\\nend\\n' > $W/trace.log",
   eqs("Exception in thread main\\n  at A.run(A.java:10)\\n  at Main.main(Main.java:3)", "-A（after）-B（before）-C（context）で前後の行も見られます。"),
@@ -66,21 +66,21 @@ T(12, "awk-filter-column", "列の値で行を絞り込む", 2, 60, ["linux-awk-
   "awk '$3==\"ERROR\" && $4==\"web\"' app.log > answer.txt", "grep ERROR app.log > answer.txt",
   ["awk 'ここが条件' で行を選べます。", "`awk '$3==\"ERROR\" && $4==\"web\"' /workspace/app.log`"])
 
-T(13, "awk-print-fields", "必要な列だけを並べ替えて出力する", 1, 40, ["linux-awk-sed"],
+T(13, "awk-print-fields", "必要な列だけを並べ替えて出力する", 2, 40, ["linux-awk-sed"],
   "`/workspace/app.log` の **2列目（時刻）と3列目（レベル）** だけを、`10:00:01 INFO` のように半角スペース区切りで全行 `/workspace/answer.txt` に書き出してください。",
   LOG,
   eq("awk '{print $2, $3}' $W/app.log", "awk '{print $2, $3}' でカンマ区切りの print は空白1つで結合されます。"),
   "awk '{print $2, $3}' app.log > answer.txt", "awk '{print $2 $3}' app.log > answer.txt",
   ["print の引数をカンマで区切ると空白で結合されます。", "`awk '{print $2, $3}' /workspace/app.log`"])
 
-T(14, "sed-delete-range", "行範囲を削除する", 1, 40, ["linux-awk-sed"],
+T(14, "sed-delete-range", "行範囲を削除する", 2, 40, ["linux-awk-sed"],
   "`/workspace/list.txt`（10行）の **3〜5行目を削除した** 内容を `/workspace/answer.txt` に書き出してください（元ファイルは変更しない）。",
   "seq 1 10 | sed 's/^/item-/' > $W/list.txt",
   eq("sed '3,5d' $W/list.txt", "sed 'N,Md' で行範囲を削除できます。"),
   "sed '3,5d' list.txt > answer.txt", "sed '3d;5d' list.txt > answer.txt",
   ["sed のアドレスは 3,5 のように範囲で書けます。", "`sed '3,5d' /workspace/list.txt > /workspace/answer.txt`"])
 
-T(15, "sed-print-range", "特定の行範囲だけを表示する", 1, 40, ["linux-awk-sed"],
+T(15, "sed-print-range", "特定の行範囲だけを表示する", 2, 40, ["linux-awk-sed"],
   "`/workspace/big.txt` の **101〜105行目だけ** を `/workspace/answer.txt` に書き出してください。",
   "seq 1 1000 | sed 's/^/line /' > $W/big.txt",
   eq("sed -n '101,105p' $W/big.txt", "sed -n 'A,Bp' でログの一部だけを切り出せます。"),
@@ -115,7 +115,7 @@ T(19, "sort-numeric-k", "列を数値として並べ替える", 2, 60, ["linux-a
   "sort -k2,2nr sizes.txt > answer.txt", "sort -k2r sizes.txt > answer.txt",
   ["-n を付けないと文字列として比較されます。", "`sort -k2,2nr /workspace/sizes.txt`"])
 
-T(20, "sort-uniq-unique-count", "重複を除いた件数を数える", 1, 40, ["linux-awk-sed"],
+T(20, "sort-uniq-unique-count", "重複を除いた件数を数える", 2, 40, ["linux-awk-sed"],
   "`/workspace/visitors.txt` に1行1ユーザー名が書かれています。**重複を除いたユーザー数** を数字だけで `/workspace/answer.txt` に書いてください。",
   "printf 'alice\\nbob\\nalice\\ncarol\\nbob\\ndave\\nalice\\n' > $W/visitors.txt",
   A + '[ "$(tr -d " \\n" < $W/answer.txt)" = 4 ] && ok "sort -u | wc -l でユニーク数を数えられます。"\nng "数が違います。"',
@@ -171,7 +171,7 @@ T(27, "wc-words", "単語数を数える", 1, 30, ["linux-grep"],
   "wc -w < essay.txt > answer.txt", "wc -l < essay.txt > answer.txt",
   ["wc のオプションで数える対象を選べます。", "`wc -w < /workspace/essay.txt`"])
 
-T(28, "head-tail-middle", "ファイルの途中の1行を取り出す", 1, 40, ["linux-grep"],
+T(28, "head-tail-middle", "ファイルの途中の1行を取り出す", 2, 40, ["linux-grep"],
   "`/workspace/queue.txt` の **最後から3行目** を `/workspace/answer.txt` に書いてください。",
   "seq 1 50 | sed 's/^/job-/' > $W/queue.txt",
   eqs("job-48", "tail -n 3 | head -n 1 のように組み合わせます。"),
@@ -206,14 +206,14 @@ T(32, "join-two-files", "共通キーで2つのファイルを結合する", 3, 
   "join <(sort users.txt) <(sort roles.txt) > answer.txt", "paste -d' ' users.txt roles.txt > answer.txt",
   ["join の前に両方を sort しておく必要があります。", "`join <(sort users.txt) <(sort roles.txt)`"])
 
-T(33, "comm-diff-lists", "2つのリストの差分を取る", 2, 90, ["linux-awk-sed"],
+T(33, "comm-diff-lists", "2つのリストの差分を取る", 3, 90, ["linux-awk-sed"],
   "`/workspace/expected.txt`（あるべきパッケージ）と `/workspace/installed.txt`（実際）を比べ、**expected にあって installed にないもの** を昇順で `/workspace/answer.txt` に書いてください。",
   "printf 'nginx\\ncurl\\nvim\\ngit\\nrsync\\n' > $W/expected.txt; printf 'vim\\nnginx\\nhtop\\ncurl\\n' > $W/installed.txt",
   eqs("git\\nrsync", "comm -23 で左のファイルにだけある行を取り出せます（入力はソート済みにする）。"),
   "comm -23 <(sort expected.txt) <(sort installed.txt) > answer.txt", "comm -13 <(sort expected.txt) <(sort installed.txt) > answer.txt",
   ["comm は3列（左だけ／右だけ／両方）を出します。", "`comm -23 <(sort expected.txt) <(sort installed.txt)`"])
 
-T(34, "xargs-n", "xargs で1件ずつコマンドに渡す", 2, 60, ["linux-awk-sed"],
+T(34, "xargs-n", "xargs で1件ずつコマンドに渡す", 3, 60, ["linux-awk-sed"],
   "`/workspace/dirs.txt` に1行1つディレクトリ名が書かれています。**それぞれを `/workspace/out/` の下に作成** してください（xargs を使う練習）。",
   "printf 'alpha\\nbeta\\ngamma\\n' > $W/dirs.txt; mkdir -p $W/out",
   'for d in alpha beta gamma; do [ -d $W/out/$d ] || ng "out/$d がありません。"; done\nok "xargs -I{} mkdir -p out/{} で1行ずつ処理できます。"',
@@ -241,7 +241,7 @@ T(37, "awk-group-sum", "キーごとに値を合計する", 3, 120, ["linux-awk-
   "awk -F, '{s[$1]+=$2} END {for (k in s) print k, s[k]}' sales.csv | sort > answer.txt", "awk -F, '{print $1, $2}' sales.csv | sort -u -k1,1 > answer.txt",
   ["awk の配列は文字列をキーにできます。", "`awk -F, '{s[$1]+=$2} END {for (k in s) print k, s[k]}' sales.csv | sort`"])
 
-T(38, "awk-nr-range", "awk で行番号を付けて出力する", 1, 40, ["linux-awk-sed"],
+T(38, "awk-nr-range", "awk で行番号を付けて出力する", 2, 40, ["linux-awk-sed"],
   "`/workspace/todo.txt` の各行の先頭に **行番号とコロン** を付けて（例: `1:buy milk`）`/workspace/answer.txt` に書き出してください。",
   "printf 'buy milk\\nfix bug\\nwrite docs\\n' > $W/todo.txt",
   eqs("1:buy milk\\n2:fix bug\\n3:write docs", "awk の NR は現在の行番号です（nl や grep -n でも可）。"),
@@ -311,14 +311,14 @@ T(47, "sort-version", "バージョン番号を正しく並べる", 2, 60, ["lin
   "sort -V versions.txt > answer.txt", "sort -n versions.txt > answer.txt",
   ["sort にはバージョン比較のオプションがあります。", "`sort -V /workspace/versions.txt`"])
 
-T(48, "jq-extract", "JSON から値を取り出す", 2, 60, ["linux-awk-sed"],
+T(48, "jq-extract", "JSON から値を取り出す", 3, 60, ["linux-awk-sed"],
   "`/workspace/status.json` から **`services` のうち `state` が `failed` のサービス名** を1行ずつ `/workspace/answer.txt` に書いてください（jq を使う）。",
   "printf '{\"host\":\"web01\",\"services\":[{\"name\":\"nginx\",\"state\":\"running\"},{\"name\":\"redis\",\"state\":\"failed\"},{\"name\":\"cron\",\"state\":\"running\"},{\"name\":\"exporter\",\"state\":\"failed\"}]}\\n' > $W/status.json",
   eqs("redis\\nexporter", "jq の select() で条件に合う要素だけを取り出せます。"),
   "jq -r '.services[] | select(.state==\"failed\") | .name' status.json > answer.txt", "jq -r '.services[].name' status.json > answer.txt",
   ["jq -r で引用符なしの文字列を出せます。", "`jq -r '.services[] | select(.state==\"failed\") | .name' /workspace/status.json`"])
 
-T(49, "jq-count", "JSON 配列の要素数を数える", 1, 40, ["linux-awk-sed"],
+T(49, "jq-count", "JSON 配列の要素数を数える", 2, 40, ["linux-awk-sed"],
   "`/workspace/users.json`（ユーザーの配列）の **要素数** を数字だけで `/workspace/answer.txt` に書いてください。",
   "printf '[{\"id\":1},{\"id\":2},{\"id\":3},{\"id\":4},{\"id\":5},{\"id\":6}]\\n' > $W/users.json",
   A + '[ "$(tr -d " \\n" < $W/answer.txt)" = 6 ] && ok "jq length で配列の長さを取れます。"\nng "値が違います。"',
@@ -332,7 +332,7 @@ T(50, "jq-modify", "JSON の値を書き換えて保存する", 3, 120, ["linux-
   "jq '.server.port=8443 | .server.tls=true' config.json > config.new.json", "jq '.server.port=\"8443\" | .server.tls=true' config.json > config.new.json",
   ["jq の代入は .path = 値 です。値はクォートしない（数値・真偽値）。", "`jq '.server.port=8443 | .server.tls=true' config.json > config.new.json`"])
 
-T(51, "here-doc-file", "ヒアドキュメントで複数行のファイルを作る", 1, 40, ["linux-awk-sed"],
+T(51, "here-doc-file", "ヒアドキュメントで複数行のファイルを作る", 2, 40, ["linux-awk-sed"],
   "ヒアドキュメントを使って `/workspace/limits.conf` に次の2行（変数展開なし、`$` を含むそのままの文字列）を書いてください。\n\n    ubuntu soft nofile 65536\n    # managed by $CONFIG_TOOL",
   "true",
   'exp=$\'ubuntu soft nofile 65536\\n# managed by $CONFIG_TOOL\'\n[ "$(cat $W/limits.conf 2>/dev/null)" = "$exp" ] && ok "<<\'EOF\' のように区切りをクォートすると変数展開されません。"\nng "limits.conf の内容が違います（$CONFIG_TOOL が展開されていませんか）。"',
@@ -431,7 +431,7 @@ T(64, "awk-printf-format", "awk の printf で書式を整える", 3, 90, ["linu
   "awk '{printf \"%s %.1fMB\\n\", $1, $2/1048576}' usage.txt > answer.txt", "awk '{printf \"%s %dMB\\n\", $1, $2/1048576}' usage.txt > answer.txt",
   ["printf の %.1f で小数1桁になります。", "`awk '{printf \"%s %.1fMB\\n\", $1, $2/1048576}' /workspace/usage.txt`"])
 
-T(65, "bc-calc", "シェルで小数の計算をする", 1, 40, ["linux-awk-sed"],
+T(65, "bc-calc", "シェルで小数の計算をする", 2, 40, ["linux-awk-sed"],
   "ディスク 500GB のうち 387GB を使用しています。**使用率（%）を小数点以下2桁** で計算し、数字だけを `/workspace/answer.txt` に書いてください（例: `12.34`）。",
   "true",
   A + '[ "$(tr -d " \\n" < $W/answer.txt)" = 77.40 ] && ok "bash の $(( )) は整数のみ。小数は bc や awk を使います。"\nng "値が違います。"',
@@ -459,7 +459,7 @@ T(68, "xargs-parallel-safe", "ファイル一覧を NUL 区切りで安全に処
   "find in -name '*.txt' -print0 | xargs -0 cat | wc -l > answer.txt", "{ find in -name '*.txt' | xargs cat 2>/dev/null || true; } | wc -l > answer.txt",
   ["改行入りのファイル名は通常の xargs では壊れます。", "`find /workspace/in -name '*.txt' -print0 | xargs -0 cat | wc -l`"])
 
-T(69, "date-format", "日付を指定の書式で出力する", 1, 40, ["linux-awk-sed"],
+T(69, "date-format", "日付を指定の書式で出力する", 2, 40, ["linux-awk-sed"],
   "`date` コマンドで **2026-12-24 の曜日を英語の3文字（例: Mon）** で求め、`/workspace/answer.txt` に書いてください。",
   "true",
   A + '[ "$(tr -d " \\n" < $W/answer.txt)" = Thu ] && ok "date -d 日付 +%a で曜日を出せます（LC_ALL=C で英語）。"\nng "答えが違います。"',

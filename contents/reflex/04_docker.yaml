@@ -1,0 +1,225 @@
+# 反射トレーニングのカード。書き方は specs/feature-specs/20261225-reflex.md を参照。
+# accept の先頭が模範解答。reject は「ありがちな間違い」で、不合格になることを CI で確かめる。
+
+- id: rx-d-ps
+  command: "docker"
+  level: beginner
+  prompt: "動いているコンテナの一覧を表示する"
+  accept: ["docker ps"]
+  reject: ["docker images", "docker ps -a"]
+  explain: "docker container ls も同じ。"
+
+- id: rx-d-ps-a
+  command: "docker"
+  level: beginner
+  prompt: "止まっているものも含めて、コンテナの一覧を表示する"
+  accept: ["docker ps -a"]
+  reject: ["docker ps", "docker images -a"]
+  explain: "落ちたコンテナは Exited と出る。"
+
+- id: rx-d-images
+  command: "docker"
+  level: beginner
+  prompt: "手元にあるイメージの一覧を表示する"
+  accept: ["docker images"]
+  reject: ["docker ps", "docker pull"]
+  explain: "docker image ls も同じ。"
+
+- id: rx-dc-up
+  command: "docker compose"
+  level: beginner
+  prompt: "compose のサービスをすべて裏で起動する"
+  accept: ["docker compose up -d"]
+  reject: ["docker compose up", "docker compose start -d"]
+  explain: "-d がないと、端末を閉じたときに止まる。"
+
+- id: rx-dc-down
+  command: "docker compose"
+  level: beginner
+  prompt: "compose のコンテナを止めて片付ける"
+  accept: ["docker compose down"]
+  reject: ["docker compose stop", "docker compose down -v"]
+  explain: "-v を付けると、ボリューム（DB の中身）まで消える。"
+
+- id: rx-dc-ps
+  command: "docker compose"
+  level: beginner
+  prompt: "compose のコンテナの状態を見る"
+  accept: ["docker compose ps"]
+  reject: ["docker compose up", "docker compose logs"]
+  explain: "STATUS が Up か healthy かを見る。"
+
+- id: rx-d-stop
+  command: "docker"
+  level: beginner
+  prompt: "コンテナ {c} を止める"
+  accept: ["docker stop {c}"]
+  reject: ["docker rm {c}", "docker start {c}"]
+  explain: "10秒待っても終わらなければ強制終了される。"
+  variants:
+    - {c: "web"}
+    - {c: "redis"}
+
+- id: rx-d-logs
+  command: "docker"
+  level: beginner
+  prompt: "コンテナ {c} のログを見る"
+  accept: ["docker logs {c}"]
+  reject: ["docker ps {c}", "docker log {c}"]
+  explain: "落ちたコンテナのログも見られる。"
+  variants:
+    - {c: "web"}
+    - {c: "db"}
+
+- id: rx-d-logs-f
+  command: "docker"
+  level: intermediate
+  prompt: "コンテナ {c} のログを、最新100行から流し続けて見る"
+  accept: ["docker logs -f --tail 100 {c}"]
+  reject: ["docker logs -f {c}", "docker logs --tail 100 {c}"]
+  explain: "--tail がないと最初から全部流れる。"
+  variants:
+    - {c: "web"}
+    - {c: "app"}
+
+- id: rx-d-exec
+  command: "docker"
+  level: intermediate
+  prompt: "動いているコンテナ {c} の中で bash を対話的に使う"
+  accept: ["docker exec -it {c} bash"]
+  reject: ["docker run -it {c} bash", "docker exec {c} bash"]
+  explain: "i=入力をつなぐ、t=端末。bash がなければ sh。"
+  variants:
+    - {c: "web"}
+    - {c: "db"}
+
+- id: rx-dc-logs-f
+  command: "docker compose"
+  level: intermediate
+  prompt: "compose の {s} のログを流し続けて見る"
+  accept: ["docker compose logs -f {s}"]
+  reject: ["docker compose logs {s}", "docker logs -f {s}"]
+  explain: "サービス名を省くと全部が混ざって流れる。"
+  variants:
+    - {s: "app"}
+    - {s: "web"}
+
+- id: rx-dc-exec
+  command: "docker compose"
+  level: intermediate
+  prompt: "compose の {s} の中で {cmd} を実行する"
+  accept: ["docker compose exec {s} {cmd}"]
+  reject: ["docker compose run {s} {cmd}", "docker exec {s} {cmd}"]
+  explain: "run は新しいコンテナ、exec は動いているコンテナ。"
+  variants:
+    - {s: "app", cmd: "bash"}
+    - {s: "db", cmd: "sh"}
+
+- id: rx-dc-build-up
+  command: "docker compose"
+  level: intermediate
+  prompt: "イメージを作り直してから、compose を裏で起動する"
+  accept: ["docker compose up -d --build", "docker compose build && docker compose up -d"]
+  reject: ["docker compose up -d", "docker compose build"]
+  explain: "Dockerfile や Gemfile を変えたとき。"
+
+- id: rx-dc-restart
+  command: "docker compose"
+  level: intermediate
+  prompt: "compose の {s} だけを再起動する"
+  accept: ["docker compose restart {s}"]
+  reject: ["docker compose restart", "docker restart {s}"]
+  explain: "compose.yml の変更は反映されない。変更後は up -d。"
+  variants:
+    - {s: "app"}
+    - {s: "nginx"}
+
+- id: rx-d-build
+  command: "docker"
+  level: intermediate
+  prompt: "カレントの Dockerfile から、{t} という名前のイメージを作る"
+  accept: ["docker build -t {t} ."]
+  reject: ["docker build {t} .", "docker build -t {t}"]
+  explain: "最後の . は「ここを材料にする」。"
+  variants:
+    - {t: "shop:3"}
+    - {t: "myapp:latest"}
+
+- id: rx-d-rm-f
+  command: "docker"
+  level: intermediate
+  prompt: "コンテナ {c} を、動いていても削除する"
+  accept: ["docker rm -f {c}"]
+  reject: ["docker rm {c}", "docker rmi -f {c}"]
+  explain: "rm はコンテナ、rmi はイメージ。"
+  variants:
+    - {c: "old-web"}
+    - {c: "test"}
+
+- id: rx-d-run-rm
+  command: "docker"
+  level: intermediate
+  prompt: "{img} を一時的に起動して bash を使い、終わったら自動で消す"
+  accept: ["docker run --rm -it {img} bash"]
+  reject: ["docker run -it {img} bash", "docker exec -it {img} bash"]
+  explain: "--rm がないと、止まったコンテナがたまる。"
+  variants:
+    - {img: "ubuntu:24.04"}
+    - {img: "ruby:3.4"}
+
+- id: rx-d-system-df
+  command: "docker"
+  level: advanced
+  prompt: "Docker が使っている容量の内訳を見る"
+  accept: ["docker system df"]
+  reject: ["df -h", "docker system prune"]
+  explain: "消す前に、何が大きいかを見る。"
+
+- id: rx-d-prune-images
+  command: "docker"
+  level: advanced
+  prompt: "どのコンテナも使っていないイメージを、タグ付きも含めてすべて消す"
+  accept: ["docker image prune -a", "docker image prune -af"]
+  reject: ["docker image prune", "docker system prune --volumes"]
+  explain: "-a がないと、タグのないものだけ。"
+
+- id: rx-d-stats
+  command: "docker"
+  level: advanced
+  prompt: "全コンテナの CPU とメモリの使用量を、1回だけ表示する"
+  accept: ["docker stats --no-stream"]
+  reject: ["docker stats", "docker top"]
+  explain: "--no-stream がないと、更新し続ける。"
+
+- id: rx-d-inspect-ip
+  command: "docker"
+  level: advanced
+  prompt: "コンテナ {c} の状態（.State.Status）だけを取り出す"
+  accept: ["docker inspect -f '{{.State.Status}}' {c}"]
+  reject: ["docker inspect {c}"]
+  explain: "-f に Go のテンプレートを渡す。"
+  variants:
+    - {c: "web"}
+    - {c: "db"}
+
+- id: rx-d-cp
+  command: "docker"
+  level: advanced
+  prompt: "コンテナ {c} の {p} を、手元のカレントにコピーする"
+  accept: ["docker cp {c}:{p} ."]
+  reject: ["docker cp . {c}:{p}", "cp {c}:{p} ."]
+  explain: "逆向きは docker cp 手元 コンテナ:場所。"
+  variants:
+    - {c: "web", p: "/etc/nginx/nginx.conf"}
+    - {c: "app", p: "/app/log/production.log"}
+
+- id: rx-dc-mysqldump
+  command: "docker compose"
+  level: advanced
+  prompt: "compose の db で mysqldump を実行し、{d} を {d}.sql に保存する（root、パスワードは入力）"
+  accept: ["docker compose exec db mysqldump -u root -p {d} > {d}.sql"]
+  reject: ["docker compose exec db mysqldump -u root -p {d} < {d}.sql"]
+  explain: "> は手元のシェルが行うので、手元に保存される。スクリプトでは -T を付ける。"
+  variants:
+    - {d: "shop"}
+    - {d: "redmine"}

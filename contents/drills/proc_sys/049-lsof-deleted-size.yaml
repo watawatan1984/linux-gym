@@ -2,6 +2,7 @@ id: "drill-proc-sys-049"
 category: "proc_sys"
 title: "削除済みでも消えない容量を調べる"
 difficulty: 3
+core: true
 estimated_seconds: 120
 related_docs: ["ts-ss-lsof", "ts-df-du"]
 prompt: |

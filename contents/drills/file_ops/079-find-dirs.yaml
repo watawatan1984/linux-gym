@@ -1,0 +1,47 @@
+id: "drill-file-ops-079"
+category: "file_ops"
+title: "ディレクトリだけを探す"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: ["linux-find"]
+prompt: |
+  `/workspace/repo` の下にある `cache` という名前の **ディレクトリ** の一覧を `/workspace/answer.txt` に保存してください（同じ名前のファイルもあります）。
+answer: |
+  端末で実行します。
+
+      find repo -type d -name cache > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/repo/{web,api}/cache $W/repo/docs; touch $W/repo/docs/cache
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  got=$(sed "s#^/workspace/##; s#^\./##" $W/answer.txt | sort | tr "\n" " "); [ "$got" = "repo/api/cache repo/web/cache " ] && ok "-type d はディレクトリ、-type f はファイルです。"
+  ng "一覧が違います（ファイルが混ざっていませんか）。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find repo -type d -name cache > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find repo -name cache > answer.txt
+  LEARNER
+hints:
+  - "種類を絞る -type を使います。"
+  - "`find repo -type d -name cache > answer.txt`"

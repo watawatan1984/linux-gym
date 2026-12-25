@@ -2,6 +2,7 @@ id: "drill-vim-013"
 category: "vim"
 title: "誤って消した行を元に戻す（u）"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["vim-edit-undo"]
 prompt: |

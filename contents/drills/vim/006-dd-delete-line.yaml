@@ -2,6 +2,7 @@ id: "drill-vim-006"
 category: "vim"
 title: "1行をまるごと削除する（dd）"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["vim-edit-undo"]
 prompt: |

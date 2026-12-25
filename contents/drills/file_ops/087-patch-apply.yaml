@@ -1,0 +1,46 @@
+id: "drill-file-ops-087"
+category: "file_ops"
+title: "受け取ったパッチを当てる"
+difficulty: 2
+core: true
+estimated_seconds: 60
+related_docs: []
+prompt: |
+  `/workspace/fix.patch` を `/workspace/server.conf` に当ててください。
+answer: |
+  端末で実行します。
+
+      patch server.conf < fix.patch
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'listen 80\nworkers 2\n' > $W/server.conf; printf 'listen 443\nworkers 2\n' > /tmp/n; (cd $W; diff -u server.conf /tmp/n > fix.patch || true)
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  grep -qx "listen 443" $W/server.conf && grep -qx "workers 2" $W/server.conf && ok "patch ファイル < パッチ で当てます。--dry-run で試せます。"
+  ng "server.conf が変わっていません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  patch server.conf < fix.patch
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  patch --dry-run server.conf < fix.patch
+  LEARNER
+hints:
+  - "パッチは標準入力から渡します。"
+  - "`patch server.conf < fix.patch`"

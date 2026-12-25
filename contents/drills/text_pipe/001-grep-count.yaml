@@ -2,6 +2,7 @@ id: "drill-text-pipe-001"
 category: "text_pipe"
 title: "ログから ERROR 行の件数を数える"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-grep"]
 prompt: |

@@ -2,6 +2,7 @@ id: "drill-proc-sys-040"
 category: "proc_sys"
 title: "コマンドの実体の場所を調べる"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["ts-ps-top"]
 prompt: |

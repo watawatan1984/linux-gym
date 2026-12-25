@@ -197,7 +197,13 @@ func (s *Server) endSession(w http.ResponseWriter, r *http.Request, p app.Princi
 }
 
 func (s *Server) startDrillSet(w http.ResponseWriter, r *http.Request, p app.Principal) {
-	v, err := s.svc.StartDrillSet(r.Context(), p.User, s.clientIP(r))
+	var in struct {
+		Level string `json:"level"`
+	}
+	if r.ContentLength != 0 && !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.StartDrillSet(r.Context(), p.User, in.Level, s.clientIP(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -258,6 +264,58 @@ func (s *Server) drillSkip(w http.ResponseWriter, r *http.Request, p app.Princip
 
 func (s *Server) drillReset(w http.ResponseWriter, r *http.Request, p app.Principal) {
 	v, err := s.svc.ResetDrill(r.Context(), p.User, r.PathValue("id"), s.clientIP(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) reflexOverview(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	v, err := s.svc.ReflexOverview(r.Context(), p.User)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) startReflexRound(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		Level string `json:"level"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.StartReflexRound(r.Context(), p.User, in.Level)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, v)
+}
+
+func (s *Server) reflexAttempt(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in app.ReflexAnswer
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.AnswerReflex(r.Context(), p.User, r.PathValue("card"), in)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) reflexReveal(w http.ResponseWriter, r *http.Request, p app.Principal) {
+	var in struct {
+		Variant int `json:"variant"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	v, err := s.svc.RevealReflex(r.Context(), p.User, r.PathValue("card"), in.Variant)
 	if err != nil {
 		s.fail(w, r, err)
 		return

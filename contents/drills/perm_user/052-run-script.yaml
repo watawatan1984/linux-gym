@@ -1,0 +1,47 @@
+id: "drill-perm-user-052"
+category: "perm_user"
+title: "カレントディレクトリのスクリプトを実行する"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: ["linux-chmod"]
+prompt: |
+  `/workspace/hello.sh` を実行し、その出力を `/workspace/answer.txt` に保存してください（実行権限は付いています）。
+answer: |
+  端末で実行します。
+
+      ./hello.sh > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf '#!/bin/sh\necho "run by $0"\n' > $W/hello.sh; chmod 755 $W/hello.sh
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  grep -q "^run by .*hello.sh$" $W/answer.txt && ok "カレントディレクトリは PATH にないので ./ が要ります。"
+  ng "出力が違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ./hello.sh > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat hello.sh > answer.txt
+  LEARNER
+hints:
+  - "名前の前に ./ を付けます。"
+  - "`./hello.sh > answer.txt`"

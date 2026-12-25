@@ -71,10 +71,10 @@ func doctor() error {
 		if !strings.Contains(opts, "userns") && !strings.Contains(opts, "rootless") {
 			add("docker", "WARN", "dockerd user-namespace remapping is off: container root maps to host root (ADR-0004 recommends userns-remap)")
 		}
-		if _, err := dc.ImageInspect(ctx, cfg.DrillImage); err != nil {
-			add("docker", "FAIL", "drill image "+cfg.DrillImage+" is not present: "+err.Error())
+		if err := dc.CheckDrillImage(ctx, cfg.DrillImage); err != nil {
+			add("docker", "FAIL", err.Error())
 		} else {
-			add("docker", "OK", "drill image present")
+			add("docker", "OK", "drill image present, with the tools the drills need")
 		}
 	}
 	if cfg.IncusEnabled {

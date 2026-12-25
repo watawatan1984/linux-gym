@@ -2,6 +2,7 @@ id: "drill-text-pipe-044"
 category: "text_pipe"
 title: "スラッシュを含むパスを sed で置換する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |

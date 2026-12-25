@@ -1,0 +1,50 @@
+id: "drill-net-025"
+category: "net"
+title: "検証用の証明書を作る"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: []
+prompt: |
+  検証用の自己署名証明書を作ってください。証明書は `/workspace/dev.crt`、秘密鍵は `/workspace/dev.key`（パスフレーズなし）、名前（CN）は `dev.local`、期限は **90日** です。
+answer: |
+  端末で実行します。
+
+      openssl req -x509 -newkey rsa:2048 -nodes -keyout dev.key -out dev.crt -days 90 -subj /CN=dev.local
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/dev.crt ] && [ -f $W/dev.key ] || ng "dev.crt と dev.key がそろっていません。"
+  openssl x509 -in $W/dev.crt -noout -subject 2>/dev/null | grep -Eq "CN ?= ?dev.local$" || ng "CN が dev.local ではありません。"
+  [ "$(openssl x509 -in $W/dev.crt -noout -pubkey)" = "$(openssl pkey -in $W/dev.key -pubout -passin pass: 2>/dev/null)" ] || ng "鍵と証明書が対になっていないか、鍵にパスフレーズがあります。"
+  openssl x509 -in $W/dev.crt -noout -checkend $((89*86400)) >/dev/null || ng "期限が短すぎます。"
+  openssl x509 -in $W/dev.crt -noout -checkend $((91*86400)) >/dev/null && ng "期限が長すぎます。"
+  ok "req -x509 は、申請書を作らずに自分で署名します。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout dev.key -out dev.crt -days 90 -subj /CN=dev.local
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout dev.key -out dev.crt -subj /CN=dev.local
+  LEARNER
+hints:
+  - "openssl req -x509 に -newkey、-nodes、-days、-subj を付けます。"
+  - "`openssl req -x509 -newkey rsa:2048 -nodes -keyout dev.key -out dev.crt -days 90 -subj /CN=dev.local`"

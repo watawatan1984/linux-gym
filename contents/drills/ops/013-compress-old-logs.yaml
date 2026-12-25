@@ -1,0 +1,46 @@
+id: "drill-ops-013"
+category: "ops"
+title: "古いログだけを圧縮する"
+difficulty: 2
+core: true
+estimated_seconds: 75
+related_docs: ["ts-df-du"]
+prompt: |
+  `/workspace/logs` の `*.log` のうち、**3日より前に更新された** ものだけを gzip で圧縮してください（`app.log` → `app.log.gz`）。
+answer: |
+  端末で実行します。
+
+      find logs -name '*.log' -mtime +3 -exec gzip {} +
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/logs; for n in new mid old1 old2; do echo $n > $W/logs/$n.log; done; touch -d '2 days ago' $W/logs/mid.log; touch -d '5 days ago' $W/logs/old1.log; touch -d '30 days ago' $W/logs/old2.log; touch -d '9 days ago' $W/logs/old.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ "$(ls $W/logs | tr "\n" " ")" = "mid.log new.log old.txt old1.log.gz old2.log.gz " ] && ok "-mtime +3 は「丸4日以上前」です。消す前に圧縮で様子を見ます。"
+  ng "いまの中身: $(ls $W/logs | tr "\n" " ")"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  find logs -name '*.log' -mtime +3 -exec gzip {} +
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  gzip logs/*.log
+  LEARNER
+hints:
+  - "find の条件に -mtime +3、処理に -exec gzip を使います。"
+  - "`find logs -name '*.log' -mtime +3 -exec gzip {} +`"

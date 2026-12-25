@@ -2,6 +2,7 @@ id: "drill-vim-001"
 category: "vim"
 title: "Vimで設定ファイル内のポート番号を一括置換する"
 difficulty: 1
+core: true
 estimated_seconds: 45
 related_docs: ["vim-search-replace"]
 prompt: |

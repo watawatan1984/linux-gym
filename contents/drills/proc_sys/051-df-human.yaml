@@ -1,0 +1,49 @@
+id: "drill-proc-sys-051"
+category: "proc_sys"
+title: "ディスクの空き容量を読みやすく表示する"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: ["ts-df-du"]
+prompt: |
+  すべてのファイルシステムの空き容量を、`G` や `M` の付いた **読みやすい単位** で表示し、その結果を `/workspace/answer.txt` に保存してください。
+answer: |
+  端末で実行します。
+
+      df -h > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -s $W/answer.txt ] || ng "answer.txt がないか、空です。"
+  grep -q " /$" $W/answer.txt || ng "/ の行がありません。df の結果をそのまま保存してください。"
+  grep -q "1K-blocks" $W/answer.txt && ng "単位が KB のままです。読みやすい単位にするオプションを付けます。"
+  grep -Eq " (Size|サイズ) " $W/answer.txt || ng "先頭の見出しの行も含めて保存してください。"
+  ok "「書き込めない」と言われたら、まず df -h で Use% を見ます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  df -h > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  df > answer.txt
+  LEARNER
+hints:
+  - "df は空き容量の一覧です。-h（human-readable）で単位が付きます。"
+  - "`df -h > answer.txt`"

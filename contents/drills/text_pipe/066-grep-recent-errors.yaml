@@ -2,6 +2,7 @@ id: "drill-text-pipe-066"
 category: "text_pipe"
 title: "直近の時間帯のエラーだけを抜き出す"
 difficulty: 3
+core: true
 estimated_seconds: 120
 related_docs: ["linux-grep", "linux-awk-sed"]
 prompt: |

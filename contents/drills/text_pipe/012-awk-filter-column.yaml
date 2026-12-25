@@ -2,6 +2,7 @@ id: "drill-text-pipe-012"
 category: "text_pipe"
 title: "列の値で行を絞り込む"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |

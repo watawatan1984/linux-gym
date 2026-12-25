@@ -1,0 +1,58 @@
+id: "drill-net-030"
+category: "net"
+title: "送ったファイルが壊れていないか確かめる"
+difficulty: 3
+core: true
+estimated_seconds: 180
+related_docs: ["linux-rsync"]
+prompt: |
+  `/workspace/site` をサーバー（`ubuntu@127.0.0.1`、ポート 2222）の `~/remote/site` に送ってありますが、**1つだけ中身が違います**（サイズと日時は同じ）。そのファイルの、`site` からの相対パス（例: `css/a.css`）を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      rsync -rcn --out-format=%n -e 'ssh -p 2222' site/ ubuntu@127.0.0.1:remote/site/ > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'SSHD_SETUP'
+  mkdir -p ~/.sshd ~/.ssh ~/remote; chmod 700 ~/.ssh ~/.sshd
+  ssh-keygen -q -t ed25519 -N '' -f ~/.sshd/host
+  ssh-keygen -q -t ed25519 -N '' -C learner -f ~/.ssh/id_ed25519
+  cp ~/.ssh/id_ed25519.pub ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys
+  echo "[127.0.0.1]:2222 $(cut -d' ' -f1,2 ~/.sshd/host.pub)" > ~/.ssh/known_hosts
+  printf '%s\n' 'Port 2222' 'ListenAddress 127.0.0.1' "HostKey $HOME/.sshd/host" 'UsePAM no' "PidFile $HOME/.sshd/pid" 'PasswordAuthentication no' 'StrictModes no' 'Subsystem sftp internal-sftp' > ~/.sshd/config
+  setsid /usr/sbin/sshd -f ~/.sshd/config -E ~/.sshd/log </dev/null >/dev/null 2>&1
+  SSHD_SETUP
+  for _ in $(seq 50); do ss -ltn | grep -q ":2222 " && break; sleep 0.1; done
+  mkdir -p $W/site/css $W/site/js; for f in index.html css/base.css css/print.css js/app.js js/menu.js; do head -c 400 /dev/urandom | base64 > $W/site/$f; done; chown -R ubuntu:ubuntu $W/site; sudo -u ubuntu cp -a $W/site /home/ubuntu/remote/site; R=/home/ubuntu/remote/site/css/print.css; tr 'A-Za-z' 'N-ZA-Mn-za-m' < $W/site/css/print.css > /tmp/x; cat /tmp/x > $R; touch -r $W/site/css/print.css $R
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "answer.txt がありません。"
+  a=$(tr -d " \n" < $W/answer.txt); a=${a#./}
+  [ "$a" = css/print.css ] && ok "サイズと日時だけでは分かりません。ハッシュ値か rsync -c で比べます。"
+  ng "そのファイルは同じ中身です。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -rcn --out-format=%n -e 'ssh -p 2222' site/ ubuntu@127.0.0.1:remote/site/ > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  rsync -rtn --out-format=%n -e 'ssh -p 2222' site/ ubuntu@127.0.0.1:remote/site/ > answer.txt
+  LEARNER
+hints:
+  - "rsync の -c は中身のハッシュ値で比べ、-n は送らずに結果だけを見せます。sha256sum の一覧を両側で作って比べても正解です。"
+  - "`rsync -rcn --out-format=%n -e 'ssh -p 2222' site/ ubuntu@127.0.0.1:remote/site/ > answer.txt`"

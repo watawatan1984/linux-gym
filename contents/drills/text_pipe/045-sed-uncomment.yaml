@@ -2,6 +2,7 @@ id: "drill-text-pipe-045"
 category: "text_pipe"
 title: "コメントアウトされた設定を有効化する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-awk-sed"]
 prompt: |

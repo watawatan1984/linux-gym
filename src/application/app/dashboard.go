@@ -18,10 +18,22 @@ type Dashboard struct {
 	StreakDays       int               `json:"streak_days"`
 	DueReviews       int               `json:"due_reviews"`
 	NewDrills        int               `json:"new_drills"`
+	DrillLevel       content.Level     `json:"drill_level"`
+	Levels           []LevelStat       `json:"levels"`
 	WeakCategories   []CategoryStat    `json:"weak_categories"`
 	Heatmap          []ports.DailyStat `json:"heatmap"`
 	ActiveSession    *ActiveSessionRef `json:"active_session,omitempty"`
 	ScenariosEnabled bool              `json:"scenarios_enabled"`
+}
+
+// LevelStat is the state of one 千本ノック class.
+type LevelStat struct {
+	Level  content.Level `json:"level"`
+	Total  int           `json:"total"`
+	Seen   int           `json:"seen"`
+	Due    int           `json:"due"`
+	AvgBox float64       `json:"avg_box"` // over the drills already seen
+	Reflex ReflexCount   `json:"reflex"`
 }
 
 // CategoryStat is mastery per drill category.
@@ -88,6 +100,11 @@ func (s *Service) Dashboard(ctx context.Context, user ports.User) (Dashboard, er
 	cat := s.catalog.Get()
 	type agg struct{ sum, seen, total int }
 	per := map[string]*agg{}
+	type levelAgg struct{ sum, seen, total, due int }
+	levels := map[content.Level]*levelAgg{}
+	for _, l := range content.Levels {
+		levels[l] = &levelAgg{}
+	}
 	for _, c := range content.DrillCategories {
 		per[string(c)] = &agg{}
 	}
@@ -97,6 +114,8 @@ func (s *Service) Dashboard(ctx context.Context, user ports.User) (Dashboard, er
 		}
 		a := per[string(dr.Category)]
 		a.total++
+		l := levels[dr.Level()]
+		l.total++
 		p, ok := prog[dr.ID]
 		if !ok {
 			d.NewDrills++
@@ -104,9 +123,27 @@ func (s *Service) Dashboard(ctx context.Context, user ports.User) (Dashboard, er
 		}
 		a.seen++
 		a.sum += p.Box
+		l.seen++
+		l.sum += p.Box
 		if !p.NextReviewAt.After(now) {
 			d.DueReviews++
+			l.due++
 		}
+	}
+	reflex, err := s.reflexCounts(ctx, user.ID)
+	if err != nil {
+		return d, err
+	}
+	for _, lv := range content.Levels {
+		a := levels[lv]
+		st := LevelStat{Level: lv, Total: a.total, Seen: a.seen, Due: a.due, Reflex: reflex[lv]}
+		if a.seen > 0 {
+			st.AvgBox = float64(a.sum) / float64(a.seen)
+		}
+		d.Levels = append(d.Levels, st)
+	}
+	if d.DrillLevel, err = drillLevel(user, ""); err != nil {
+		return d, err
 	}
 	for c, a := range per {
 		if a.total == 0 {

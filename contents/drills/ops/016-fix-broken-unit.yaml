@@ -1,0 +1,52 @@
+id: "drill-ops-016"
+category: "ops"
+title: "起動しないサービスの設定を直す"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: ["ts-systemctl"]
+prompt: |
+  `/workspace/worker.service` は起動に失敗します。**2か所の誤り** を直してください。ログ（`/workspace/journal.txt`）が手がかりです。プログラムは `/workspace/app/worker.sh` にあります。
+answer: |
+  端末で実行します。
+
+      ls app
+      sed -i -e 's#^WorkingDirectory=.*#WorkingDirectory=/workspace/app#' -e 's#^ExecStart=.*#ExecStart=/workspace/app/worker.sh#' worker.service
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir $W/app; printf '#!/bin/sh\nexec sleep 1000\n' > $W/app/worker.sh; chmod 755 $W/app/worker.sh; printf '[Unit]\nDescription=Worker\n\n[Service]\nWorkingDirectory=/workspace/apps\nExecStart=/workspace/app/worker\nRestart=always\n\n[Install]\nWantedBy=multi-user.target\n' > $W/worker.service; printf 'systemd[1]: worker.service: Changing to the requested working directory failed: No such file or directory\nsystemd[1]: worker.service: Failed at step CHDIR spawning /workspace/app/worker: No such file or directory\nsystemd[1]: worker.service: Main process exited, code=exited, status=200/CHDIR\n' > $W/journal.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  U=$W/worker.service; [ -f $U ] || ng "worker.service がありません。"
+  val(){ awk -F= -v s="[$1]" -v k="$2" '/^\[/{on=($0==s)} on && $1==k {sub(/^[^=]*=/,""); print}' $U | tail -n 1; }
+  d=$(val Service WorkingDirectory); [ -n "$d" ] && [ -d "$d" ] && [ "${d%/}" = /workspace/app ] || ng "WorkingDirectory がまだ違います（status=200/CHDIR が手がかりです）。"
+  [ "$(val Service ExecStart)" = /workspace/app/worker.sh ] || ng "次は ExecStart で失敗します（status=203/EXEC）。"
+  [ "$(val Service Restart)" = always ] && [ "$(val Install WantedBy)" = multi-user.target ] && ok "200 は作業ディレクトリ、203 は実行ファイル、217 はユーザーの問題です。"
+  ng "ほかの設定が変わっています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ls app
+  sed -i -e 's#^WorkingDirectory=.*#WorkingDirectory=/workspace/app#' -e 's#^ExecStart=.*#ExecStart=/workspace/app/worker.sh#' worker.service
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  sed -i 's#^WorkingDirectory=.*#WorkingDirectory=/workspace/app#' worker.service
+  LEARNER
+hints:
+  - "WorkingDirectory と ExecStart が、実際にある場所と合っているかを ls で確かめます。"
+  - "`ls app`、`sed -i -e 's#^WorkingDirectory=.*#WorkingDirectory=/workspace/app#' -e 's#^ExecStart=.*#ExecStart=/workspace/app/worker.sh#' worker.service`"

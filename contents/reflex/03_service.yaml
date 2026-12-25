@@ -1,0 +1,211 @@
+# 反射トレーニングのカード。書き方は specs/feature-specs/20261225-reflex.md を参照。
+# accept の先頭が模範解答。reject は「ありがちな間違い」で、不合格になることを CI で確かめる。
+
+- id: rx-sc-status
+  command: "systemctl"
+  level: beginner
+  prompt: "{s} が動いているかを確かめる"
+  accept: ["systemctl status {s}", "systemctl is-active {s}"]
+  reject: ["systemctl start {s}", "status {s}"]
+  explain: "直近のログも数行出る。終了は q。"
+  variants:
+    - {s: "nginx"}
+    - {s: "mysql"}
+    - {s: "docker"}
+
+- id: rx-sc-start
+  command: "systemctl"
+  level: beginner
+  prompt: "{s} を起動する"
+  accept: ["sudo systemctl start {s}"]
+  reject: ["systemctl start {s}", "sudo systemctl enable {s}"]
+  explain: "いま起動するだけ。再起動後の自動起動は enable。"
+  variants:
+    - {s: "nginx"}
+    - {s: "mysql"}
+
+- id: rx-sc-stop
+  command: "systemctl"
+  level: beginner
+  prompt: "{s} を停止する"
+  accept: ["sudo systemctl stop {s}"]
+  reject: ["sudo systemctl disable {s}", "systemctl stop {s}"]
+  explain: "自動起動まで止めるなら disable --now。"
+  variants:
+    - {s: "apache2"}
+    - {s: "cron"}
+
+- id: rx-sc-restart
+  command: "systemctl"
+  level: beginner
+  prompt: "{s} を再起動する"
+  accept: ["sudo systemctl restart {s}"]
+  reject: ["sudo systemctl reload {s}", "systemctl restart {s}"]
+  explain: "接続は一度切れる。設定だけなら reload。"
+  variants:
+    - {s: "nginx"}
+    - {s: "puma"}
+    - {s: "php8.3-fpm"}
+
+- id: rx-jc-unit
+  command: "journalctl"
+  level: beginner
+  prompt: "{s} のログを見る"
+  accept: ["journalctl -u {s}", "sudo journalctl -u {s}"]
+  reject: ["journalctl {s}", "systemctl {s}"]
+  explain: "u は unit。G で末尾へ。"
+  variants:
+    - {s: "nginx"}
+    - {s: "docker"}
+
+- id: rx-jc-follow
+  command: "journalctl"
+  level: beginner
+  prompt: "{s} のログを流し続けて見る"
+  accept: ["journalctl -u {s} -f"]
+  reject: ["journalctl -u {s}", "tail -f {s}"]
+  explain: "tail -f と同じ f（follow）。"
+  variants:
+    - {s: "nginx"}
+    - {s: "puma"}
+
+- id: rx-sc-enable-now
+  command: "systemctl"
+  level: intermediate
+  prompt: "{s} をいま起動し、次の再起動後も自動で起動するようにする"
+  accept: ["sudo systemctl enable --now {s}"]
+  reject: ["sudo systemctl enable {s}", "sudo systemctl start {s}"]
+  explain: "enable だけでは、いまは起動しない。"
+  variants:
+    - {s: "nginx"}
+    - {s: "redis-server"}
+
+- id: rx-sc-reload
+  command: "systemctl"
+  level: intermediate
+  prompt: "接続を切らずに {s} の設定を読み直す"
+  accept: ["sudo systemctl reload {s}"]
+  reject: ["sudo systemctl restart {s}", "sudo systemctl daemon-reload"]
+  explain: "その前に設定の文法を確かめる。"
+  variants:
+    - {s: "nginx"}
+    - {s: "ssh"}
+
+- id: rx-sc-daemon-reload
+  command: "systemctl"
+  level: intermediate
+  prompt: "書き換えたユニットファイルを systemd に読み込ませる"
+  accept: ["sudo systemctl daemon-reload"]
+  reject: ["sudo systemctl reload", "systemctl daemon-reload"]
+  explain: "その後に restart して、初めて反映される。"
+
+- id: rx-sc-failed
+  command: "systemctl"
+  level: intermediate
+  prompt: "起動に失敗しているサービスの一覧を表示する"
+  accept: ["systemctl --failed", "systemctl list-units --failed", "systemctl list-units --state=failed"]
+  reject: ["systemctl status", "systemctl list-units"]
+  explain: "サーバーに入ったら最初に見る。"
+
+- id: rx-jc-n
+  command: "journalctl"
+  level: intermediate
+  prompt: "{s} のログの最新 {n} 行を表示する"
+  accept: ["journalctl -u {s} -n {n}"]
+  reject: ["journalctl -u {s}", "journalctl -n {n}"]
+  explain: "n は行数。"
+  variants:
+    - {s: "nginx", n: "50"}
+    - {s: "mysql", n: "200"}
+
+- id: rx-jc-since
+  command: "journalctl"
+  level: intermediate
+  prompt: "{s} の、1時間前からのログを表示する"
+  accept: ["journalctl -u {s} --since \"1 hour ago\"", "journalctl -u {s} --since '1 hours ago'", "journalctl -u {s} --since '1h ago'", "journalctl -u {s} --since -1h"]
+  reject: ["journalctl -u {s}", "journalctl -u {s} --until \"1 hour ago\""]
+  explain: "today や \"2026-12-25 09:00\" も使える。"
+  variants:
+    - {s: "nginx"}
+    - {s: "docker"}
+
+- id: rx-jc-xe
+  command: "journalctl"
+  level: intermediate
+  prompt: "最新のログの末尾を、説明付きで表示する（起動に失敗した直後に）"
+  accept: ["journalctl -xe", "sudo journalctl -xe"]
+  reject: ["journalctl -f", "journalctl"]
+  explain: "x=説明、e=末尾へ。"
+
+- id: rx-nginx-t
+  command: "nginx"
+  level: intermediate
+  prompt: "nginx の設定の文法を確かめる"
+  accept: ["sudo nginx -t"]
+  reject: ["nginx -t", "sudo nginx -s reload"]
+  explain: "reload の前に必ず。証明書も読むので sudo が要る。"
+
+- id: rx-crontab-e
+  command: "crontab"
+  level: intermediate
+  prompt: "自分の定期実行の設定を編集する"
+  accept: ["crontab -e"]
+  reject: ["crontab -l", "crontab -r"]
+  explain: "-r は全部消える。e と r は隣のキー。"
+
+- id: rx-crontab-l
+  command: "crontab"
+  level: beginner
+  prompt: "自分の定期実行の設定を一覧で見る"
+  accept: ["crontab -l"]
+  reject: ["crontab -e", "crontab -r"]
+  explain: "l は list。"
+
+- id: rx-jc-boot-err
+  command: "journalctl"
+  level: advanced
+  prompt: "今回の起動以降の、エラー以上のログだけを表示する"
+  accept: ["journalctl -b -p err", "journalctl -p err -b", "journalctl -b -p 3", "journalctl -p 3 -b", "sudo journalctl -b -p err"]
+  reject: ["journalctl -p err", "journalctl -b"]
+  explain: "b=今回の起動、p=重要度。前回の起動は -b -1。"
+
+- id: rx-jc-vacuum
+  command: "journalctl"
+  level: advanced
+  prompt: "たまった journal のログを {n} まで減らす"
+  accept: ["sudo journalctl --vacuum-size={n}"]
+  reject: ["journalctl --vacuum-size={n}", "sudo journalctl --vacuum-time={n}"]
+  explain: "いまの量は journalctl --disk-usage。"
+  variants:
+    - {n: "500M"}
+    - {n: "1G"}
+
+- id: rx-sc-cat
+  command: "systemctl"
+  level: advanced
+  prompt: "{s} のユニットファイルの中身を、上書き分も含めて表示する"
+  accept: ["systemctl cat {s}"]
+  reject: ["systemctl show {s}", "systemctl status {s}"]
+  explain: "どのファイルが効いているかも分かる。"
+  variants:
+    - {s: "nginx"}
+    - {s: "docker"}
+
+- id: rx-sc-edit
+  command: "systemctl"
+  level: advanced
+  prompt: "{s} の設定を、元のユニットファイルを残したまま上書きする（編集を始める）"
+  accept: ["sudo systemctl edit {s}"]
+  reject: ["systemctl edit {s}", "sudo systemctl cat {s}"]
+  explain: "override.conf ができる。更新で消えない。"
+  variants:
+    - {s: "nginx"}
+    - {s: "puma"}
+
+- id: rx-nginx-t-reload
+  command: "nginx"
+  level: advanced
+  prompt: "文法を確かめ、問題がなければ nginx を読み直す"
+  accept: ["sudo nginx -t && sudo systemctl reload nginx", "sudo nginx -t && sudo nginx -s reload"]
+  reject: ["sudo nginx -t; sudo systemctl reload nginx", "sudo systemctl reload nginx"]
+  explain: "&& なら、失敗したときは後ろが動かない。"

@@ -2,6 +2,7 @@ id: "drill-perm-user-045"
 category: "perm_user"
 title: "root 所有ファイルに sudo で追記する"
 difficulty: 2
+core: true
 estimated_seconds: 60
 related_docs: ["linux-chown"]
 prompt: |

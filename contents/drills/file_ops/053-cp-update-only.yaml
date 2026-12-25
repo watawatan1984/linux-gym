@@ -1,7 +1,7 @@
 id: "drill-file-ops-053"
 category: "file_ops"
 title: "新しいファイルだけを上書きコピーする"
-difficulty: 3
+difficulty: 2
 estimated_seconds: 90
 related_docs: ["linux-rsync"]
 prompt: |

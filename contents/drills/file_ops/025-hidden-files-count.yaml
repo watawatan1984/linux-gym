@@ -1,7 +1,7 @@
 id: "drill-file-ops-025"
 category: "file_ops"
 title: "隠しファイルの数を数える"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 40
 related_docs: ["linux-ls"]
 prompt: |

@@ -2,6 +2,7 @@ id: "drill-file-ops-010"
 category: "file_ops"
 title: "ディレクトリを丸ごとコピーする"
 difficulty: 1
+core: true
 estimated_seconds: 40
 related_docs: ["linux-rsync"]
 prompt: |

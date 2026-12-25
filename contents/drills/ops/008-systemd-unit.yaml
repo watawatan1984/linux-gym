@@ -1,0 +1,75 @@
+id: "drill-ops-008"
+category: "ops"
+title: "アプリを systemd のサービスにする"
+difficulty: 2
+core: true
+estimated_seconds: 150
+related_docs: ["ts-systemctl"]
+prompt: |
+  `/workspace/myapp.service` を作ってください。条件: 実行するのは `/opt/myapp/bin/server`、実行ユーザーは `myapp`、異常終了したら自動で再起動（`on-failure` か `always`）、`systemctl enable` したら `multi-user.target` で起動。
+answer: |
+  端末で実行します。
+
+      cat > myapp.service <<'EOF'
+      [Unit]
+      Description=My app
+      After=network.target
+
+      [Service]
+      User=myapp
+      ExecStart=/opt/myapp/bin/server
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+      EOF
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  U=$W/myapp.service; [ -f $U ] || ng "myapp.service がありません。"
+  val(){ awk -F= -v s="[$1]" -v k="$2" '/^\[/{on=($0==s)} on && $1==k {sub(/^[^=]*=/,""); print}' $U | tail -n 1; }
+  [ "$(val Service ExecStart)" = /opt/myapp/bin/server ] || ng "[Service] の ExecStart が違います。"
+  [ "$(val Service User)" = myapp ] || ng "[Service] の User が違います。"
+  case "$(val Service Restart)" in on-failure|always) ;; *) ng "[Service] の Restart がありません。";; esac
+  [ "$(val Install WantedBy)" = multi-user.target ] && ok "置き場所は /etc/systemd/system/。置いたら daemon-reload、enable --now の順です。"
+  ng "[Install] の WantedBy がありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cat > myapp.service <<'EOF'
+  [Unit]
+  Description=My app
+  After=network.target
+
+  [Service]
+  User=myapp
+  ExecStart=/opt/myapp/bin/server
+  Restart=on-failure
+
+  [Install]
+  WantedBy=multi-user.target
+  EOF
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  printf '[Service]\nUser=myapp\nExecStart=/opt/myapp/bin/server\nRestart=on-failure\n' > myapp.service
+  LEARNER
+hints:
+  - "[Unit] [Service] [Install] の3つの節に分けて書きます。"
+  - "`cat > myapp.service <<'EOF'`、`[Unit]`、`Description=My app`"

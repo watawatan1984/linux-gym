@@ -2,6 +2,7 @@ id: "drill-file-ops-008"
 category: "file_ops"
 title: "中身ごとディレクトリを削除する"
 difficulty: 1
+core: true
 estimated_seconds: 30
 related_docs: ["linux-ls"]
 prompt: |

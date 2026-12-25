@@ -1,7 +1,8 @@
 id: "drill-text-pipe-002"
 category: "text_pipe"
 title: "アクセスログのアクセス数上位3IPを出す"
-difficulty: 2
+difficulty: 3
+core: true
 estimated_seconds: 90
 related_docs: ["linux-awk-sed"]
 prompt: |

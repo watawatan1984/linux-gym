@@ -1,0 +1,53 @@
+id: "drill-proc-sys-052"
+category: "proc_sys"
+title: "プロセスの PID を調べる"
+difficulty: 1
+core: true
+estimated_seconds: 25
+related_docs: ["ts-ps-top"]
+prompt: |
+  `mailer` という名前のプロセスの **PID** を `/workspace/answer.txt` に書いてください。
+answer: |
+  端末で実行します。
+
+      pgrep mailer > answer.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  mkdir -p $W/bin
+  mk(){ install -m 0755 /bin/sleep "$W/bin/$1"; chown ubuntu:ubuntu "$W/bin/$1"; }
+  spawn(){ local n=$1; shift; setsid sudo -u ubuntu "$W/bin/$n" "$@" </dev/null >/dev/null 2>&1 & }
+  waitp(){ for _ in $(seq 1 50); do pgrep -x "$1" >/dev/null && return 0; sleep 0.1; done; echo "failed to start $1" >&2; return 1; }
+  mk mailer; mk mail-old; spawn mailer 86400; spawn mail-old 86400; waitp mailer; waitp mail-old
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/answer.txt ] || ng "/workspace/answer.txt がありません。"
+  exp=$(pgrep -x mailer)
+  got=$(sed "s/[[:space:]]*$//" $W/answer.txt)
+  [ "$got" = "$exp" ] && ok "pgrep は名前から PID を返します。ps aux | grep mailer でも調べられます。"
+  ng "答えが違います。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep mailer > answer.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  pgrep mail-old > answer.txt
+  LEARNER
+hints:
+  - "pgrep 名前 で番号だけが出ます。"
+  - "`pgrep mailer > answer.txt`"

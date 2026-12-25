@@ -1,0 +1,55 @@
+id: "drill-git-036"
+category: "git"
+title: "細かいコミットを1つにまとめる"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: []
+prompt: |
+  `/workspace/repo` の最新の3つのコミット（`wip1` `wip2` `wip3`）を、**1つのコミット** `Add search` にまとめてください。`first` はそのまま残します。
+answer: |
+  端末で実行します。
+
+      cd repo && git reset --soft HEAD~3 && git commit -m 'Add search'
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  sudo -u ubuntu -H bash -euo pipefail <<'AS_UBUNTU'
+  cd /workspace
+  git config --global user.name Learner; git config --global user.email learner@example.com
+  git config --global init.defaultBranch main; git config --global advice.detachedHead false; git config --global core.pager cat
+  ci(){ git add -A; git commit -q -m "$1"; }
+  mkdir repo; cd repo; git init -q
+  echo a > a; ci first; for i in 1 2 3; do echo $i > s$i; ci wip$i; done
+  AS_UBUNTU
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  R=$W/repo; g(){ sudo -u ubuntu -H git -C "$R" "$@"; }
+  [ "$(g log --format=%s | tr "\n" "|")" = "Add search|first|" ] || ng "履歴が違います: $(g log --format=%s | tr "\n" "|")"
+  [ -f $R/s1 ] && [ -f $R/s2 ] && [ -f $R/s3 ] && [ -z "$(g status --porcelain)" ] && ok "reset --soft でまとめ直す方法と、rebase -i で squash を選ぶ方法があります。"
+  ng "変更の一部が失われています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git reset --soft HEAD~3 && git commit -m 'Add search'
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cd repo && git reset -q --hard HEAD~3 && git commit -q --allow-empty -m 'Add search'
+  LEARNER
+hints:
+  - "git reset --soft HEAD~3 で3つ分を戻し、まとめてコミットし直します。"
+  - "`cd repo && git reset --soft HEAD~3 && git commit -m 'Add search'`"

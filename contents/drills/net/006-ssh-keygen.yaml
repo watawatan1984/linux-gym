@@ -1,0 +1,47 @@
+id: "drill-net-006"
+category: "net"
+title: "SSH の鍵を作る"
+difficulty: 1
+core: true
+estimated_seconds: 40
+related_docs: []
+prompt: |
+  ed25519 形式の SSH 鍵を `/workspace/id_deploy` という名前で作ってください（パスフレーズは空でよい）。
+answer: |
+  端末で実行します。
+
+      ssh-keygen -t ed25519 -f id_deploy -N ''
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  true
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -f $W/id_deploy ] && [ -f $W/id_deploy.pub ] || ng "id_deploy と id_deploy.pub がそろっていません。"
+  ssh-keygen -l -f $W/id_deploy.pub | grep -q ED25519 && ok "渡してよいのは .pub（公開鍵）だけです。"
+  ng "ed25519 の鍵ではありません。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ssh-keygen -t ed25519 -f id_deploy -N ''
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  ssh-keygen -q -t rsa -b 2048 -f id_deploy -N ''
+  LEARNER
+hints:
+  - "-t で形式、-f で保存先を指定します。"
+  - "`ssh-keygen -t ed25519 -f id_deploy -N ''`"

@@ -1,7 +1,7 @@
 id: "drill-nano-029"
 category: "nano"
 title: "タブ幅を4にする設定"
-difficulty: 1
+difficulty: 2
 estimated_seconds: 45
 related_docs: ["nano-options"]
 prompt: |

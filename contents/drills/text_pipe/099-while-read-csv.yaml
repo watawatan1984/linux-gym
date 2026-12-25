@@ -1,0 +1,47 @@
+id: "drill-text-pipe-099"
+category: "text_pipe"
+title: "CSV を1行ずつ読んでディレクトリを作る"
+difficulty: 3
+core: true
+estimated_seconds: 150
+related_docs: []
+prompt: |
+  `/workspace/users.csv`（`名前,部署`、見出し付き）を1行ずつ読み、`/workspace/home/部署/名前` というディレクトリを作ってください。
+answer: |
+  端末で実行します。
+
+      tail -n +2 users.csv | while IFS=, read -r name dept; do mkdir -p "home/$dept/$name"; done
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  printf 'name,dept\nsato,sales\nsuzuki,dev\nito,dev\n' > $W/users.csv
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -e $W/home/dept ] && ng "見出しの行まで処理しています。"
+  for d in sales/sato dev/suzuki dev/ito; do [ -d $W/home/$d ] || ng "home/$d がありません。"; done
+  ok "IFS=, read -r で、カンマ区切りを変数に分けて読めます。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  tail -n +2 users.csv | while IFS=, read -r name dept; do mkdir -p "home/$dept/$name"; done
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  while IFS=, read -r name dept; do mkdir -p "home/$dept/$name"; done < users.csv
+  LEARNER
+hints:
+  - "見出しを除いてから while IFS=, read -r 変数1 変数2 で読みます。"
+  - "`tail -n +2 users.csv | while IFS=, read -r name dept; do mkdir -p \"home/$dept/$name\"; done`"

@@ -1,0 +1,47 @@
+id: "drill-file-ops-062"
+category: "file_ops"
+title: "ファイル名を変更する"
+difficulty: 1
+core: true
+estimated_seconds: 20
+related_docs: ["linux-ls"]
+prompt: |
+  `/workspace/memo.txt` の名前を `/workspace/notes.txt` に変えてください。
+answer: |
+  端末で実行します。
+
+      mv memo.txt notes.txt
+setup_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  W=/workspace
+  chown -R ubuntu:ubuntu /workspace
+  echo hello > $W/memo.txt
+  chown -R ubuntu:ubuntu /workspace
+verify_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  ok(){ echo "正解！$*"; exit 0; }
+  ng(){ echo "$*"; exit 1; }
+  trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
+  W=/workspace
+  [ -e $W/memo.txt ] && ng "memo.txt が残っています。"
+  [ -f $W/notes.txt ] && grep -qx hello $W/notes.txt && ok "名前の変更も mv です。"
+  ng "notes.txt がないか、中身が変わっています。"
+solution_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  mv memo.txt notes.txt
+  LEARNER
+wrong_script: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+  sudo -u ubuntu -H bash -euo pipefail <<'LEARNER'
+  cd /workspace
+  cp memo.txt notes.txt
+  LEARNER
+hints:
+  - "移動と改名は同じコマンドです。"
+  - "`mv memo.txt notes.txt`"
