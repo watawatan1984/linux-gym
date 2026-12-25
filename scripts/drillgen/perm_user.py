@@ -93,7 +93,7 @@ P(17, "umask-value-answer", "umask から新規ディレクトリの権限を計
 P(18, "acl-grant-user", "ACL で特定ユーザーに読み取りを許可する", 3, 90, ["linux-chmod"],
   "`/workspace/audit.log`（640, ubuntu:ubuntu）を、**グループを変えずに** ユーザー `www-data` だけが読めるようにしてください（ACL を使う）。",
   "echo audit > $W/audit.log; chmod 640 $W/audit.log",
-  'acl=$(getfacl -cp $W/audit.log 2>/dev/null); echo "$acl" | grep -q "^user:www-data:r--" || ng "www-data への ACL がありません。"\n[ "$(stat -c %G $W/audit.log)" = ubuntu ] || ng "グループは変えないでください。"\nsudo -u www-data cat $W/audit.log >/dev/null 2>&1 || ng "www-data が読めません（mask を確認）。"\nok "setfacl -m u:www-data:r で個別に権限を足せます（getfacl で確認）。"',
+  'acl=$(getfacl -cp $W/audit.log 2>/dev/null); grep -q "^user:www-data:r--" <<<"$acl" || ng "www-data への ACL がありません。"\n[ "$(stat -c %G $W/audit.log)" = ubuntu ] || ng "グループは変えないでください。"\nsudo -u www-data cat $W/audit.log >/dev/null 2>&1 || ng "www-data が読めません（mask を確認）。"\nok "setfacl -m u:www-data:r で個別に権限を足せます（getfacl で確認）。"',
   "setfacl -m u:www-data:r audit.log", "chmod 644 audit.log",
   ["ACL はユーザー単位で権限を追加できます。", "`setfacl -m u:www-data:r /workspace/audit.log`"])
 
@@ -282,7 +282,7 @@ P(43, "stat-owner-perms", "所有者と権限を1行で報告する", 2, 40, ["l
 P(44, "acl-mask-effective", "ACL の mask で実効権限を制限する", 3, 120, ["linux-chmod"],
   "`/workspace/shared.db` には ACL で `www-data` と `nobody` に rw が付いています。個別の ACL エントリは残したまま、**mask を r に下げて** 名前付きユーザーの実効権限を読み取りだけにしてください。",
   "echo db > $W/shared.db; chmod 660 $W/shared.db; setfacl -m u:www-data:rw,u:nobody:rw $W/shared.db",
-  'a=$(getfacl -cp $W/shared.db); echo "$a" | grep -q "^user:www-data:rw-" && echo "$a" | grep -q "^user:nobody:rw-" || ng "個別の ACL エントリは消さないでください。"\necho "$a" | grep -q "^mask::r--" || ng "mask が r-- ではありません。"\nok "mask はグループ・名前付きエントリの上限です（getfacl の #effective で確認）。"',
+  'a=$(getfacl -cp $W/shared.db); grep -q "^user:www-data:rw-" <<<"$a" && grep -q "^user:nobody:rw-" <<<"$a" || ng "個別の ACL エントリは消さないでください。"\ngrep -q "^mask::r--" <<<"$a" || ng "mask が r-- ではありません。"\nok "mask はグループ・名前付きエントリの上限です（getfacl の #effective で確認）。"',
   "setfacl -m m::r shared.db", "setfacl -b shared.db",
   ["setfacl -m m::権限 で mask を変えられます。", "`setfacl -m m::r /workspace/shared.db`"])
 

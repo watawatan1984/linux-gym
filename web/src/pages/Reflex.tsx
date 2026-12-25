@@ -11,7 +11,7 @@ const goalText = (goal: number) => `目安の時間内に、見ずに ${goal} �
 /** Streak as filled dots, read out as "連続 2 / 3". */
 function Streak({ value, goal }: { value: number; goal: number }) {
   const v = Math.min(value, goal);
-  return <span className="streak" role="img" aria-label={`連続 ${v} / ${goal}`}>{"●".repeat(v)}<span className="off">{"●".repeat(goal - v)}</span></span>;
+  return <span className="streak" role="img" aria-label={`連続 ${v} / ${goal}`}>{"●".repeat(v)}<span className="off">{"○".repeat(goal - v)}</span></span>;
 }
 
 export function Reflex({ asked }: { asked?: string }) {
@@ -167,6 +167,28 @@ function RoundPlay({ round, onDone, onQuit, onToday }: {
           <span className="num">目安 {seconds(q.target_ms)}</span>
         </div>
         <h1 id="reflex-q">{q.prompt}</h1>
+        {/* Above the field: a phone keyboard would cover it below. */}
+        <div id="reflex-status" className="reflex-status" role="status">
+          {note && <p className="msg error">{note}</p>}
+          {shown && (
+            <div className={shown.res.verdict === "revealed" ? "result" : "result ng"}>
+              <strong>{shown.res.verdict === "revealed" ? "答え" : "不正解"}</strong>
+              {shown.typed && <p>打った行: <code>{shown.typed}</code></p>}
+              <p>{verdictText[shown.res.verdict as keyof typeof verdictText]}</p>
+              <p>{shown.res.explain}</p>
+              <p className="muted">同じ行を打つと次に進みます。打ち直しは本数に入りません。</p>
+              <pre>{shown.res.answer}</pre>
+            </div>
+          )}
+          {!shown && last && (
+            <p className={last.res.fast ? "reflex-last ok-text" : "reflex-last"}>
+              {!last.res.counted ? "打ち直しました。またあとで出ます。"
+                : last.res.mastered && last.res.fast ? `正解 ${seconds(last.ms)}。反射になりました。`
+                  : last.res.fast ? `正解 ${seconds(last.ms)}。連続 ${last.res.streak} 回。`
+                    : `正解 ${seconds(last.ms)}。目安より遅いので、もう一度出ます。`}
+            </p>
+          )}
+        </div>
         <div className="reflex-line">
           <span aria-hidden="true">$</span>
           <input ref={field} value={input} onChange={(e) => setInput(e.target.value)} aria-labelledby="reflex-q" aria-describedby="reflex-status"
@@ -180,27 +202,6 @@ function RoundPlay({ round, onDone, onQuit, onToday }: {
         <div className="actions">
           <button type="submit" className="primary" disabled={busy}>{shown ? "打ち直して次へ" : "答え合わせ"}</button>
           {!shown && <button type="button" disabled={busy} onClick={reveal}>答えを見る</button>}
-        </div>
-        <div id="reflex-status" className="reflex-status" role="status">
-          {note && <p className="msg error">{note}</p>}
-          {shown && (
-            <div className={shown.res.verdict === "revealed" ? "result" : "result ng"}>
-              <strong>{shown.res.verdict === "revealed" ? "答え" : "不正解"}</strong>
-              {shown.typed && <p>打った行: <code>{shown.typed}</code></p>}
-              <p>{verdictText[shown.res.verdict as keyof typeof verdictText]}</p>
-              <pre>{shown.res.answer}</pre>
-              <p>{shown.res.explain}</p>
-              <p className="muted">同じ行を打つと次に進みます。打ち直しは本数に入りません。</p>
-            </div>
-          )}
-          {!shown && last && (
-            <p className={last.res.fast ? "reflex-last ok-text" : "reflex-last"}>
-              {!last.res.counted ? "打ち直しました。またあとで出ます。"
-                : last.res.mastered && last.res.fast ? `正解 ${seconds(last.ms)}。反射になりました。`
-                  : last.res.fast ? `正解 ${seconds(last.ms)}。連続 ${last.res.streak} 回。`
-                    : `正解 ${seconds(last.ms)}。目安より遅いので、もう一度出ます。`}
-            </p>
-          )}
         </div>
       </form>
     </main>

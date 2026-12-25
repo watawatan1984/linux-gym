@@ -34,7 +34,7 @@ verify_script: |
   [ -f $W/backup.sh ] || ng "backup.sh がありません。"
   rm -f $W/backups/.probe; (cd / && sudo -u ubuntu bash $W/backup.sh) >/dev/null 2>&1 || ng "backup.sh が失敗しました（別の場所から実行しても動くようにします）。"
   [ -f $W/backups/README ] || ng "関係のない README まで消えています。"
-  n=$(ls -t $W/backups/data-*.tar.gz | head -n 1); echo "$n" | grep -qE "data-[0-9]{8}-[0-9]{6}\.tar\.gz$" || ng "名前の形が違います: $(basename "$n")"
+  n=$(ls -t $W/backups/data-*.tar.gz | head -n 1); grep -qE "data-[0-9]{8}-[0-9]{6}\.tar\.gz$" <<<"$n" || ng "名前の形が違います: $(basename "$n")"
   tar -tzf "$n" 2>/dev/null | grep "data/a$" >/dev/null || ng "最新の控えに data/a が入っていません。"
   [ "$(ls $W/backups/data-*.tar.gz | wc -l)" = 5 ] || ng "$(ls $W/backups/data-*.tar.gz | wc -l) 世代残っています。"
   [ -e $W/backups/data-20261206-000000.tar.gz ] && [ ! -e $W/backups/data-20261201-000000.tar.gz ] && ok "ls -t | tail -n +6 で古いものを選びます。戻せるかどうかの確認も忘れずに。"

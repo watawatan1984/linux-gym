@@ -213,7 +213,9 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 @keyframes grow { from { transform: scaleX(0); } }
 .hero .sub { color: var(--fg-2); margin: 0; font-size: var(--fs-sm); }
 .hero .cta { display: flex; flex-direction: column; gap: var(--s2); align-items: stretch; min-width: 240px; }
-.hero .classes { grid-column: 1 / -1; grid-row: 2; }
+.hero .classes, .hero:has(.classes) .cta { grid-column: 1 / -1; }
+.hero:has(.classes) .cta { flex-flow: row wrap; }
+.hero:has(.classes) .cta .primary { min-width: 240px; }
 .classes { border: 0; margin: 0; padding: 0; min-width: 0; }
 .classes legend { padding: 0; margin-bottom: var(--s2); font-size: var(--fs-sm); font-weight: 700; }
 .classes > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
@@ -223,7 +225,7 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
 .class-option:has(:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .class-option:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .class-option .name { display: flex; align-items: center; gap: var(--s2); font-weight: 750; }
-.class-option .name::before { content: ""; flex: none; width: 14px; height: 14px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); }
+.class-option .name::before { content: ""; box-sizing: border-box; flex: none; width: 14px; height: 14px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); }
 .class-option:has(:checked) .name::before { border: 4px solid var(--accent); }
 .class-option .about { font-size: var(--fs-xs); color: var(--fg-2); line-height: 1.5; }
 .class-option .counts { display: flex; flex-wrap: wrap; gap: 0 var(--s3); font-size: var(--fs-xs); color: var(--fg-2); }
@@ -409,7 +411,7 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--a
   .page-head h1 { font-size: var(--fs-xl); }
   .hero { grid-template-columns: 1fr; padding: var(--s5); }
   .hero .cta { min-width: 0; }
-  .hero .classes { grid-row: auto; }
+  .hero:has(.classes) .cta { flex-direction: column; }
   .classes > div { gap: var(--s2); }
   .class-option { padding: var(--s3) var(--s2); }
   .class-option .about { display: none; }

@@ -15,7 +15,7 @@
 .reflex-round { max-width: 820px; }
 .reflex-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r3); padding: var(--s6); box-shadow: var(--shadow); }
 .reflex-meta { display: flex; justify-content: space-between; margin-bottom: var(--s3); font-size: var(--fs-sm); font-weight: 600; color: var(--fg-2); }
-.reflex-card h1 { font-size: var(--fs-lg); min-height: 2.6em; }
+.reflex-card h1 { font-size: var(--fs-lg); min-height: 2.6em; margin-bottom: var(--s2); }
 .reflex-line { display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s4); border-radius: var(--r2) var(--r2) 0 0; background: var(--term-bg); color: #5ee08f; font: var(--fs-md)/1.4 var(--mono); }
 .reflex-line:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .reflex-line input { min-height: 60px; padding: 0; border: 0; background: none; color: #f3f3f4; font: inherit; }
@@ -25,10 +25,10 @@
 @keyframes reflex-run { to { transform: scaleX(0); } }
 .reflex-symbols { display: none; flex-wrap: wrap; gap: var(--s1); margin-bottom: var(--s4); }
 .reflex-symbols button { min-width: 40px; min-height: 40px; font-family: var(--mono); font-size: var(--fs-base); }
-.reflex-status { min-height: 3.5rem; margin-top: var(--s4); }
+.reflex-status { min-height: 1.7rem; margin-bottom: var(--s3); }
 .reflex-status .result { margin: 0; border-color: var(--line); }
 .reflex-status .result p { margin-bottom: var(--s2); }
-.reflex-status .result pre { margin-bottom: var(--s2); font-size: var(--fs-md); }
+.reflex-status .result pre { margin: 0; font-size: var(--fs-md); }
 .reflex-last { margin: 0; font-weight: 650; }
 .reflex-done { padding-top: var(--s5); }
 .reflex-done h1:focus { outline: none; }

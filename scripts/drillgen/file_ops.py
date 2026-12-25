@@ -159,7 +159,7 @@ F(19, "tar-xz-create", "xz 圧縮でアーカイブする", 2, 60, ["linux-tar"]
   """
   [ -f $W/reports.tar.xz ] || ng "reports.tar.xz がありません。"
   file -b $W/reports.tar.xz | grep -qi xz || ng "xz 形式ではありません: $(file -b $W/reports.tar.xz)"
-  list=$(tar -tJf $W/reports.tar.xz | sort); echo "$list" | grep -qx 'reports/2026-02.csv' || ng "アーカイブ内のパスが reports/... になっていません。"
+  list=$(tar -tJf $W/reports.tar.xz | sort); grep -qx 'reports/2026-02.csv' <<<"$list" || ng "アーカイブ内のパスが reports/... になっていません。"
   ok "tar -cJf で xz 圧縮できます（-z は gzip, -j は bzip2）。"
   """,
   "tar -cJf reports.tar.xz reports",

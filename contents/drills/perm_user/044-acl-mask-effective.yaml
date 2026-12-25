@@ -24,8 +24,8 @@ verify_script: |
   ng(){ echo "$*"; exit 1; }
   trap 'echo "まだ条件を満たしていません（回答ファイルが無いか、形式が違います）。"' ERR
   W=/workspace
-  a=$(getfacl -cp $W/shared.db); echo "$a" | grep -q "^user:www-data:rw-" && echo "$a" | grep -q "^user:nobody:rw-" || ng "個別の ACL エントリは消さないでください。"
-  echo "$a" | grep -q "^mask::r--" || ng "mask が r-- ではありません。"
+  a=$(getfacl -cp $W/shared.db); grep -q "^user:www-data:rw-" <<<"$a" && grep -q "^user:nobody:rw-" <<<"$a" || ng "個別の ACL エントリは消さないでください。"
+  grep -q "^mask::r--" <<<"$a" || ng "mask が r-- ではありません。"
   ok "mask はグループ・名前付きエントリの上限です（getfacl の #effective で確認）。"
 solution_script: |
   #!/usr/bin/env bash

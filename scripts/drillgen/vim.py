@@ -344,5 +344,5 @@ V(58, "save-readonly-tee", "sudo を忘れて開いたファイルを保存す�
   ["保存先を sudo tee に渡します。", "`:w !sudo tee % > /dev/null` → `:q!`"],
   chown=False, check='[ "$(stat -c %U /workspace/etc/app.conf)" = root ] || ng "所有者が root ではなくなっています。"\n',
   sol_raw="sed 's/^port=80$/port=8080/' etc/app.conf | sudo tee etc/app.conf.new >/dev/null && sudo cp etc/app.conf.new etc/app.conf && sudo rm etc/app.conf.new",
-  wrong_raw="sudo chown ubuntu etc/app.conf && sed -i 's/^port=80$/port=8080/' etc/app.conf",
+  wrong_raw="sudo chown ubuntu etc/app.conf && sed 's/^port=80$/port=8080/' etc/app.conf > /tmp/app.conf && cat /tmp/app.conf > etc/app.conf",
   steps=["`:%s/=80/=8080/` と入力して `Enter` を押します。", "`:w !sudo tee % > /dev/null` と入力して `Enter` を押し、確認が出たら `L` を押します。"], finish="`:q!` と入力して `Enter` を押し、終了します。", core=True)
